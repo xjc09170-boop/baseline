@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日志管理 - 巡检智控平台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: #eef0f3; color: #111827; }
+
+        .app-shell {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .toolbar { background: #fff; padding: 16px 20px; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+        .filter-area { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+        .filter-item { display: flex; flex-direction: column; gap: 6px; }
+        .filter-item label { font-size: 12px; color: #6b7280; font-weight: 500; }
+        .filter-item input, .filter-item select {
+            padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 4px;
+            font-size: 13px; background: #fff; outline: none; min-width: 140px;
+        }
+        .filter-item input:focus, .filter-item select:focus { border-color: #2563eb; }
+        /* 可搜索下拉：input + datalist */
+        .filter-item .combo-wrap { position: relative; }
+        .filter-item .combo-wrap input { width: 100%; padding-right: 28px; cursor: pointer; }
+        .filter-item .combo-wrap::after {
+            content: ''; position: absolute; right: 12px; top: 50%;
+            width: 0; height: 0; transform: translateY(-50%);
+            border-left: 4px solid transparent; border-right: 4px solid transparent;
+            border-top: 5px solid #6b7280; pointer-events: none;
+        }
+        .filter-item .combo-wrap input:focus + .combo-panel { display: block; }
+        .filter-item .combo-panel {
+            display: none; position: absolute; top: calc(100% + 2px); left: 0; right: 0;
+            max-height: 220px; overflow-y: auto; background: #fff;
+            border: 1px solid #d1d5db; border-radius: 4px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.08); z-index: 200;
+        }
+        .filter-item .combo-panel .combo-item {
+            padding: 7px 12px; font-size: 13px; cursor: pointer; color: #1f2937;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .filter-item .combo-panel .combo-item:hover,
+        .filter-item .combo-panel .combo-item.active { background: #eff6ff; color: #1d4ed8; }
+        .filter-item .combo-panel .combo-item .combo-hint {
+            font-size: 11px; color: #9ca3af; font-family: ui-monospace, monospace;
+        }
+        .filter-item .combo-panel .combo-empty {
+            padding: 10px 12px; font-size: 12px; color: #9ca3af; text-align: center;
+        }
+        .filter-item .combo-panel .combo-mark { background: #fef08a; border-radius: 2px; padding: 0 1px; }
+        .filter-item .date-range { display: flex; gap: 4px; align-items: center; }
+        .filter-item .date-range span { color: #9ca3af; font-size: 12px; }
+
+        .btn { padding: 8px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; outline: none; transition: all 0.2s; }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-default { background: #fff; color: #4b5563; border: 1px solid #d1d5db; }
+        .btn-default:hover { background: #f3f4f6; border-color: #9ca3af; }
+        .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+
+        .content-container { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+        .data-panel { flex: 1; min-height: 0; overflow: auto; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        #pagination-area { flex-shrink: 0; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .pagination-wrapper { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; font-size: 13px; color: #6b7280; gap: 16px; flex-wrap: wrap; }
+        .pagination-info b { color: #111827; font-weight: 600; margin: 0 2px; }
+        .pagination-pages { display: flex; gap: 4px; align-items: center; }
+        .pg-btn { min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid #e5e7eb; background: #fff; color: #4b5563; border-radius: 4px; cursor: pointer; font-size: 13px; transition: all 0.15s; line-height: 1; }
+        .pg-btn:hover:not(:disabled):not(.pg-active) { border-color: #2563eb; color: #2563eb; }
+        .pg-btn:disabled { cursor: not-allowed; opacity: 0.4; background: #f3f4f6; }
+        .pg-btn.pg-active { background: #2563eb; color: #fff; border-color: #2563eb; }
+        .pg-ellipsis { color: #9ca3af; padding: 0 4px; user-select: none; }
+        .pagination-size { display: flex; align-items: center; gap: 4px; }
+        .pagination-size select { padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 12px; background: #fff; outline: none; cursor: pointer; margin: 0 2px; }
+        .page-jumper { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #6b7280; }
+        .page-jumper input { width: 56px; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 12px; text-align: center; }
+
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+        .data-table th, .data-table td { padding: 12px 14px; border-bottom: 1px solid #e5e7eb; font-size: 13px; vertical-align: middle; }
+        .data-table th { background: #f9fafb; color: #374151; font-weight: 600; white-space: nowrap; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid #e5e7eb; }
+        .data-table td { color: #1f2937; }
+        .data-table tbody tr { transition: background 0.15s; }
+        .data-table tbody tr:hover { background: #f8fafc; }
+        .data-table .col-mono { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 12px; color: #111827; }
+        .data-table .col-nowrap { white-space: nowrap; }
+        .data-table .col-resize { position: relative; }
+        .data-table .col-resize::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 4px; cursor: col-resize; user-select: none; }
+        .data-table .col-resize:hover::after { background: #2563eb; opacity: 0.3; }
+        .data-table .col-resize.resizing::after { background: #2563eb; opacity: 0.5; }
+        .data-table .empty-row td { text-align: center; color: #9ca3af; padding: 60px 16px; }
+        .data-table .col-truncate { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+
+        .tag { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; white-space: nowrap; }
+        .tag.success { background: #dcfce7; color: #15803d; border-color: #86efac; }
+        .tag.warning { background: #ffedd5; color: #c2410c; border-color: #fdba74; }
+        .tag.danger { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+        .tag.info { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+        .tag.muted { background: #f3f4f6; color: #4b5563; border-color: #d1d5db; }
+        .tag.purple { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
+        .tag.cyan { background: #cffafe; color: #0e7490; border-color: #67e8f9; }
+        /* ====== 控制端 (来源客户端) ====== */
+        .tag.client-platform { background: #f3f4f6; color: #374151; border-color: #d1d5db; }
+        .tag.client-vr       { background: #ede9fe; color: #6d28d9; border-color: #c4b5fd; }
+        .tag.client-android  { background: #dcfce7; color: #15803d; border-color: #86efac; }
+        .tag.client-ios      { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+
+        .col-hint { display: inline-block; padding: 1px 4px; margin-left: 4px; background: #f3f4f6; color: #6b7280; border-radius: 3px; font-size: 10px; font-family: ui-monospace, monospace; }
+
+        /* ====== 充电日志专用样式 ====== */
+        .tag.type-auto { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+        .tag.type-manual { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .tag.status-routing { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .tag.status-arrived { background: #e0f2fe; color: #0284c7; border: 1px solid #7dd3fc; }
+        .tag.status-charging { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+        .tag.status-completed { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .tag.status-failed { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+
+        .battery-bar { display: flex; align-items: center; gap: 8px; }
+        .battery-progress { flex: 1; height: 8px; background: #e5e7eb; border-radius: 4px; overflow: hidden; position: relative; }
+        .battery-fill { height: 100%; transition: width 0.3s; border-radius: 4px; }
+        .battery-fill.low { background: linear-gradient(90deg, #ef4444, #f87171); }
+        .battery-fill.medium { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+        .battery-fill.high { background: linear-gradient(90deg, #16a34a, #22c55e); }
+        .battery-text { font-size: 12px; font-weight: 600; color: #374151; min-width: 36px; text-align: right; }
+
+        .timeline { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
+        .timeline-item { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 3px; background: #f9fafb; }
+        .timeline-item.active { background: #dbeafe; color: #1d4ed8; }
+        .timeline-item i { font-size: 10px; }
+
+        .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #1f2937; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 13px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); animation: fadeInOut 2.5s forwards; }
+        .toast.success { border-left: 4px solid #16a34a; }
+        .toast.warn { border-left: 4px solid #f59e0b; }
+        .toast.error { border-left: 4px solid #ef4444; }
+        @keyframes fadeInOut { 0% { opacity: 0; transform: translateY(-20px); } 10% { opacity: 1; transform: translateY(0); } 90% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-20px); } }
+
+        /* 鼠标悬浮提示 (用于登录失败原因等) */
+        .has-tip { cursor: help; border-bottom: 1px dotted #9ca3af; }
+        .has-tip:hover { filter: brightness(0.95); }
+
+        /* 登录身份切换器 */
+        .login-switcher {
+            padding: 4px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: #fff;
+            color: #111827;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            min-width: 240px;
+        }
+        .login-switcher:focus { outline: 2px solid #2563eb40; border-color: #2563eb; }
+        .identity-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+        .identity-tag.tag-platform { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .identity-tag.tag-tenant   { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        /* 平台超管操作脱敏徽标 */
+        .masked-operator {
+            display: inline-block;
+            padding: 1px 6px;
+            background: #f3f4f6;
+            color: #6b7280;
+            border: 1px dashed #9ca3af;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+        /* 全局模式提示条 */
+        .global-banner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #fff7ed, #fef3c7);
+            border: 1px solid #fbbf24;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #92400e;
+        }
+        /* 可见范围提示条 (非全局模式) */
+        .scope-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            margin-bottom: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #475569;
+        }
+        .scope-bar b { color: #1e40af; font-weight: 600; }
+        /* 可见范围提示 */
+        .scope-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 11px;
+            color: #4b5563;
+        }
+
+        /* ===== 日志管理统一视觉规范 ===== */
+        body { background:#F5F7FA; color:#1D2129; }
+        .app-shell.unified-page-content {
+            max-width:none; margin:0; padding:20px 24px; gap:16px;
+            min-height:0; height:calc(100vh - var(--patrol-topbar)); overflow:hidden;
+        }
+        .toolbar.unified-filter-card { padding:16px 20px; border:1px solid #E5E6EB; border-radius:8px; box-shadow:none; }
+        .filter-area { align-items:flex-end; gap:14px 12px; }
+        .filter-item { gap:6px; width:174px; min-width:150px; }
+        .filter-item:has(.date-range) { width:286px; }
+        .filter-item label { min-height:18px; color:#4E5969; font-size:12px; font-weight:600; line-height:18px; }
+        .filter-item input,.filter-item select { width:100%; height:36px; min-width:0; padding:0 12px; border:1px solid #E5E6EB; border-radius:6px; color:#1D2129; font-family:inherit; font-size:13px; line-height:34px; }
+        .filter-item input::placeholder { color:#A9AEB8; }
+        .filter-item input:focus,.filter-item select:focus { border-color:#165DFF; box-shadow:0 0 0 3px rgba(22,93,255,.1); }
+        .filter-item .date-range { width:100%; height:36px; gap:8px; padding:0 10px; border:1px solid #E5E6EB; border-radius:6px; background:#fff; }
+        .filter-item .date-range input { min-width:0; height:34px; padding:0; border:0; box-shadow:none; background:transparent; }
+        .filter-item .combo-wrap { width:100%; }
+        .filter-item .combo-panel { top:calc(100% + 6px); border-color:#E5E6EB; border-radius:6px; box-shadow:0 10px 28px rgba(29,33,41,.12); }
+        .filter-item .combo-panel .combo-item { min-height:34px; padding:7px 12px; }
+        .btn { height:36px; padding:0 16px; border-radius:6px; font-family:inherit; font-size:13px; font-weight:600; line-height:1; box-shadow:none; }
+        .btn-primary { border:1px solid #165DFF; background:#165DFF; }
+        .btn-primary:hover { border-color:#0F4FD6; background:#0F4FD6; }
+        .btn-default { border-color:#E5E6EB; color:#4E5969; }
+        .btn-default:hover { color:#165DFF; border-color:#93C5FD; background:#F8FBFF; }
+        .btn:active { transform:translateY(1px); }
+        .btn:focus-visible,.pg-btn:focus-visible { outline:2px solid rgba(22,93,255,.35); outline-offset:2px; }
+        .global-banner,.scope-bar { min-height:36px; margin-bottom:14px; padding:8px 12px; border-radius:6px; line-height:18px; }
+        .global-banner { border-color:#FED7AA; background:#FFF7ED; }
+        .scope-bar { border-color:#E5E6EB; background:#F7F8FA; }
+        .scope-pill { height:24px; padding:0 8px; border-radius:5px; }
+        .content-container { gap:16px; overflow:hidden; }
+        .data-panel { border:1px solid #E5E6EB; border-radius:8px; box-shadow:none; }
+        .data-table { min-width:100%; border-collapse:collapse; font-family:inherit; font-variant-numeric:tabular-nums lining-nums; font-feature-settings:"tnum" 1,"lnum" 1; }
+        .data-table thead tr { height:42px; }
+        .data-table th { height:42px; padding:0 16px; border-bottom:1px solid #E5E6EB; background:#F7F8FA; color:#4E5969; font-size:12px; font-weight:600; line-height:18px; }
+        .data-table td { height:64px; padding:10px 16px; border-bottom:1px solid #E5E6EB; color:#1D2129; font-size:13px; line-height:20px; }
+        .data-table tbody tr:hover { background:#F7F8FA; }
+        .data-table tbody tr:last-child td { border-bottom:0; }
+        .data-table .col-mono,.data-table [style*="ui-monospace"] { font-family:inherit !important; font-variant-numeric:tabular-nums; }
+        .data-table .col-hint { margin-left:5px; padding:0; background:transparent; color:#165DFF; font-family:inherit; font-size:11px; }
+        .data-table .col-truncate { max-width:300px; }
+        .tag { min-height:24px; padding:2px 8px; border-radius:5px; font-size:12px; font-weight:500; }
+        .masked-operator { min-height:24px; display:inline-flex; align-items:center; padding:2px 8px; border-radius:5px; }
+        #pagination-area { border:1px solid #E5E6EB; border-radius:8px; box-shadow:none; }
+        .pagination-wrapper { min-height:54px; padding:10px 20px; gap:12px; color:#4E5969; flex-wrap:nowrap; }
+        .pagination-info b { color:#165DFF; font-variant-numeric:tabular-nums; }
+        .pagination-pages { gap:4px; }
+        .pg-btn { width:30px; min-width:30px; height:30px; padding:0; border-color:#E5E6EB; border-radius:6px; color:#4E5969; }
+        .pg-btn:hover:not(:disabled):not(.pg-active) { color:#165DFF; border-color:#93C5FD; background:#F8FBFF; }
+        .pg-btn.pg-active { color:#165DFF; border-color:#165DFF; background:#EFF6FF; font-weight:600; }
+        .pg-btn:disabled { color:#C9CDD4; background:#F7F8FA; opacity:1; }
+        .pagination-size select,.page-jumper input { height:30px; border-color:#E5E6EB; border-radius:6px; color:#4E5969; }
+        .unified-action-btn { width:30px; height:30px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent; border-radius:6px; color:#64748B; background:transparent; cursor:pointer; transition:.16s ease; }
+        .unified-action-btn:hover { color:#165DFF; border-color:#DBEAFE; background:#EFF6FF; }
+        .data-table.charging-table { min-width:1580px; }
+        .charging-table .timeline { min-width:270px; gap:5px; }
+        .charging-table .timeline-item { position:relative; flex:1; min-width:58px; justify-content:center; padding:4px 6px; border-radius:5px; white-space:nowrap; line-height:16px; }
+        .charging-table .timeline-item i { flex:none; }
+        .modal-overlay { position:fixed; inset:0; z-index:1200; display:none; align-items:center; justify-content:center; padding:28px; background:rgba(15,23,42,.42); backdrop-filter:blur(3px); }
+        .modal-overlay.active { display:flex; }
+        .modal-content { width:min(1120px,calc(100vw - 56px)); max-height:calc(100vh - 112px); overflow:hidden; display:flex; flex-direction:column; border:1px solid rgba(255,255,255,.65); border-radius:10px; background:#fff; box-shadow:0 24px 64px rgba(15,23,42,.22); }
+        .modal-header { min-height:56px; }
+        .modal-header h3 { display:flex; align-items:center; gap:8px; }
+        .modal-header .btn { width:32px; min-width:32px; height:32px; padding:0 !important; justify-content:center; }
+        .modal-body { max-height:calc(100vh - 168px); }
+        @media (max-width:1400px) {
+            .app-shell.unified-page-content { padding:16px 18px; }
+            .filter-item { width:160px; }
+            .pagination-wrapper { flex-wrap:wrap; }
+        }
+    </style>
+    <link rel="stylesheet" href="patrol-shell.css?v=20261130-3">
+    <script defer src="patrol-shell.js?v=20261130-2"></script>
+  <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
+  <script defer src="patrol-ui.js?v=20261016-1"></script>
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-ui="true" data-patrol-ui="log" data-patrol-page="log" class="patrol-shell-page">
+    <div class="app-shell unified-page-content">
+        <div class="toolbar unified-filter-card" id="toolbar"></div>
+
+        <div class="content-container">
+            <div class="data-panel">
+                <table class="data-table unified-data-table" id="dataTable">
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div id="pagination-area"></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastBox"></div>
+
+    <!-- 详情弹窗 (动态内容: 远控会话 / 充电详情) -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content" id="detailModalInner"></div>
+    </div>
+
+    <script>
+        // ==================== 通用数据 ====================
+        const PLATFORM_USERS = [
+            { id: 'u_admin', name: '张志强', role: '超管' },
+            { id: 'u_li', name: '李建国', role: '运维工程师' },
+            { id: 'u_wang', name: '王淑芬', role: '安保人员' },
+            { id: 'u_zhao', name: '赵大壮', role: '安保人员' },
+            { id: 'u_qian', name: '钱志强', role: '消防应急' },
+            { id: 'u_sun', name: '孙丽华', role: '运维工程师' }
+        ];
+
+        const DEVICES = [
+            { id: 'RG-A1', name: '巡检狗-A1' },
+            { id: 'RG-A2', name: '巡检狗-A2' },
+            { id: 'RG-B1', name: '巡检狗-B1' },
+            { id: 'RG-B2', name: '巡检狗-B2' },
+            { id: 'RG-C1', name: '巡检狗-C1' },
+            { id: 'RG-C2', name: '巡检狗-C2' },
+            { id: 'AC-A', name: '安防车-A' },
+            { id: 'AC-B', name: '安防车-B' },
+            { id: 'AC-C', name: '安防车-C' },
+            { id: 'DR-E1', name: '室内无人机-E1' }
+        ];
+
+        // ==================== 多租户数据隔离 ====================
+        // 访问日志的角色限制: 仅「平台超管」「租户管理员」可访问,租户员工无权访问
+        // 当前登录身份(供头部切换器演示)
+        const LOGIN_ACCOUNTS = [
+            { id: 'admin_df', name: '张志强', display: '张志强 · 平台超管 (admin_df)',     role: 'platform', tenantId: null },
+            { id: 'admin_A',  name: '陈大伟', display: '陈大伟 · 租户A管理员 (admin_A)',    role: 'tenant',   tenantId: 'tenantA' },
+            { id: 'admin_B',  name: '周美丽', display: '周美丽 · 租户B管理员 (admin_B)',    role: 'tenant',   tenantId: 'tenantB' }
+        ];
+
+        // 操作人 → 所属租户 (空=平台/超管, "系统自动"按平台口径)
+        // 兼容两种引用: PLATFORM_USERS 的 id (u_admin/u_li/u_wang) 和中文显示名 (管理员张三/系统自动)
+        const OPERATOR_TENANT_MAP = {
+            'u_admin':        null,        // 平台超管
+            '张志强':         null,
+            '系统自动':       null,
+            // 租户A 人员
+            'u_li':           'tenantA',
+            '李建国':         'tenantA',
+            '管理员张三':     'tenantA',
+            '管理员王五':     'tenantA',
+            '钱志强':         'tenantA',
+            // 租户B 人员
+            'u_wang':         'tenantB',
+            '王淑芬':         'tenantB',
+            'u_zhao':         'tenantB',
+            '赵大壮':         'tenantB',
+            '管理员李四':     'tenantB',
+            '孙丽华':         'tenantB'
+        };
+
+        // 操作人 → 来源 IP (用于遥控指令日志的"IP"列)
+        const OPERATOR_IP_MAP = {
+            'u_admin': '192.168.1.100',
+            'u_li':    '192.168.1.105',
+            'u_wang':  '192.168.1.112',
+            'u_zhao':  '192.168.1.120',
+            'u_qian':  '192.168.1.130',
+            'u_sun':   '192.168.1.140'
+        };
+
+        // 操作人 → 控制端 (用于所有日志表的"控制端"列)
+        // 控制端枚举: 平台 (Web/桌面端) / VR (VR头显) / 安卓 / iOS
+        const OPERATOR_CLIENT_MAP = {
+            // 用户 id
+            'u_admin': '平台',       // 超管 - 桌面平台
+            'u_li':    '安卓',       // 运维 - 现场移动端
+            'u_wang':  'iOS',        // 安保 - iPhone
+            'u_zhao':  '安卓',       // 安保 - 安卓
+            'u_qian':  'VR',         // 消防 - VR 应急头显
+            'u_sun':   'iOS',        // 运维 - iPad
+            // 显示名兼容 (业务/充电日志用中文名)
+            '张志强':         '平台',
+            '李建国':         '安卓',
+            '王淑芬':         'iOS',
+            '赵大壮':         '安卓',
+            '钱志强':         'VR',
+            '孙丽华':         'iOS',
+            '管理员张三':     '安卓',
+            '管理员李四':     'iOS',
+            '管理员王五':     '安卓',
+            '系统自动':       '平台'        // 系统自动行为归到"平台"端
+        };
+        // 控制端枚举值 + 显示样式
+        const CLIENT_TYPES = ['平台', 'VR', '安卓', 'iOS'];
+        // 控制端 → 图标 + 配色 class
+        const CLIENT_STYLE = {
+            '平台':  { icon: 'fa-desktop',      cls: 'client-platform' },
+            'VR':    { icon: 'fa-vr-cardboard', cls: 'client-vr' },
+            '安卓':  { icon: 'fa-android',      cls: 'client-android' },
+            'iOS':   { icon: 'fa-apple',        cls: 'client-ios' }
+        };
+        // 控制端 tag 渲染
+        function clientTag(client) {
+            const c = client || '-';
+            const cfg = CLIENT_STYLE[c];
+            if (!cfg) return `<span class="tag muted" title="未知控制端">${escapeHtml(c)}</span>`;
+            return `<span class="tag ${cfg.cls}" title="控制端: ${escapeHtml(c)}"><i class="fa ${cfg.icon}"></i> ${escapeHtml(c)}</span>`;
+        }
+        // 从账号登录日志的 client (UA) 字符串反推 4 大控制端
+        function deriveClientFromUA(uaString) {
+            if (!uaString) return '平台';
+            const s = String(uaString).toLowerCase();
+            if (s.includes('vr') || s.includes('oculus') || s.includes('quest') || s.includes('pico')) return 'VR';
+            if (s.includes('android')) return '安卓';
+            if (s.includes('ios') || s.includes('ipad') || s.includes('iphone')) return 'iOS';
+            // 桌面 (Chrome/Edge/Safari/Firefox + Win/macOS/Linux) → 平台
+            return '平台';
+        }
+
+        // 设备主表 (id → 显示名 + 当前归属租户)
+        // "超管专属设备" 用 currentTenantId === null 表示
+        const DEVICE_REGISTRY = {
+            'RG-A1': { name: '巡检狗-A1',  currentTenantId: 'tenantA' },
+            'RG-A2': { name: '巡检狗-A2',  currentTenantId: 'tenantA' },
+            'RG-B1': { name: '巡检狗-B1',  currentTenantId: 'tenantB' },  // 2026-07-01 由 A 调拨给 B
+            'RG-B2': { name: '巡检狗-B2',  currentTenantId: 'tenantA' },
+            'RG-C1': { name: '巡检狗-C1',  currentTenantId: 'tenantB' },
+            'RG-C2': { name: '巡检狗-C2',  currentTenantId: 'tenantA' },  // 2026-08-01 由平台下发 A
+            'AC-A':  { name: '安防车-A',   currentTenantId: 'tenantA' },
+            'AC-B':  { name: '安防车-B',   currentTenantId: 'tenantA' },
+            'AC-C':  { name: '安防车-C',   currentTenantId: 'tenantB' },
+            'AC-D':  { name: '安防车-D',   currentTenantId: 'tenantA' },  // 2026-08-01 由平台下发 A
+            'DR-E1': { name: '室内无人机-E1', currentTenantId: null   }  // 永远平台专属
+        };
+
+        // 设备绑定历史(跨租户调拨 / 平台→租户初始分配)
+        // 未列入的设备: 从 2026-01-01 起一直归属 currentTenantId
+        // toTime=null 表示「当前仍在该段」
+        const DEVICE_BINDING_HISTORY = {
+            'RG-B1': [
+                { tenantId: 'tenantA', fromTime: '2026-01-01', toTime: '2026-06-30' },
+                { tenantId: 'tenantB', fromTime: '2026-07-01', toTime: null      }
+            ],
+            'RG-C2': [
+                { tenantId: null,      fromTime: '2026-01-01', toTime: '2026-07-31' },
+                { tenantId: 'tenantA', fromTime: '2026-08-01', toTime: null      }
+            ],
+            'AC-D': [
+                { tenantId: null,      fromTime: '2026-01-01', toTime: '2026-07-31' },
+                { tenantId: 'tenantA', fromTime: '2026-08-01', toTime: null      }
+            ]
+        };
+
+        // 把任意设备引用(RG-A1 或 巡检狗-A1)规范化为 device id
+        function resolveDeviceId(ref) {
+            if (!ref) return ref;
+            if (DEVICE_REGISTRY[ref]) return ref;
+            for (const [id, info] of Object.entries(DEVICE_REGISTRY)) {
+                if (info.name === ref) return id;
+            }
+            return ref;
+        }
+
+        // 查日志时刻设备归属的租户(强切断: 不在任一时段内视为「当前归属」)
+        function getDeviceTenantAtTime(deviceRef, timeStr) {
+            if (!deviceRef || !timeStr) return null;
+            const id = resolveDeviceId(deviceRef);
+            const reg = DEVICE_REGISTRY[id];
+            if (!reg) return null;
+            const hist = DEVICE_BINDING_HISTORY[id];
+            const t = new Date(timeStr.replace(' ', 'T')).getTime();
+            if (hist) {
+                for (const p of hist) {
+                    const from = new Date(p.fromTime + 'T00:00:00').getTime();
+                    const to   = p.toTime ? new Date(p.toTime + 'T23:59:59').getTime() : Infinity;
+                    if (t >= from && t <= to) return p.tenantId;
+                }
+            }
+            // 未列出历史 / 不匹配任何时段: 用当前归属
+            return reg.currentTenantId;
+        }
+
+        // 查操作人归属租户(兼容 id 和显示名)
+        function getOperatorTenantId(operatorStr) {
+            if (!operatorStr) return null;
+            if (operatorStr in OPERATOR_TENANT_MAP) return OPERATOR_TENANT_MAP[operatorStr];
+            // 兼容 PLATFORM_USERS 的 id → 显示名反查
+            const u = PLATFORM_USERS.find(x => x.id === operatorStr);
+            if (u && u.name in OPERATOR_TENANT_MAP) return OPERATOR_TENANT_MAP[u.name];
+            return null;
+        }
+
+        // 给日志注入归属字段 (启动时一次)
+        function enrichLog(log, timeField) {
+            log._deviceTenantId   = getDeviceTenantAtTime(log.deviceId, log[timeField]);
+            log._operatorTenantId = getOperatorTenantId(log.operator);
+            return log;
+        }
+        // 遥控日志额外注入来源 IP + 控制端
+        function enrichRemoteLog(log) {
+            enrichLog(log, 'time');
+            log.ip     = OPERATOR_IP_MAP[log.operator] || '-';
+            log.client = OPERATOR_CLIENT_MAP[log.operator] || OPERATOR_CLIENT_MAP['系统自动'] || '平台';
+            return log;
+        }
+        // 业务流转日志: 按 operator (中文名或 '系统自动') 推控制端
+        function enrichBusinessLog(log) {
+            enrichLog(log, 'time');
+            log.client = OPERATOR_CLIENT_MAP[log.operator] || OPERATOR_CLIENT_MAP['系统自动'] || '平台';
+            return log;
+        }
+        function enrichAccountLog(log) {
+            log._deviceTenantId   = null;
+            log._operatorTenantId = getOperatorTenantId(log.username) || getOperatorTenantId(log.name);
+            // 账号登录日志从已有 client (浏览器/系统) 字符串反推控制端
+            log.client = deriveClientFromUA(log.client);
+            return log;
+        }
+        function enrichAuditLog(log) {
+            log._deviceTenantId   = null;
+            log._operatorTenantId = getOperatorTenantId(log.user);
+            log.client = OPERATOR_CLIENT_MAP[log.user] || OPERATOR_CLIENT_MAP['系统自动'] || '平台';
+            return log;
+        }
+        // 充电日志: auto = 系统/平台, manual = 按 operator 中文名取控制端
+        function enrichChargingLog(log) {
+            log._deviceTenantId   = getDeviceTenantAtTime(log.deviceId, log.triggerTime);
+            log._operatorTenantId = getOperatorTenantId(log.operator);
+            if (log.type === 'auto' || log.operator === '系统自动') {
+                log.client = '平台';
+            } else {
+                log.client = OPERATOR_CLIENT_MAP[log.operator] || '平台';
+            }
+            return log;
+        }
+        function enrichAllLogs() {
+            remoteCommandLogs.forEach(enrichRemoteLog);
+            businessLogs.forEach(enrichBusinessLog);
+            auditLogs.forEach(enrichAuditLog);
+            chargingLogs.forEach(enrichChargingLog);
+            accountLogs.forEach(enrichAccountLog);
+        }
+
+        // 当前登录者视角下的可见性判定
+        function applyRoleFilter(item) {
+            const u = state.currentUser;
+            if (!u) return true;
+            if (u.role === 'platform') {
+                if (state.platformOnlyView) return item._operatorTenantId === null || item._deviceTenantId === null;  // 限定平台视角: 仅看超管/平台设备
+                return true;  // 默认: 全局可见 (含其它租户), 通过"租户"列区分归属
+            }
+            // 租户: 仅看本租户人员或本租户当时拥有的设备
+            return item._operatorTenantId === u.tenantId || item._deviceTenantId === u.tenantId;
+        }
+
+        // 租户视角下, 平台超管操作的"操作人"字段强制脱敏为统一标签
+        const MASKED_OPERATOR_LABEL = '平台超管';
+        function maskOperatorDisplay(operatorStr) {
+            const u = state.currentUser;
+            if (!u || u.role !== 'tenant') return operatorStr;
+            const t = getOperatorTenantId(operatorStr);
+            if (t === null && operatorStr !== '系统自动') return MASKED_OPERATOR_LABEL;
+            return operatorStr;
+        }
+        // 脱敏经 userName() 解析后的显示名(遥控/审计 tab 的 operator 是 user id)
+        function maskUserName(displayName) {
+            const u = state.currentUser;
+            if (!u || u.role !== 'tenant') return displayName;
+            if (displayName in OPERATOR_TENANT_MAP && OPERATOR_TENANT_MAP[displayName] === null && displayName !== '系统自动') return MASKED_OPERATOR_LABEL;
+            return displayName;
+        }
+
+        // 租户列辅助 (用于超管视角的"租户"列)
+        // tenantLabelOf: 租户 id → 显示名 (null=平台超管)
+        function tenantLabelOf(id) {
+            if (!id) return '平台超管';
+            if (id === 'tenantA') return '租户A';
+            if (id === 'tenantB') return '租户B';
+            return id;
+        }
+        // 给单条日志挑选归属租户: 设备当时归属 > 操作人归属 > 平台
+        function getLogTenantLabel(item) {
+            if (item._deviceTenantId)   return tenantLabelOf(item._deviceTenantId);
+            if (item._operatorTenantId) return tenantLabelOf(item._operatorTenantId);
+            return '平台超管';
+        }
+        // 租户列 tag 配色: 平台=灰, 租户A=蓝, 租户B=青
+        function tenantTagClass(id) {
+            if (!id) return 'muted';
+            if (id === 'tenantA') return 'info';
+            if (id === 'tenantB') return 'cyan';
+            return 'muted';
+        }
+
+        // ==================== Tab 4: 充电日志 ====================
+        const chargingLogs = [
+            // ===== 历史日志 (设备调拨 / 平台下发的时间切断演示) =====
+            // RG-B1 在 2026-07-01 之前属于租户A: 1 条充电记录(tenantA 视角可见)
+            { id: 'chg_h_001', deviceId: '巡检狗-B1', deviceSerial: 'SN-2025-0003', type: 'manual', status: 'completed', triggerTime: '2026-06-18 11:20:00', triggerBattery: 48, triggerLocation: '厂区B栋1楼大厅', triggerCoords: { x: 50, y: 50 }, startRouteTime: '2026-06-18 11:20:05', arriveTime: '2026-06-18 11:32:15', arriveBattery: 45, chargePileLocation: '厂区A栋1楼充电站', chargePileCoords: { x: 25, y: 70 }, startChargeTime: '2026-06-18 11:33:00', startChargeBattery: 45, endChargeTime: '2026-06-18 13:50:30', endChargeBattery: 88, operator: '管理员张三', remark: '租户A 时期 - 手动返航充电' },
+            // RG-C2 在 2026-08-01 之前属于平台: 1 条(超管默认可见,租户A 不可见)
+            { id: 'chg_h_002', deviceId: '巡检狗-C2', deviceSerial: 'SN-2025-0006', type: 'auto', status: 'completed', triggerTime: '2026-06-22 16:10:30', triggerBattery: 17, triggerLocation: '平台测试场地A区', triggerCoords: { x: 40, y: 60 }, startRouteTime: '2026-06-22 16:10:35', arriveTime: '2026-06-22 16:25:48', arriveBattery: 14, chargePileLocation: '平台测试场地充电站', chargePileCoords: { x: 35, y: 55 }, startChargeTime: '2026-06-22 16:26:00', startChargeBattery: 14, endChargeTime: '2026-06-22 18:42:15', endChargeBattery: 82, operator: '系统自动', remark: '平台测试 - 自动回充' },
+            // AC-D 在 2026-08-01 之前属于平台: 1 条(超管默认可见)
+            { id: 'chg_h_003', deviceId: '安防车-D', deviceSerial: 'SN-2025-0010', type: 'manual', status: 'completed', triggerTime: '2026-06-28 14:00:00', triggerBattery: 55, triggerLocation: '平台测试场地B区', triggerCoords: { x: 60, y: 40 }, startRouteTime: '2026-06-28 14:00:08', arriveTime: '2026-06-28 14:15:22', arriveBattery: 52, chargePileLocation: '平台测试场地充电站', chargePileCoords: { x: 35, y: 55 }, startChargeTime: '2026-06-28 14:16:00', startChargeBattery: 52, endChargeTime: '2026-06-28 16:35:40', endChargeBattery: 90, operator: '系统自动', remark: '平台测试 - 手动返航' },
+
+            // ===== 当前 2026-08-13 业务日志 =====
+            { id: 'chg_001', deviceId: '巡检狗-A1', deviceSerial: 'SN-2025-0001', type: 'auto', status: 'completed', triggerTime: '2026-08-13 14:32:15', triggerBattery: 18, triggerLocation: '厂区B栋3楼走廊', triggerCoords: { x: 65, y: 35 }, startRouteTime: '2026-08-13 14:32:20', arriveTime: '2026-08-13 14:45:33', arriveBattery: 15, chargePileLocation: '厂区A栋1楼充电站', chargePileCoords: { x: 25, y: 70 }, startChargeTime: '2026-08-13 14:46:00', startChargeBattery: 15, endChargeTime: '2026-08-13 17:12:45', endChargeBattery: 85, startStandbyTime: '2026-08-13 17:13:00', arriveStandbyTime: '2026-08-13 17:25:18', standbyLocation: '厂区A栋1楼待命点', standbyCoords: { x: 30, y: 55 }, totalDuration: '2h 53m', chargeDuration: '2h 26m', chargedAmount: 70, operator: '系统自动', remark: '低电量自动触发' },
+            { id: 'chg_002', deviceId: '安防车-B', deviceSerial: 'SN-2025-0008', type: 'manual', status: 'charging', triggerTime: '2026-08-13 15:10:00', triggerBattery: 45, triggerLocation: '园区西门岗亭', triggerCoords: { x: 80, y: 25 }, startRouteTime: '2026-08-13 15:10:05', arriveTime: '2026-08-13 15:18:22', arriveBattery: 43, chargePileLocation: '园区东门充电站', chargePileCoords: { x: 85, y: 75 }, startChargeTime: '2026-08-13 15:19:00', startChargeBattery: 43, operator: '管理员张三', remark: '任务完成后手动返航' },
+            { id: 'chg_003', deviceId: '巡检狗-C2', deviceSerial: 'SN-2025-0006', type: 'auto', status: 'failed', failStage: 'routing', failReason: '路径规划失败，无法找到充电桩可达路径', triggerTime: '2026-08-13 13:55:10', triggerBattery: 19, triggerLocation: '厂区C栋地下停车场', triggerCoords: { x: 45, y: 80 }, startRouteTime: '2026-08-13 13:55:15', chargePileLocation: '厂区A栋1楼充电站', chargePileCoords: { x: 25, y: 70 }, operator: '系统自动', remark: '低电量自动触发，返航失败' },
+            { id: 'chg_004', deviceId: '巡检狗-A2', deviceSerial: 'SN-2025-0002', type: 'auto', status: 'routing', triggerTime: '2026-08-13 16:20:30', triggerBattery: 22, triggerLocation: '厂区A栋2楼办公区', triggerCoords: { x: 35, y: 40 }, startRouteTime: '2026-08-13 16:20:35', chargePileLocation: '厂区A栋1楼充电站', chargePileCoords: { x: 25, y: 70 }, operator: '系统自动', remark: '低电量自动触发' },
+            { id: 'chg_005', deviceId: '安防车-A', deviceSerial: 'SN-2025-0007', type: 'manual', status: 'completed', triggerTime: '2026-08-13 10:15:00', triggerBattery: 52, triggerLocation: '园区北门仓库', triggerCoords: { x: 20, y: 15 }, startRouteTime: '2026-08-13 10:15:08', arriveTime: '2026-08-13 10:28:15', arriveBattery: 49, chargePileLocation: '园区东门充电站', chargePileCoords: { x: 85, y: 75 }, startChargeTime: '2026-08-13 10:29:00', startChargeBattery: 49, endChargeTime: '2026-08-13 12:45:30', endChargeBattery: 90, startStandbyTime: '2026-08-13 12:45:35', arriveStandbyTime: '2026-08-13 12:56:22', standbyLocation: '园区东门待命点', standbyCoords: { x: 80, y: 60 }, totalDuration: '2h 41m', chargeDuration: '2h 16m', chargedAmount: 41, operator: '管理员李四', remark: '巡检任务完成，手动返航充电' },
+            { id: 'chg_006', deviceId: '巡检狗-B1', deviceSerial: 'SN-2025-0003', type: 'auto', status: 'arrived', triggerTime: '2026-08-13 16:05:20', triggerBattery: 20, triggerLocation: '厂区D栋东侧楼梯', triggerCoords: { x: 55, y: 60 }, startRouteTime: '2026-08-13 16:05:25', arriveTime: '2026-08-13 16:18:40', arriveBattery: 17, chargePileLocation: '厂区A栋1楼充电站', chargePileCoords: { x: 25, y: 70 }, operator: '系统自动', remark: '低电量自动触发，等待充电桩对接' },
+            { id: 'chg_007', deviceId: '安防车-D', deviceSerial: 'SN-2025-0010', type: 'auto', status: 'failed', failStage: 'charging', failReason: '充电桩通信异常，无法启动充电', triggerTime: '2026-08-13 11:30:45', triggerBattery: 16, triggerLocation: '园区西门道路', triggerCoords: { x: 75, y: 30 }, startRouteTime: '2026-08-13 11:30:50', arriveTime: '2026-08-13 11:42:18', arriveBattery: 13, chargePileLocation: '园区西门充电站', chargePileCoords: { x: 70, y: 20 }, startChargeTime: '2026-08-13 11:43:00', startChargeBattery: 13, operator: '系统自动', remark: '低电量自动触发，充电启动失败' },
+            { id: 'chg_008', deviceId: '巡检狗-B2', deviceSerial: 'SN-2025-0004', type: 'manual', status: 'to_standby', triggerTime: '2026-08-13 16:35:00', triggerBattery: 61, triggerLocation: '厂区B栋2楼会议室', triggerCoords: { x: 60, y: 45 }, startRouteTime: '2026-08-13 16:35:08', arriveTime: '2026-08-13 16:47:25', arriveBattery: 58, chargePileLocation: '厂区A栋1楼充电站', chargePileCoords: { x: 25, y: 70 }, startChargeTime: '2026-08-13 16:48:00', startChargeBattery: 58, endChargeTime: '2026-08-13 17:15:30', endChargeBattery: 85, startStandbyTime: '2026-08-13 17:15:35', standbyLocation: '厂区A栋1楼待命点', standbyCoords: { x: 30, y: 55 }, operator: '管理员王五', remark: '设备维护，手动返航' }
+        ];
+
+        // ==================== Tab 1: 遥控指令日志 ====================
+        const EVENT_TYPES = ['进入控制', '退出控制', '开启', '关闭', '切换模式', '本体控制', '云台PTZ控制', '云台变倍控制', '切换视频流', '切换步态', '调整速度', '调整音量'];
+        const PERIPHERAL_TYPES = ['红蓝警灯', '爆闪', '前照明', '后照明', '外设照明', '喊话'];
+        const RED_BLUE_MODES = ['只亮红', '只亮蓝', '红蓝同亮', '红蓝频闪'];
+
+        // 数据按时间顺序排列 (渲染时按 DESC 排序)
+        const remoteCommandLogs = [
+            // ===== 历史日志 (用于演示设备调拨 / 平台下发的时间切断效果) =====
+            // RG-B1 在 2026-07-01 之前属于租户A; 以下 4 条是租户A时期,租户A可见,租户B 不可见
+            { id: 'RC-2026-0615-001', time: '2026-06-15 10:30:00', operator: 'u_li',    deviceId: 'RG-B1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0615-002', time: '2026-06-15 10:28:00', operator: 'u_li',    deviceId: 'RG-B1', eventType: '关闭', peripheral: '爆闪', mode: null, content: null },
+            { id: 'RC-2026-0615-003', time: '2026-06-15 10:25:00', operator: 'u_li',    deviceId: 'RG-B1', eventType: '开启', peripheral: '爆闪', mode: null, content: '请注意作业安全' },
+            { id: 'RC-2026-0615-004', time: '2026-06-15 10:22:18', operator: 'u_li',    deviceId: 'RG-B1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+            // RG-C2 在 2026-08-01 之前属于平台; 以下 4 条是平台时期,只有超管可见,租户A 不可见
+            { id: 'RC-2026-0620-001', time: '2026-06-20 15:40:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0620-002', time: '2026-06-20 15:38:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '关闭', peripheral: '喊话', mode: null, content: null },
+            { id: 'RC-2026-0620-003', time: '2026-06-20 15:35:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '开启', peripheral: '喊话', mode: null, content: '平台联调测试' },
+            { id: 'RC-2026-0620-004', time: '2026-06-20 15:30:08', operator: 'u_admin', deviceId: 'RG-C2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+            // AC-D 在 2026-08-01 之前属于平台; 以下 2 条是平台时期
+            { id: 'RC-2026-0625-001', time: '2026-06-25 09:15:00', operator: 'u_admin', deviceId: 'AC-D', eventType: '开启', peripheral: '前照明', mode: null, content: null },
+            { id: 'RC-2026-0625-002', time: '2026-06-25 09:12:42', operator: 'u_admin', deviceId: 'AC-D', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // ===== 当前 2026-08-13 业务日志 =====
+            // 会话 1: 张志强 / RG-A2 (14:32-14:50) - 演示多种外设
+            { id: 'RC-2026-0813-099', time: '2026-08-13 14:50:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-098', time: '2026-08-13 14:47:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '喊话', mode: null, content: null },
+            { id: 'RC-2026-0813-097', time: '2026-08-13 14:45:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '喊话', mode: null, content: '您已进入危险区域，请立即撤离' },
+            { id: 'RC-2026-0813-096', time: '2026-08-13 14:44:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-095', time: '2026-08-13 14:42:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-094', time: '2026-08-13 14:41:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '前照明', mode: null, content: null },
+            { id: 'RC-2026-0813-093', time: '2026-08-13 14:39:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '前照明', mode: null, content: null },
+            // 新事件类型演示: 调整速度 (粗粒度)
+            { id: 'RC-2026-0813-108', time: '2026-08-13 14:40:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '调整速度', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-092', time: '2026-08-13 14:38:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '爆闪', mode: null, content: null },
+            { id: 'RC-2026-0813-091', time: '2026-08-13 14:36:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '爆闪', mode: null, content: null },
+            // 新事件类型演示: 本体控制 (粗粒度: 谁对本体控制, 不记录具体动作)
+            { id: 'RC-2026-0813-102', time: '2026-08-13 14:37:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '本体控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-090', time: '2026-08-13 14:35:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '红蓝警灯', mode: null, content: null },
+            { id: 'RC-2026-0813-089', time: '2026-08-13 14:33:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '红蓝警灯', mode: '只亮红', content: null },
+            // 新事件类型演示: 切换步态 (粗粒度)
+            { id: 'RC-2026-0813-107', time: '2026-08-13 14:34:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '切换步态', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-088', time: '2026-08-13 14:32:18', operator: 'u_admin', deviceId: 'RG-A2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 2: 张志强 / RG-A1 (14:15-14:22) - 后照明/外设照明
+            { id: 'RC-2026-0813-087', time: '2026-08-13 14:22:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-086', time: '2026-08-13 14:21:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '关闭', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-085', time: '2026-08-13 14:19:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '开启', peripheral: '外设照明', mode: null, content: null },
+            // 新事件类型演示: 云台变倍控制 (粗粒度)
+            { id: 'RC-2026-0813-109', time: '2026-08-13 14:20:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '云台变倍控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-084', time: '2026-08-13 14:18:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '关闭', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-083', time: '2026-08-13 14:16:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '开启', peripheral: '后照明', mode: null, content: null },
+            // 新事件类型演示: 云台PTZ控制 (粗粒度: 谁对云台控制, 不记录具体动作)
+            { id: 'RC-2026-0813-103', time: '2026-08-13 14:17:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '云台PTZ控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-082', time: '2026-08-13 14:15:08', operator: 'u_admin', deviceId: 'RG-A1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 3: 李建国 / RG-B1 (13:38-13:48) - 喊话/爆闪
+            { id: 'RC-2026-0813-081', time: '2026-08-13 13:48:00', operator: 'u_li', deviceId: 'RG-B1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-080', time: '2026-08-13 13:45:00', operator: 'u_li', deviceId: 'RG-B1', eventType: '关闭', peripheral: '爆闪', mode: null, content: null },
+            { id: 'RC-2026-0813-079', time: '2026-08-13 13:43:30', operator: 'u_li', deviceId: 'RG-B1', eventType: '开启', peripheral: '爆闪', mode: null, content: null },
+            // 新事件类型演示: 调整音量 (粗粒度)
+            { id: 'RC-2026-0813-110', time: '2026-08-13 13:44:00', operator: 'u_li', deviceId: 'RG-B1', eventType: '调整音量', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-078', time: '2026-08-13 13:42:30', operator: 'u_li', deviceId: 'RG-B1', eventType: '关闭', peripheral: '喊话', mode: null, content: null },
+            { id: 'RC-2026-0813-077', time: '2026-08-13 13:40:30', operator: 'u_li', deviceId: 'RG-B1', eventType: '开启', peripheral: '喊话', mode: null, content: '请规范佩戴安全帽和劳保用品' },
+            // 新事件类型演示: 切换视频流 (粗粒度: 谁切换了, 不记录详情)
+            { id: 'RC-2026-0813-104', time: '2026-08-13 13:41:30', operator: 'u_li', deviceId: 'RG-B1', eventType: '切换视频流', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-076', time: '2026-08-13 13:38:55', operator: 'u_li', deviceId: 'RG-B1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 4: 李建国 / RG-C1 (13:15-13:22) - 红蓝警灯 2 种模式
+            { id: 'RC-2026-0813-075', time: '2026-08-13 13:22:00', operator: 'u_li', deviceId: 'RG-C1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-074', time: '2026-08-13 13:21:00', operator: 'u_li', deviceId: 'RG-C1', eventType: '关闭', peripheral: '红蓝警灯', mode: null, content: null },
+            { id: 'RC-2026-0813-073', time: '2026-08-13 13:19:30', operator: 'u_li', deviceId: 'RG-C1', eventType: '开启', peripheral: '红蓝警灯', mode: '红蓝同亮', content: null },
+            // 切换模式: 不关闭，直接把模式从"只亮蓝"切换到"红蓝同亮"
+            { id: 'RC-2026-0813-100', time: '2026-08-13 13:17:30', operator: 'u_li', deviceId: 'RG-C1', eventType: '切换模式', peripheral: '红蓝警灯', mode: '红蓝同亮', fromMode: '只亮蓝', content: null },
+            { id: 'RC-2026-0813-071', time: '2026-08-13 13:16:30', operator: 'u_li', deviceId: 'RG-C1', eventType: '开启', peripheral: '红蓝警灯', mode: '只亮蓝', content: null },
+            { id: 'RC-2026-0813-070', time: '2026-08-13 13:15:42', operator: 'u_li', deviceId: 'RG-C1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 5: 王淑芬 / RG-B2 (13:05-13:10)
+            { id: 'RC-2026-0813-069', time: '2026-08-13 13:10:08', operator: 'u_wang', deviceId: 'RG-B2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-068', time: '2026-08-13 13:08:00', operator: 'u_wang', deviceId: 'RG-B2', eventType: '关闭', peripheral: '喊话', mode: null, content: null },
+            { id: 'RC-2026-0813-067', time: '2026-08-13 13:06:18', operator: 'u_wang', deviceId: 'RG-B2', eventType: '开启', peripheral: '喊话', mode: null, content: '紧急疏散警告' },
+            { id: 'RC-2026-0813-066', time: '2026-08-13 13:05:18', operator: 'u_wang', deviceId: 'RG-B2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 6: 张志强 / AC-B (12:25-12:28) - 红蓝频闪
+            { id: 'RC-2026-0813-065', time: '2026-08-13 12:28:42', operator: 'u_admin', deviceId: 'AC-B', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-064', time: '2026-08-13 12:28:00', operator: 'u_admin', deviceId: 'AC-B', eventType: '关闭', peripheral: '红蓝警灯', mode: null, content: null },
+            // 切换模式: 开启"红蓝频闪"后, 直接切到"红蓝同亮"
+            { id: 'RC-2026-0813-101', time: '2026-08-13 12:26:45', operator: 'u_admin', deviceId: 'AC-B', eventType: '切换模式', peripheral: '红蓝警灯', mode: '红蓝同亮', fromMode: '红蓝频闪', content: null },
+            { id: 'RC-2026-0813-063', time: '2026-08-13 12:26:00', operator: 'u_admin', deviceId: 'AC-B', eventType: '开启', peripheral: '红蓝警灯', mode: '红蓝频闪', content: null },
+            { id: 'RC-2026-0813-062', time: '2026-08-13 12:25:18', operator: 'u_admin', deviceId: 'AC-B', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 7: 张志强 / DR-E1 (12:08-12:12)
+            { id: 'RC-2026-0813-061', time: '2026-08-13 12:12:18', operator: 'u_admin', deviceId: 'DR-E1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-060', time: '2026-08-13 12:11:30', operator: 'u_admin', deviceId: 'DR-E1', eventType: '关闭', peripheral: '红蓝警灯', mode: null, content: null },
+            { id: 'RC-2026-0813-059', time: '2026-08-13 12:09:30', operator: 'u_admin', deviceId: 'DR-E1', eventType: '开启', peripheral: '红蓝警灯', mode: '只亮红', content: null },
+            { id: 'RC-2026-0813-058', time: '2026-08-13 12:08:08', operator: 'u_admin', deviceId: 'DR-E1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 8: 张志强 / RG-C2 (11:48-11:57) - 喊话/前照明
+            { id: 'RC-2026-0813-057', time: '2026-08-13 11:57:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-056', time: '2026-08-13 11:55:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '关闭', peripheral: '前照明', mode: null, content: null },
+            { id: 'RC-2026-0813-055', time: '2026-08-13 11:53:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '开启', peripheral: '前照明', mode: null, content: null },
+            // 新事件类型演示: 切换步态 (粗粒度)
+            { id: 'RC-2026-0813-111', time: '2026-08-13 11:54:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '切换步态', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-054', time: '2026-08-13 11:52:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '关闭', peripheral: '喊话', mode: null, content: null },
+            { id: 'RC-2026-0813-053', time: '2026-08-13 11:50:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '开启', peripheral: '喊话', mode: null, content: '请规范佩戴安全帽和劳保用品' },
+            // 新事件类型演示: 本体控制 (粗粒度)
+            { id: 'RC-2026-0813-105', time: '2026-08-13 11:51:00', operator: 'u_admin', deviceId: 'RG-C2', eventType: '本体控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-052', time: '2026-08-13 11:48:42', operator: 'u_admin', deviceId: 'RG-C2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 9: 张志强 / RG-A2 (11:30-11:33) - 外设照明
+            { id: 'RC-2026-0813-051', time: '2026-08-13 11:33:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-050', time: '2026-08-13 11:32:30', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-049', time: '2026-08-13 11:31:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-048', time: '2026-08-13 11:30:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 10: 李建国 / RG-C2 (11:00-11:05) - 短会话
+            { id: 'RC-2026-0813-047', time: '2026-08-13 11:05:00', operator: 'u_li', deviceId: 'RG-C2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-046', time: '2026-08-13 11:03:30', operator: 'u_li', deviceId: 'RG-C2', eventType: '关闭', peripheral: '后照明', mode: null, content: null },
+            // 新事件类型演示: 切换视频流 (粗粒度)
+            { id: 'RC-2026-0813-106', time: '2026-08-13 11:04:00', operator: 'u_li', deviceId: 'RG-C2', eventType: '切换视频流', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-045', time: '2026-08-13 11:02:00', operator: 'u_li', deviceId: 'RG-C2', eventType: '开启', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-044', time: '2026-08-13 11:00:00', operator: 'u_li', deviceId: 'RG-C2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 11: 张志强 / RG-A1 (10:25-10:30) - 后照明
+            { id: 'RC-2026-0813-043', time: '2026-08-13 10:30:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-042', time: '2026-08-13 10:28:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '关闭', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-041', time: '2026-08-13 10:26:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '开启', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-040', time: '2026-08-13 10:25:08', operator: 'u_admin', deviceId: 'RG-A1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 12: 张志强 / RG-A1 (09:48-09:55) - 喊话 + 后照明
+            { id: 'RC-2026-0813-039', time: '2026-08-13 09:55:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-038', time: '2026-08-13 09:53:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '关闭', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-037', time: '2026-08-13 09:51:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '开启', peripheral: '后照明', mode: null, content: null },
+            { id: 'RC-2026-0813-036', time: '2026-08-13 09:50:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '关闭', peripheral: '喊话', mode: null, content: null },
+            { id: 'RC-2026-0813-035', time: '2026-08-13 09:48:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '开启', peripheral: '喊话', mode: null, content: '请规范佩戴安全帽和劳保用品' },
+            { id: 'RC-2026-0813-034', time: '2026-08-13 09:47:00', operator: 'u_admin', deviceId: 'RG-A1', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 13: 张志强 / RG-A2 (09:30-09:33) - 外设照明
+            { id: 'RC-2026-0813-033', time: '2026-08-13 09:33:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-032', time: '2026-08-13 09:31:30', operator: 'u_admin', deviceId: 'RG-A2', eventType: '关闭', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-031', time: '2026-08-13 09:30:30', operator: 'u_admin', deviceId: 'RG-A2', eventType: '开启', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-030', time: '2026-08-13 09:30:00', operator: 'u_admin', deviceId: 'RG-A2', eventType: '进入控制', peripheral: null, mode: null, content: null },
+
+            // 会话 14: 张志强 / RG-B1 (08:30-08:35) - 后照明+外设照明
+            { id: 'RC-2026-0813-029', time: '2026-08-13 08:35:00', operator: 'u_admin', deviceId: 'RG-B1', eventType: '退出控制', peripheral: null, mode: null, content: null },
+            { id: 'RC-2026-0813-028', time: '2026-08-13 08:33:00', operator: 'u_admin', deviceId: 'RG-B1', eventType: '关闭', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-027', time: '2026-08-13 08:31:00', operator: 'u_admin', deviceId: 'RG-B1', eventType: '开启', peripheral: '外设照明', mode: null, content: null },
+            { id: 'RC-2026-0813-026', time: '2026-08-13 08:30:00', operator: 'u_admin', deviceId: 'RG-B1', eventType: '进入控制', peripheral: null, mode: null, content: null }
+        ];
+
+        // ==================== Tab 2: 业务流转日志 ====================
+        // attribution 字段: 用于说明特定场景的额外信息
+        //   - 导出任务报表: 'PDF' | '图片'
+        //   - 自动/手动转工单: '→ WO-XXX (名称) [派给: ...]'
+        //   - 其他动作: '原因: ...' 或 ''
+        const businessLogs = [
+            // ===== 任务 (task) =====
+            // 任务开始/结束 (无操作人, 系统自动)
+            { id: 'BIZ-2026-0813-001', time: '2026-08-13 15:30:00', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-018 (A栋夜间巡检)', action: '任务结束', attribution: '' },
+            { id: 'BIZ-2026-0813-002', time: '2026-08-13 14:32:18', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-018 (A栋夜间巡检)', action: '任务开始', attribution: '' },
+            { id: 'BIZ-2026-0813-003', time: '2026-08-13 14:25:00', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-018 (A栋夜间巡检)', action: '暂停', attribution: '原因: 现场临时停电' },
+            { id: 'BIZ-2026-0813-004', time: '2026-08-13 14:28:00', operator: '王淑芬', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-018 (A栋夜间巡检)', action: '继续', attribution: '' },
+            { id: 'BIZ-2026-0813-005', time: '2026-08-13 14:35:00', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-018 (A栋夜间巡检)', action: '取消', attribution: '原因: 现场施工围栏遮挡' },
+            { id: 'BIZ-2026-0813-006', time: '2026-08-13 14:18:30', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-018 (A栋夜间巡检)', action: '导出任务报表', attribution: 'PDF' },
+            { id: 'BIZ-2026-0813-007', time: '2026-08-13 13:42:18', operator: '李建国', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-014 (B区消防通道排查)', action: '导出任务报表', attribution: '图片' },
+            { id: 'BIZ-2026-0813-008', time: '2026-08-13 11:55:00', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-012 (B栋夜间巡检)', action: '任务结束', attribution: '' },
+            { id: 'BIZ-2026-0813-009', time: '2026-08-13 11:18:08', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-012 (B栋夜间巡检)', action: '任务开始', attribution: '' },
+            { id: 'BIZ-2026-0813-010', time: '2026-08-13 10:42:08', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-010 (C栋消防通道排查)', action: '任务开始', attribution: '' },
+            { id: 'BIZ-2026-0813-011', time: '2026-08-13 10:48:00', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-010 (C栋消防通道排查)', action: '暂停', attribution: '原因: 现场临时停电' },
+            { id: 'BIZ-2026-0813-012', time: '2026-08-13 10:50:00', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-010 (C栋消防通道排查)', action: '继续', attribution: '' },
+            { id: 'BIZ-2026-0813-013', time: '2026-08-13 11:00:00', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-010 (C栋消防通道排查)', action: '取消', attribution: '原因: 现场施工围栏遮挡' },
+            { id: 'BIZ-2026-0813-014', time: '2026-08-13 09:18:42', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-005 (上午例行巡检)', action: '任务派发', attribution: '' },
+            { id: 'BIZ-2026-0813-015', time: '2026-08-13 09:08:00', operator: '张志强', role: '操作人', moduleType: 'task', bizId: 'PT-2026-0813-003 (设备电柜巡检)', action: '任务派发', attribution: '' },
+            { id: 'BIZ-2026-0813-016', time: '2026-08-13 11:00:00', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-001 (凌晨预热巡检)', action: '任务结束', attribution: '' },
+            { id: 'BIZ-2026-0813-017', time: '2026-08-13 10:08:00', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-001 (凌晨预热巡检)', action: '任务开始', attribution: '' },
+            { id: 'BIZ-2026-0813-018', time: '2026-08-13 08:42:08', operator: '', role: '系统自动', moduleType: 'task', bizId: 'PT-2026-0813-001 (凌晨预热巡检)', action: '自动中止', attribution: '电量低于 15%' },
+
+            // ===== 告警 (alert) =====
+            { id: 'BIZ-2026-0813-030', time: '2026-08-13 13:42:30', operator: '', role: '系统自动', moduleType: 'alert', bizId: 'AL-2026-0813-00124 (烟火识别)', action: '自动转工单', attribution: '→ WO-2026-0820 (烟火识别处理) [派给: 消防应急-钱志强]' },
+            { id: 'BIZ-2026-0813-031', time: '2026-08-13 12:18:08', operator: '', role: '系统自动', moduleType: 'alert', bizId: 'AL-2026-0813-00108 (区域入侵)', action: '自动转工单', attribution: '→ WO-2026-0821 (区域入侵处理) [派给: 运维工程师-李建国]' },
+            { id: 'BIZ-2026-0813-032', time: '2026-08-13 10:48:42', operator: '', role: '系统自动', moduleType: 'alert', bizId: 'AL-2026-0813-00091 (抽烟行为)', action: '自动转工单', attribution: '→ WO-2026-0819 (抽烟行为处理) [派给: 安保人员-角色]' },
+            { id: 'BIZ-2026-0813-033', time: '2026-08-13 09:32:18', operator: '', role: '系统自动', moduleType: 'alert', bizId: 'AL-2026-0813-00068 (未戴安全帽)', action: '自动转工单', attribution: '→ WO-2026-0815 (未戴安全帽处理) [派给: 超管-张志强]' },
+            { id: 'BIZ-2026-0813-034', time: '2026-08-13 09:08:00', operator: '张志强', role: '操作人', moduleType: 'alert', bizId: 'AL-2026-0813-00042 (通道物品占用)', action: '手动转工单', attribution: '→ WO-2026-0813 (通道物品占用处理) [派给: 安保人员-王淑芬]' },
+            { id: 'BIZ-2026-0813-035', time: '2026-08-13 09:28:18', operator: '王淑芬', role: '操作人', moduleType: 'alert', bizId: 'AL-2026-0813-00065 (烟感误报)', action: '标为误报', attribution: '' },
+            { id: 'BIZ-2026-0813-036', time: '2026-08-13 08:42:00', operator: '李建国', role: '操作人', moduleType: 'alert', bizId: 'AL-2026-0813-00024 (通道物品占用)', action: '标为误报', attribution: '' },
+
+            // ===== 工单 (wo) =====
+            { id: 'BIZ-2026-0813-040', time: '2026-08-13 14:32:18', operator: '李建国', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0820 (烟火识别处理)', action: '接受工单', attribution: '' },
+            { id: 'BIZ-2026-0813-041', time: '2026-08-13 14:18:42', operator: '钱志强', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0820 (烟火识别处理)', action: '确认处理', attribution: '' },
+            { id: 'BIZ-2026-0813-042', time: '2026-08-13 13:18:08', operator: '赵大壮', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0817 (未戴安全帽处理)', action: '无法处理', attribution: '' },
+            { id: 'BIZ-2026-0813-043', time: '2026-08-13 12:42:18', operator: '张志强', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0818 (车辆违停处理)', action: '撤回', attribution: '' },
+            { id: 'BIZ-2026-0813-044', time: '2026-08-13 11:42:18', operator: '李建国', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0813 (通道物品占用处理)', action: '转派', attribution: '' },
+            { id: 'BIZ-2026-0813-045', time: '2026-08-13 11:18:08', operator: '张志强', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0815 (未戴安全帽处理)', action: '催办超时工单', attribution: '' },
+            { id: 'BIZ-2026-0813-046', time: '2026-08-13 11:08:00', operator: '王淑芬', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0822 (人员徘徊预警)', action: '接受工单', attribution: '' },
+            { id: 'BIZ-2026-0813-047', time: '2026-08-13 10:42:00', operator: '孙丽华', role: '操作人', moduleType: 'wo', bizId: 'WO-2026-0816 (未戴安全帽处理)', action: '确认处理', attribution: '' }
+        ];
+
+        // ==================== Tab 3: 系统操作与审计日志 ====================
+        const MODULES = ['设备管理', '地图管理', '任务模版', '配置中心', '平台设置'];
+
+        // 设备管理 - 仅编辑 (需说明新名称)
+        // 地图管理 - 11 个动作, 需说明地图/点位/设备
+        // 任务模版 - 创建/编辑/删除
+        // 配置中心 - 各种 config 项, 需说明具体内容
+        // 平台设置 - 仅 修改平台名称 + 上传 Logo
+        const MODULE_ACTIONS = {
+            '设备管理': ['编辑'],
+            '地图管理': ['新增', '开始建图', '结束并保存', '上传', '下载', '激活', '重定位', '添加充电桩', '删除充电桩', '添加待命点', '删除待命点'],
+            '任务模版': ['创建', '编辑', '删除'],
+            '配置中心': ['编辑', '新增', '删除', '启用', '停用'],
+            '平台设置': ['编辑', '上传']
+        };
+
+        const MODULE_OBJECTS = {
+            '设备管理': ['巡检狗-A1 (RG-A1)', '巡检狗-A2 (RG-A2)', '巡检狗-B1 (RG-B1)', '巡检狗-B2 (RG-B2)', '巡检狗-C1 (RG-C1)', '巡检狗-C2 (RG-C2)', '安防车-A (AC-A)', '安防车-B (AC-B)', '安防车-C (AC-C)', '室内无人机-E1 (DR-E1)'],
+            '地图管理': ['一号厂区总平图', '二号厂区总平图', 'A栋生产车间', 'B栋生产车间', 'C栋生产车间', '成品仓储区', '原料仓', '厂区外围周界', '总部大楼入口', '园区东门'],
+            '任务模版': ['夜间巡检-C栋', '夜间巡检-A栋', '凌晨预热巡检', '上午例行巡检', 'B区消防通道排查', 'C栋消防通道排查', '设备电柜巡检', '原料仓周界巡检', '消防通道排查', '人员徘徊预警处理'],
+            '配置中心': ['低电量返航阈值', '告警联动规则-紧急-安保类', '告警联动规则-紧急-烟火', '告警联动规则-警告-抽烟', '告警联动规则-警告-车辆违停', '告警联动规则-警告-未戴安全帽', '告警联动规则-提示-设备巡检', '文字转语音指令库', '预置音频文件库', '人员名单库-安保组', '人员名单库-运维组', '人员名单库-消防组', '告警级别设置', '工单指派配置'],
+            '平台设置': ['平台名称', '平台Logo']
+        };
+
+        const auditLogs = [
+            // ===== 设备管理 (仅编辑, 需说明改为 XX) =====
+            { id: 'AUD-2026-0813-001', time: '2026-08-13 14:42:18', user: 'u_admin', module: '设备管理', object: '巡检狗-A2 (RG-A2)', action: '编辑', attribution: '名称: 巡检狗-A2 → 巡检狗-A2-主仓巡线' },
+            { id: 'AUD-2026-0813-002', time: '2026-08-13 13:08:42', user: 'u_li', module: '设备管理', object: '巡检狗-B1 (RG-B1)', action: '编辑', attribution: '名称: 巡检狗-B1 → 巡检狗-B1-B区消防通道' },
+            { id: 'AUD-2026-0813-003', time: '2026-08-13 11:24:18', user: 'u_admin', module: '设备管理', object: '安防车-A (AC-A)', action: '编辑', attribution: '名称: 安防车-A → 安防车-A-机动巡逻' },
+            { id: 'AUD-2026-0813-004', time: '2026-08-13 09:42:08', user: 'u_li', module: '设备管理', object: '巡检狗-C1 (RG-C1)', action: '编辑', attribution: '名称: 巡检狗-C1 → 巡检狗-C1-园区东门' },
+
+            // ===== 地图管理 (11 个动作) =====
+            { id: 'AUD-2026-0813-010', time: '2026-08-13 14:28:18', user: 'u_li', module: '地图管理', object: '一号厂区总平图', action: '新增', attribution: '原始地图文件 24.5 MB (含 32 航点)' },
+            { id: 'AUD-2026-0813-011', time: '2026-08-13 13:42:08', user: 'u_li', module: '地图管理', object: 'C栋生产车间', action: '开始建图', attribution: '设备: 巡检狗-C2' },
+            { id: 'AUD-2026-0813-012', time: '2026-08-13 12:42:08', user: 'u_li', module: '地图管理', object: 'C栋生产车间', action: '结束并保存', attribution: '面积 1,284 平米, 28 航点, 12 禁行区, 4 充电桩' },
+            { id: 'AUD-2026-0813-013', time: '2026-08-13 13:18:42', user: 'u_admin', module: '地图管理', object: 'B栋生产车间', action: '激活', attribution: '已下发到任务调度系统' },
+            { id: 'AUD-2026-0813-014', time: '2026-08-13 12:42:18', user: 'u_admin', module: '地图管理', object: '成品仓储区', action: '上传', attribution: '文件: map_cgwc.json (48.2 MB)' },
+            { id: 'AUD-2026-0813-015', time: '2026-08-13 11:42:18', user: 'u_li', module: '地图管理', object: '原料仓', action: '下载', attribution: '文件: map_ylc.json (24.5 MB)' },
+            { id: 'AUD-2026-0813-016', time: '2026-08-13 10:42:18', user: 'u_admin', module: '地图管理', object: '园区东门', action: '重定位', attribution: '误差修正: 18m → 0m' },
+            { id: 'AUD-2026-0813-017', time: '2026-08-13 10:18:42', user: 'u_li', module: '地图管理', object: '二号厂区总平图', action: '添加充电桩', attribution: '充电桩 Z5 (坐标: 65, 42), 关联设备: 巡检狗-B1 / 巡检狗-B2' },
+            { id: 'AUD-2026-0813-018', time: '2026-08-13 09:42:00', user: 'u_admin', module: '地图管理', object: '厂区外围周界', action: '删除充电桩', attribution: '充电桩 Z2 (原因: 已退役)' },
+            { id: 'AUD-2026-0813-019', time: '2026-08-13 14:08:18', user: 'u_li', module: '地图管理', object: 'A栋生产车间', action: '添加待命点', attribution: '待命点 S3 (坐标: 28, 45)' },
+            { id: 'AUD-2026-0813-020', time: '2026-08-13 09:18:42', user: 'u_admin', module: '地图管理', object: 'B栋生产车间', action: '删除待命点', attribution: '待命点 S1' },
+
+            // ===== 任务模版 (创建/编辑/删除) =====
+            { id: 'AUD-2026-0813-030', time: '2026-08-13 14:42:18', user: 'u_admin', module: '任务模版', object: '夜间巡检-C栋', action: '创建', attribution: '8 巡检点, 1 起点, 1 终点, 2 必经点' },
+            { id: 'AUD-2026-0813-031', time: '2026-08-13 11:42:08', user: 'u_li', module: '任务模版', object: '设备电柜巡检', action: '编辑', attribution: '新增 3 个巡检点 (E12/E13/E14), 时长 35 → 45 分钟' },
+            { id: 'AUD-2026-0813-032', time: '2026-08-13 10:18:42', user: 'u_admin', module: '任务模版', object: '废弃测试-凌晨巡检', action: '删除', attribution: '关联 0 个运行中任务' },
+
+            // ===== 配置中心 =====
+            { id: 'AUD-2026-0813-040', time: '2026-08-13 14:32:18', user: 'u_admin', module: '配置中心', object: '低电量返航阈值', action: '编辑', attribution: '阈值: 20% → 15%' },
+            { id: 'AUD-2026-0813-041', time: '2026-08-13 13:42:18', user: 'u_admin', module: '配置中心', object: '文字转语音指令库', action: '新增', attribution: '新增指令: 「请注意，前方正在进行设备调试，请保持距离。」' },
+            { id: 'AUD-2026-0813-042', time: '2026-08-13 09:42:18', user: 'u_admin', module: '配置中心', object: '预置音频文件库', action: '新增', attribution: '新增音频: 紧急疏散鸣笛.mp3 (1.2 MB)' },
+            { id: 'AUD-2026-0813-043', time: '2026-08-13 12:48:18', user: 'u_admin', module: '配置中心', object: '告警联动规则-紧急-安保类', action: '启用', attribution: '关联算法: algo_face, algo_intrusion' },
+            { id: 'AUD-2026-0813-044', time: '2026-08-13 11:42:08', user: 'u_li', module: '配置中心', object: '人员名单库-安保组', action: '编辑', attribution: '新增 1 人 (王五), 移除 1 人 (李四)，当前 12 人' },
+            { id: 'AUD-2026-0813-045', time: '2026-08-13 10:42:08', user: 'u_admin', module: '配置中心', object: '告警联动规则-提示-设备巡检', action: '停用', attribution: '关联算法: algo_helmet, algo_equipment' },
+            { id: 'AUD-2026-0813-046', time: '2026-08-13 11:18:08', user: 'u_admin', module: '配置中心', object: '告警级别设置', action: '编辑', attribution: '紧急级别响应时间: 5 分钟 → 3 分钟' },
+            { id: 'AUD-2026-0813-047', time: '2026-08-13 10:48:00', user: 'u_admin', module: '配置中心', object: '工单指派配置', action: '编辑', attribution: '告警-安保类规则: 激活算法上限 8 → 12' },
+
+            // ===== 平台设置 (仅 修改平台名称 + 上传 Logo) =====
+            { id: 'AUD-2026-0813-050', time: '2026-08-13 14:32:08', user: 'u_admin', module: '平台设置', object: '平台名称', action: '编辑', attribution: 'BlackEye Vision → BlackEye Vision Pro' },
+            { id: 'AUD-2026-0813-051', time: '2026-08-13 10:48:18', user: 'u_admin', module: '平台设置', object: '平台Logo', action: '上传', attribution: 'logo_pro.png (512 KB)' }
+        ];
+
+        // ==================== Tab 5: 账号登录日志 ====================
+        const ACCOUNT_EVENT_TYPES = [
+            { id: 'login_success',   name: '登录成功',  tag: 'success' },
+            { id: 'login_failed',    name: '登录失败',  tag: 'danger'  },
+            { id: 'logout',          name: '登出',      tag: 'muted'   },
+            { id: 'session_expired', name: '会话过期',  tag: 'warning' }
+        ];
+        const accountLogs = [
+            // ===== 登录成功 (正常办公时间) =====
+            { id: 'LOGIN-2026-0818-001', time: '2026-08-18 09:12:34', username: 'u_admin', name: '张志强', role: '超管',       event: 'login_success', ip: '192.168.1.100', client: 'Chrome 126 / Windows 10' },
+            { id: 'LOGIN-2026-0818-002', time: '2026-08-18 08:42:18', username: 'u_li',    name: '李建国', role: '运维工程师', event: 'login_success', ip: '192.168.1.105', client: 'Edge 126 / Windows 10' },
+            { id: 'LOGIN-2026-0818-003', time: '2026-08-18 08:30:42', username: 'u_wang',  name: '王淑芬', role: '安保人员',   event: 'login_success', ip: '192.168.1.112', client: 'Chrome Mobile 126 / Android 14' },
+            { id: 'LOGIN-2026-0817-001', time: '2026-08-17 17:45:08', username: 'u_admin', name: '张志强', role: '超管',       event: 'logout',        ip: '192.168.1.100', client: 'Chrome 126 / Windows 10' },
+            { id: 'LOGIN-2026-0817-002', time: '2026-08-17 17:30:22', username: 'u_li',    name: '李建国', role: '运维工程师', event: 'logout',        ip: '192.168.1.105', client: 'Edge 126 / Windows 10' },
+
+            // ===== 登录失败 (多次错误密码) =====
+            { id: 'LOGIN-2026-0817-003', time: '2026-08-17 16:08:42', username: 'u_qian',  name: '钱志强', role: '消防应急',   event: 'login_failed', failReason: '密码错误',                    ip: '203.0.113.45',  client: 'Firefox 127 / Windows 11' },
+            { id: 'LOGIN-2026-0817-004', time: '2026-08-17 16:08:15', username: 'u_qian',  name: '钱志强', role: '消防应急',   event: 'login_failed', failReason: '密码错误',                    ip: '203.0.113.45',  client: 'Firefox 127 / Windows 11' },
+            { id: 'LOGIN-2026-0817-005', time: '2026-08-17 16:07:48', username: 'u_qian',  name: '钱志强', role: '消防应急',   event: 'login_failed', failReason: '密码错误',                    ip: '203.0.113.45',  client: 'Firefox 127 / Windows 11' },
+            { id: 'LOGIN-2026-0817-006', time: '2026-08-17 16:07:21', username: 'u_qian',  name: '钱志强', role: '消防应急',   event: 'login_failed',    ip: '203.0.113.45',  client: 'Firefox 127 / Windows 11', failReason: '密码错误超过 5 次,账号已被临时锁定 30 分钟' },
+
+            // ===== 会话过期 =====
+            { id: 'LOGIN-2026-0817-007', time: '2026-08-17 14:55:08', username: 'u_sun',   name: '孙丽华', role: '运维工程师', event: 'session_expired', ip: '192.168.1.118', client: 'Safari 17 / macOS 14' },
+            { id: 'LOGIN-2026-0817-008', time: '2026-08-17 12:30:18', username: 'u_zhao',  name: '赵大壮', role: '安保人员',   event: 'session_expired', ip: '192.168.1.120', client: 'Chrome Mobile 126 / iOS 17' },
+
+            // ===== 昨日登录成功 =====
+            { id: 'LOGIN-2026-0817-009', time: '2026-08-17 09:15:42', username: 'u_admin', name: '张志强', role: '超管',       event: 'login_success', ip: '192.168.1.100', client: 'Chrome 126 / Windows 10' },
+            { id: 'LOGIN-2026-0817-010', time: '2026-08-17 09:02:34', username: 'u_li',    name: '李建国', role: '运维工程师', event: 'login_success', ip: '192.168.1.105', client: 'Edge 126 / Windows 10' },
+            { id: 'LOGIN-2026-0817-011', time: '2026-08-17 08:48:18', username: 'u_wang',  name: '王淑芬', role: '安保人员',   event: 'login_success', ip: '192.168.1.112', client: 'Chrome Mobile 126 / Android 14' },
+            { id: 'LOGIN-2026-0817-012', time: '2026-08-17 08:32:42', username: 'u_zhao',  name: '赵大壮', role: '安保人员',   event: 'login_success', ip: '192.168.1.120', client: 'Chrome Mobile 126 / iOS 17' },
+
+            // ===== 一周前 登出 + 历史登录失败 =====
+            { id: 'LOGIN-2026-0812-001', time: '2026-08-12 18:02:34', username: 'u_admin', name: '张志强', role: '超管',       event: 'logout',        ip: '192.168.1.100', client: 'Chrome 126 / Windows 10' },
+            { id: 'LOGIN-2026-0812-002', time: '2026-08-12 02:14:08', username: 'unknown', name: '未知账号', role: '-',         event: 'login_failed',  ip: '198.51.100.66', client: 'curl 8.4 / Linux', failReason: '账号不存在' }
+        ];
+
+        // ==================== 全局状态 ====================
+        const requestedLogView = new URLSearchParams(window.location.search).get('view');
+        const initialLogView = ['remote', 'business', 'audit', 'charging', 'account'].includes(requestedLogView) ? requestedLogView : 'business';
+        const state = {
+            activeTab: initialLogView,
+            currentUser: LOGIN_ACCOUNTS[0],   // 默认使用平台视角展示完整日志
+            platformOnlyView: false,          // 超管专属: 是否限定为"仅看本平台范围" (默认 false = 全局可见)
+            pagination: {
+                remote:   { page: 1, pageSize: 10 },
+                business: { page: 1, pageSize: 10 },
+                audit:    { page: 1, pageSize: 10 },
+                charging: { page: 1, pageSize: 10 },
+                account:  { page: 1, pageSize: 10 }
+            },
+            filter: {
+                remote:   { timeStart: '', timeEnd: '', operator: '', device: '', eventType: '', detail: '', tenant: '', client: '' },
+                business: { timeStart: '', timeEnd: '', operator: '', module: '', bizId: '', action: '', client: '' },
+                audit:    { timeStart: '', timeEnd: '', user: '', module: '', object: '', action: '', client: '' },
+                charging: { device: '', type: '', status: '', dateStart: '', dateEnd: '', client: '' },
+                account:  { timeStart: '', timeEnd: '', user: '', eventType: '', ip: '', client: '' }
+            }
+        };
+
+        // ==================== 工具函数 ====================
+        function $(id) { return document.getElementById(id); }
+        function $$(s, p) { return Array.from((p || document).querySelectorAll(s)); }
+        function escapeHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+        function userName(id) { const u = PLATFORM_USERS.find(x => x.id === id); return u ? u.name : id; }
+        function userRole(id) { const u = PLATFORM_USERS.find(x => x.id === id); return u ? u.role : ''; }
+        function deviceName(id) { const d = DEVICES.find(x => x.id === id); return d ? d.name : id; }
+        function showToast(msg, type) {
+            const box = $('toastBox');
+            const t = document.createElement('div');
+            t.className = 'toast ' + (type || '');
+            const iconCls = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
+            t.innerHTML = '<i class="fa ' + iconCls + '"></i> ' + escapeHtml(msg);
+            box.appendChild(t);
+            setTimeout(() => { if (t.parentNode) t.parentNode.removeChild(t); }, 2500);
+        }
+
+        // Tab 1 详情生成
+        function buildRemoteDetail(item) {
+            if (item.eventType === '进入控制') return '打开遥控控制台';
+            if (item.eventType === '退出控制') return '关闭遥控控制台';
+            if (item.eventType === '本体控制') return '对设备本体进行手动控制';
+            if (item.eventType === '云台PTZ控制') return '对云台进行PTZ控制';
+            if (item.eventType === '云台变倍控制') return '对镜头进行云台变倍控制';
+            if (item.eventType === '切换视频流') return '切换视频流';
+            if (item.eventType === '切换步态') return '切换设备运动步态';
+            if (item.eventType === '调整速度') return '调整设备运动速度';
+            if (item.eventType === '调整音量') return '调整设备音量';
+            if (item.eventType === '切换模式') {
+                let s = '切换模式：将' + item.peripheral + '的模式切换为「' + item.mode + '」';
+                if (item.fromMode) s += '（原模式: ' + item.fromMode + '）';
+                return s;
+            }
+            const parts = [item.peripheral];
+            if (item.eventType === '开启' && item.mode) parts.push('模式: ' + item.mode);
+            if (item.eventType === '开启' && item.content) parts.push('内容: ' + item.content);
+            return parts.join(' / ');
+        }
+
+        // ==================== 工具栏 ====================
+        // 可搜索下拉组件：input + 自定义面板，支持模糊匹配
+        const comboRegistry = {};
+        const comboMatchCache = {};
+        const comboCallbacks = {};
+
+        function renderComboInput(fieldId, value, placeholder, options, onChange) {
+            comboRegistry[fieldId] = options || [];
+            comboCallbacks[fieldId] = onChange || null;
+            return `<div class="combo-wrap" data-field="${escapeHtml(fieldId)}">
+                <input type="text" id="f_${escapeHtml(fieldId)}" placeholder="${escapeHtml(placeholder || '')}" value="${escapeHtml(value || '')}" autocomplete="off" data-combo="1" oninput="handleComboInput('${escapeHtml(fieldId)}')" onfocus="handleComboInput('${escapeHtml(fieldId)}')" onblur="handleComboBlur('${escapeHtml(fieldId)}')">
+                <div class="combo-panel" id="combo_panel_${escapeHtml(fieldId)}"></div>
+            </div>`;
+        }
+
+        function handleComboInput(fieldId) {
+            const input = $('f_' + fieldId);
+            const panel = $('combo_panel_' + fieldId);
+            if (!input || !panel) return;
+            const opts = comboRegistry[fieldId] || [];
+            const kw = input.value.trim().toLowerCase();
+            let matched = opts;
+            if (kw) {
+                matched = opts.filter(o =>
+                    (o.value || '').toLowerCase().includes(kw) ||
+                    (o.hint || '').toLowerCase().includes(kw)
+                );
+            }
+            comboMatchCache[fieldId] = matched;
+            if (matched.length === 0) {
+                panel.innerHTML = '<div class="combo-empty">无匹配项，可直接按 Enter 使用输入内容</div>';
+            } else {
+                panel.innerHTML = matched.map((o, i) => `<div class="combo-item" onmousedown="selectComboItem(event, '${escapeHtml(fieldId)}', ${i})"><span>${escapeHtml(o.value)}</span>${o.hint ? `<span class="combo-hint">${escapeHtml(o.hint)}</span>` : ''}</div>`).join('');
+            }
+            panel.style.display = 'block';
+            if (typeof comboCallbacks[fieldId] === 'function') comboCallbacks[fieldId]();
+        }
+
+        function selectComboItem(ev, fieldId, idx) {
+            ev.preventDefault();
+            const item = (comboMatchCache[fieldId] || [])[idx];
+            if (!item) return;
+            const input = $('f_' + fieldId);
+            if (input) {
+                input.value = item.value;
+                const panel = $('combo_panel_' + fieldId);
+                if (panel) panel.style.display = 'none';
+                if (typeof comboCallbacks[fieldId] === 'function') comboCallbacks[fieldId]();
+            }
+        }
+
+        function handleComboBlur(fieldId) {
+            setTimeout(() => {
+                const panel = $('combo_panel_' + fieldId);
+                if (panel) panel.style.display = 'none';
+            }, 150);
+        }
+
+        // 审计 tab - 操作模块级联刷新 操作对象/操作动作 的可选项
+        function onAuditModuleCascade() {
+            const modInput = $('f_module');
+            if (!modInput) return;
+            const raw = modInput.value.trim();
+            const matchedMod = raw ? (MODULES.find(m => m === raw) || MODULES.find(m => m.includes(raw) || raw.includes(m)) || '') : '';
+            const objs = matchedMod ? (MODULE_OBJECTS[matchedMod] || [])
+                : Array.from(new Set(Object.values(MODULE_OBJECTS).flat()));
+            const acts = matchedMod ? (MODULE_ACTIONS[matchedMod] || [])
+                : Array.from(new Set(Object.values(MODULE_ACTIONS).flat()));
+            comboRegistry.object = objs.map(o => ({ value: o }));
+            comboRegistry.action = acts.map(a => ({ value: a }));
+            // 清空已选值（如果不在新选项里）
+            const objInput = $('f_object');
+            if (objInput && objInput.value && !objs.includes(objInput.value)) objInput.value = '';
+            const actInput = $('f_action');
+            if (actInput && actInput.value && !acts.includes(actInput.value)) actInput.value = '';
+        }
+
+        function renderToolbar() {
+            const tb = $('toolbar');
+            const F = state.filter[state.activeTab];
+            let html = '';
+            if (state.activeTab === 'remote') {
+                const operatorOpts = PLATFORM_USERS.map(u => ({ value: u.name, hint: u.role }));
+                const deviceOpts = DEVICES.map(d => ({ value: d.name, hint: d.id }));
+                const eventOpts = EVENT_TYPES.map(t => ({ value: t }));
+                const clientOpts = CLIENT_TYPES.map(c => ({ value: c }));
+                const isPlatform = state.currentUser && state.currentUser.role === 'platform';
+                // 租户筛选选项: value=显示标签 (用于 F.tenant 存储与回显), hint=租户 id (便于按 id 搜索)
+                const tenantOpts = [
+                    { value: '平台超管', hint: 'platform' },
+                    { value: '租户A',   hint: 'tenantA' },
+                    { value: '租户B',   hint: 'tenantB' }
+                ];
+                const tenantFilterItem = isPlatform ? `<div class="filter-item"><label>租户</label>${renderComboInput('tenant', F.tenant, '输入或选择租户...', tenantOpts)}</div>` : '';
+                html = `<div class="filter-area">
+                    <div class="filter-item"><label>操作人</label>${renderComboInput('operator', F.operator, '输入或选择操作人...', operatorOpts)}</div>
+                    <div class="filter-item"><label>受控设备</label>${renderComboInput('device', F.device, '输入或选择设备...', deviceOpts)}</div>
+                    <div class="filter-item"><label>事件类型</label>${renderComboInput('eventType', F.eventType, '输入或选择事件...', eventOpts)}</div>
+                    <div class="filter-item"><label>控制端</label>${renderComboInput('client', F.client, '输入或选择控制端...', clientOpts)}</div>
+                    ${tenantFilterItem}
+                    <div class="filter-item"><label>详情</label><input type="text" id="f_detail" placeholder="按详情模糊搜索..." value="${escapeHtml(F.detail || '')}"></div>
+                    <div class="filter-item"><label>时间范围</label><div class="date-range"><input type="date" id="f_timeStart" value="${F.timeStart || ''}"><span>至</span><input type="date" id="f_timeEnd" value="${F.timeEnd || ''}"></div></div>
+                    <button class="btn btn-primary" onclick="handleQuery()"><i class="fa fa-search"></i> 查询</button>
+                    <button class="btn btn-default" onclick="resetFilters()"><i class="fa fa-refresh"></i> 重置</button>
+                </div>`;
+            } else if (state.activeTab === 'business') {
+                const moduleOpts = [{ value: '任务' }, { value: '告警' }, { value: '工单' }];
+                const clientOpts = CLIENT_TYPES.map(c => ({ value: c }));
+                html = `<div class="filter-area">
+                    <div class="filter-item"><label>操作人</label><input type="text" id="f_operator" placeholder="按操作人模糊搜索..." value="${escapeHtml(F.operator || '')}"></div>
+                    <div class="filter-item"><label>控制端</label>${renderComboInput('client', F.client, '输入或选择控制端...', clientOpts)}</div>
+                    <div class="filter-item"><label>所属模块</label>${renderComboInput('module', F.module, '输入或选择模块...', moduleOpts)}</div>
+                    <div class="filter-item"><label>关联单号</label><input type="text" id="f_bizId" placeholder="按关联单号模糊搜索..." value="${escapeHtml(F.bizId || '')}"></div>
+                    <div class="filter-item"><label>动作名称</label><input type="text" id="f_action" placeholder="按动作名称模糊搜索..." value="${escapeHtml(F.action || '')}"></div>
+                    <div class="filter-item"><label>时间范围</label><div class="date-range"><input type="date" id="f_timeStart" value="${F.timeStart || ''}"><span>至</span><input type="date" id="f_timeEnd" value="${F.timeEnd || ''}"></div></div>
+                    <button class="btn btn-primary" onclick="handleQuery()"><i class="fa fa-search"></i> 查询</button>
+                    <button class="btn btn-default" onclick="resetFilters()"><i class="fa fa-refresh"></i> 重置</button>
+                </div>`;
+            } else if (state.activeTab === 'audit') {
+                const userOpts = PLATFORM_USERS.map(u => ({ value: u.name, hint: u.role }));
+                const moduleOpts = MODULES.map(m => ({ value: m }));
+                const allObjs = Array.from(new Set(Object.values(MODULE_OBJECTS).flat())).map(o => ({ value: o }));
+                const allActs = Array.from(new Set(Object.values(MODULE_ACTIONS).flat())).map(a => ({ value: a }));
+                const clientOpts = CLIENT_TYPES.map(c => ({ value: c }));
+                html = `<div class="filter-area">
+                    <div class="filter-item"><label>操作人</label>${renderComboInput('user', F.user, '输入或选择操作人...', userOpts)}</div>
+                    <div class="filter-item"><label>控制端</label>${renderComboInput('client', F.client, '输入或选择控制端...', clientOpts)}</div>
+                    <div class="filter-item"><label>操作模块</label>${renderComboInput('module', F.module, '输入或选择模块...', moduleOpts, onAuditModuleCascade)}</div>
+                    <div class="filter-item"><label>操作对象</label>${renderComboInput('object', F.object, '输入或选择对象...', allObjs)}</div>
+                    <div class="filter-item"><label>操作动作</label>${renderComboInput('action', F.action, '输入或选择动作...', allActs)}</div>
+                    <div class="filter-item"><label>时间范围</label><div class="date-range"><input type="date" id="f_timeStart" value="${F.timeStart || ''}"><span>至</span><input type="date" id="f_timeEnd" value="${F.timeEnd || ''}"></div></div>
+                    <button class="btn btn-primary" onclick="handleQuery()"><i class="fa fa-search"></i> 查询</button>
+                    <button class="btn btn-default" onclick="resetFilters()"><i class="fa fa-refresh"></i> 重置</button>
+                </div>`;
+            } else if (state.activeTab === 'charging') {
+                const clientOpts = CLIENT_TYPES.map(c => ({ value: c }));
+                html = `<div class="filter-area">
+                    <div class="filter-item"><label>设备名称</label><input type="text" id="f_device" placeholder="输入设备名称..." value="${F.device || ''}"></div>
+                    <div class="filter-item"><label>控制端</label>${renderComboInput('client', F.client, '输入或选择控制端...', clientOpts)}</div>
+                    <div class="filter-item"><label>充电类型</label><select id="f_type"><option value="">全部类型</option><option value="auto" ${F.type==='auto'?'selected':''}>低电量自主回充</option><option value="manual" ${F.type==='manual'?'selected':''}>手动返航充电</option></select></div>
+                    <div class="filter-item"><label>充电状态</label><select id="f_status"><option value="">全部状态</option><option value="routing" ${F.status==='routing'?'selected':''}>返航中</option><option value="arrived" ${F.status==='arrived'?'selected':''}>已到达</option><option value="charging" ${F.status==='charging'?'selected':''}>充电中</option><option value="to_standby" ${F.status==='to_standby'?'selected':''}>前往待命点</option><option value="completed" ${F.status==='completed'?'selected':''}>已完成</option><option value="failed" ${F.status==='failed'?'selected':''}>失败</option></select></div>
+                    <div class="filter-item"><label>时间范围</label><div class="date-range"><input type="date" id="f_dateStart" value="${F.dateStart || ''}"><span>至</span><input type="date" id="f_dateEnd" value="${F.dateEnd || ''}"></div></div>
+                    <button class="btn btn-primary" onclick="handleQuery()"><i class="fa fa-search"></i> 查询</button>
+                    <button class="btn btn-default" onclick="resetFilters()"><i class="fa fa-refresh"></i> 重置</button>
+                </div>`;
+            } else if (state.activeTab === 'account') {
+                const clientOpts = CLIENT_TYPES.map(c => ({ value: c }));
+                html = `<div class="filter-area">
+                    <div class="filter-item"><label>用户</label><input type="text" id="f_user" placeholder="输入账号或姓名..." value="${F.user || ''}"></div>
+                    <div class="filter-item"><label>控制端</label>${renderComboInput('client', F.client, '输入或选择控制端...', clientOpts)}</div>
+                    <div class="filter-item"><label>事件类型</label><select id="f_eventType"><option value="">全部类型</option>${ACCOUNT_EVENT_TYPES.map(t => `<option value="${t.id}" ${F.eventType===t.id?'selected':''}>${t.name}</option>`).join('')}</select></div>
+                    <div class="filter-item"><label>登录IP</label><input type="text" id="f_ip" placeholder="输入 IP 地址..." value="${F.ip || ''}"></div>
+                    <div class="filter-item"><label>时间范围</label><div class="date-range"><input type="date" id="f_timeStart" value="${F.timeStart || ''}"><span>至</span><input type="date" id="f_timeEnd" value="${F.timeEnd || ''}"></div></div>
+                    <button class="btn btn-primary" onclick="handleQuery()"><i class="fa fa-search"></i> 查询</button>
+                    <button class="btn btn-default" onclick="resetFilters()"><i class="fa fa-refresh"></i> 重置</button>
+                </div>`;
+            }
+            tb.innerHTML = html;
+        }
+
+        // ==================== 日志勾选与悬浮导出条（与识别中心一致） ====================
+        const selectedLogRows = new Map();
+        let selectedLogTab = null;
+
+        function ensureLogBulkBar() {
+            let bar = $('logBulkBar');
+            if (bar) return bar;
+            bar = document.createElement('div');
+            bar.id = 'logBulkBar';
+            bar.className = 'pui-log-bulk-bar';
+            bar.hidden = true;
+            bar.innerHTML = `
+                <i class="fa fa-check-square-o"></i>
+                <span>已选 <span class="count-num" id="logBulkCount">0</span> 条</span>
+                <div class="bulk-bar-divider"></div>
+                <button type="button" class="btn btn-primary" id="logBulkExportBtn"><i class="fa fa-download"></i> 导出日志</button>
+                <button type="button" class="bb-close" id="logBulkClearBtn" title="取消选择" aria-label="取消选择"><i class="fa fa-times"></i></button>
+            `;
+            document.body.appendChild(bar);
+            $('logBulkExportBtn').addEventListener('click', exportSelectedLogs);
+            $('logBulkClearBtn').addEventListener('click', clearLogSelection);
+            return bar;
+        }
+
+        function updateLogBulkBar() {
+            const bar = ensureLogBulkBar();
+            const count = selectedLogRows.size;
+            $('logBulkCount').textContent = String(count);
+            bar.hidden = count === 0;
+            const table = $('dataTable');
+            if (!table) return;
+            const boxes = [...table.querySelectorAll('tbody input.pui-log-row-check')];
+            const selectAll = table.querySelector('thead input.pui-log-select-all');
+            if (selectAll) {
+                const checkedCount = boxes.filter(b => b.checked).length;
+                selectAll.checked = boxes.length > 0 && checkedCount === boxes.length;
+                selectAll.indeterminate = checkedCount > 0 && checkedCount < boxes.length;
+            }
+        }
+
+        function clearLogSelection() {
+            selectedLogRows.clear();
+            document.querySelectorAll('#dataTable input.pui-log-row-check, #dataTable input.pui-log-select-all').forEach(b => {
+                b.checked = false;
+                b.indeterminate = false;
+            });
+            updateLogBulkBar();
+        }
+
+        function exportSelectedLogs() {
+            if (!selectedLogRows.size) return;
+            const entries = [...selectedLogRows.values()];
+            const headers = entries[0].headers;
+            const rows = entries.map(e => e.cells);
+            const tabNames = { business: '业务流转日志', remote: '遥控指令日志', audit: '系统操作与审计日志', charging: '充电日志', account: '账号登录日志' };
+            const name = `${tabNames[state.activeTab] || '平台日志'}_已选${rows.length}条_${new Date().toISOString().slice(0, 10)}.csv`;
+            window.PatrolStore?.exportCSV(name, headers, rows);
+            window.PatrolUI?.toast(`已导出选中的 ${rows.length} 条${tabNames[state.activeTab] || '日志'}（CSV）`, 'success');
+            clearLogSelection();
+        }
+
+        function injectLogCheckboxes() {
+            const tab = state.activeTab;
+            if (selectedLogTab !== tab) {
+                selectedLogRows.clear();
+                selectedLogTab = tab;
+            }
+            const table = $('dataTable');
+            if (!table) return;
+            const headRow = table.querySelector('thead tr');
+            if (!headRow) return;
+            const headers = [...headRow.querySelectorAll('th')].map(th => th.textContent.replace(/[↓↑]/g, '').trim());
+
+            const th = document.createElement('th');
+            th.style.width = '44px';
+            th.style.textAlign = 'center';
+            th.innerHTML = '<input type="checkbox" class="pui-log-select-all" aria-label="全选当前页">';
+            headRow.insertBefore(th, headRow.firstChild);
+
+            const pg = state.pagination[tab];
+            const bodyRows = [...table.querySelectorAll('tbody tr')];
+            bodyRows.forEach((tr, idx) => {
+                if (tr.classList.contains('empty-row')) {
+                    const emptyTd = tr.querySelector('td');
+                    if (emptyTd) emptyTd.colSpan = (emptyTd.colSpan || 1) + 1;
+                    return;
+                }
+                const cells = [...tr.querySelectorAll('td')].map(td => td.textContent.replace(/\s+/g, ' ').trim());
+                const key = `${tab}:${pg.page}:${idx}`;
+                const td = document.createElement('td');
+                td.style.width = '44px';
+                td.style.textAlign = 'center';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'pui-log-row-check';
+                cb.checked = selectedLogRows.has(key);
+                cb.setAttribute('aria-label', '选择该条日志');
+                cb.addEventListener('change', () => {
+                    if (cb.checked) selectedLogRows.set(key, { headers, cells });
+                    else selectedLogRows.delete(key);
+                    updateLogBulkBar();
+                });
+                td.appendChild(cb);
+                tr.insertBefore(td, tr.firstChild);
+            });
+
+            const selectAll = th.querySelector('input.pui-log-select-all');
+            selectAll.addEventListener('change', () => {
+                const checked = selectAll.checked;
+                table.querySelectorAll('tbody input.pui-log-row-check').forEach((cb, idx) => {
+                    const tr = cb.closest('tr');
+                    const cells = [...tr.querySelectorAll('td')].slice(1).map(td => td.textContent.replace(/\s+/g, ' ').trim());
+                    const key = `${tab}:${pg.page}:${idx}`;
+                    cb.checked = checked;
+                    if (checked) selectedLogRows.set(key, { headers, cells });
+                    else selectedLogRows.delete(key);
+                });
+                updateLogBulkBar();
+            });
+            updateLogBulkBar();
+        }
+
+        // ==================== 查询 & 重置 ====================
+        function handleQuery() {
+            const tab = state.activeTab;
+            const F = state.filter[tab];
+            const fields = ['timeStart','timeEnd','operator','device','eventType','detail','bizId','module','action','object','user','dateStart','dateEnd','ip','tenant','client'];
+            fields.forEach(f => { const el = $('f_' + f); if (el) F[f] = el.value; });
+            state.pagination[tab].page = 1;
+            renderTable();
+        }
+        function resetFilters() {
+            const tab = state.activeTab;
+            const presets = {
+                remote:   { timeStart: '', timeEnd: '', operator: '', device: '', eventType: '', detail: '', tenant: '', client: '' },
+                business: { timeStart: '', timeEnd: '', operator: '', module: '', bizId: '', action: '', client: '' },
+                audit:    { timeStart: '', timeEnd: '', user: '', module: '', object: '', action: '', client: '' },
+                charging: { device: '', type: '', status: '', dateStart: '', dateEnd: '', client: '' },
+                account:  { timeStart: '', timeEnd: '', user: '', eventType: '', ip: '', client: '' }
+            };
+            state.filter[tab] = { ...presets[tab] };
+            renderToolbar();
+            renderTable();
+            showToast('已重置筛选条件', 'success');
+        }
+
+        // ==================== 过滤函数 ====================
+        function applyRemoteFilters(item, F) {
+            if (F.timeStart && item.time < F.timeStart) return false;
+            if (F.timeEnd && item.time > F.timeEnd + ' 23:59:59') return false;
+            if (F.operator && !userName(item.operator).includes(F.operator)) return false;
+            if (F.device) {
+                const kw = F.device.toLowerCase();
+                const dn = deviceName(item.deviceId).toLowerCase();
+                if (!item.deviceId.toLowerCase().includes(kw) && !dn.includes(kw)) return false;
+            }
+            if (F.eventType && !item.eventType.includes(F.eventType)) return false;
+            if (F.detail && !buildRemoteDetail(item).includes(F.detail)) return false;
+            if (F.client && item.client !== F.client) return false;
+            // 租户筛选 (超管视角): F.tenant 存的是显示标签 (平台超管/租户A/租户B), 映射回 id 后按操作人/设备归属匹配
+            if (F.tenant) {
+                const tid = F.tenant === '平台超管' ? null : (F.tenant === '租户A' ? 'tenantA' : 'tenantB');
+                if (tid === null) {
+                    if (item._operatorTenantId !== null || item._deviceTenantId !== null) return false;
+                } else {
+                    if (item._operatorTenantId !== tid && item._deviceTenantId !== tid) return false;
+                }
+            }
+            return true;
+        }
+        function applyBusinessFilters(item, F) {
+            const moduleNameMap = { task: '任务', alert: '告警', wo: '工单' };
+            if (F.timeStart && item.time < F.timeStart) return false;
+            if (F.timeEnd && item.time > F.timeEnd + ' 23:59:59') return false;
+            if (F.operator && !item.operator.includes(F.operator)) return false;
+            if (F.client && item.client !== F.client) return false;
+            if (F.module) {
+                const mn = moduleNameMap[item.moduleType] || item.moduleType;
+                if (!mn.includes(F.module) && !(item.moduleType || '').includes(F.module)) return false;
+            }
+            if (F.bizId && !item.bizId.includes(F.bizId)) return false;
+            if (F.action && !item.action.includes(F.action)) return false;
+            return true;
+        }
+        function applyAuditFilters(item, F) {
+            if (F.timeStart && item.time < F.timeStart) return false;
+            if (F.timeEnd && item.time > F.timeEnd + ' 23:59:59') return false;
+            if (F.user && !userName(item.user).includes(F.user)) return false;
+            if (F.client && item.client !== F.client) return false;
+            if (F.module && !item.module.includes(F.module)) return false;
+            if (F.object && !item.object.includes(F.object)) return false;
+            if (F.action && !item.action.includes(F.action)) return false;
+            return true;
+        }
+        function applyChargingFilters(item, F) {
+            if (F.device) {
+                const kw = F.device.toLowerCase();
+                if (!item.deviceId.toLowerCase().includes(kw) && !item.deviceSerial.toLowerCase().includes(kw)) return false;
+            }
+            if (F.client && item.client !== F.client) return false;
+            if (F.type && item.type !== F.type) return false;
+            if (F.status && item.status !== F.status) return false;
+            if (F.dateStart || F.dateEnd) {
+                const d = item.triggerTime.split(' ')[0];
+                if (F.dateStart && d < F.dateStart) return false;
+                if (F.dateEnd && d > F.dateEnd) return false;
+            }
+            return true;
+        }
+        function applyAccountFilters(item, F) {
+            if (F.timeStart && item.time < F.timeStart) return false;
+            if (F.timeEnd && item.time > F.timeEnd + ' 23:59:59') return false;
+            if (F.user) {
+                const kw = F.user.toLowerCase();
+                if (!(item.username || '').toLowerCase().includes(kw) && !(item.name || '').includes(F.user)) return false;
+            }
+            if (F.client && item.client !== F.client) return false;
+            if (F.eventType && item.event !== F.eventType) return false;
+            if (F.ip && !(item.ip || '').includes(F.ip)) return false;
+            return true;
+        }
+
+        // ==================== 充电日志专属函数 ====================
+        function getChargingStatusTag(status, failReason) {
+            const map = {
+                'routing': '<span class="tag status-routing"><i class="fa fa-road"></i> 返航中</span>',
+                'arrived': '<span class="tag status-arrived"><i class="fa fa-map-marker"></i> 已到达</span>',
+                'charging': '<span class="tag status-charging"><i class="fa fa-plug"></i> 充电中</span>',
+                'to_standby': '<span class="tag status-routing"><i class="fa fa-location-arrow"></i> 前往待命点</span>',
+                'completed': '<span class="tag status-completed"><i class="fa fa-check-circle"></i> 已完成</span>',
+                'failed': `<span class="tag status-failed" style="cursor: help;" title="${escapeHtml(failReason)}"><i class="fa fa-times-circle"></i> 失败</span>`
+            };
+            return map[status] || `<span class="tag">${status}</span>`;
+        }
+        function renderBatteryBar(trigger, current) {
+            const pct = Math.min(100, Math.max(0, current));
+            const color = pct < 20 ? 'low' : pct < 50 ? 'medium' : 'high';
+            return `<div class="battery-bar"><div class="battery-progress"><div class="battery-fill ${color}" style="width: ${pct}%;"></div></div><span class="battery-text">${pct}%</span></div>`;
+        }
+        function renderChargingTimeline(item) {
+            const stages = [
+                { key: 'routing', time: item.startRouteTime, label: '返航' },
+                { key: 'arrived', time: item.arriveTime, label: '到达' },
+                { key: 'charging', time: item.startChargeTime, label: '充电' },
+                { key: 'to_standby', time: item.startStandbyTime, label: '待命' },
+                { key: 'completed', time: item.arriveStandbyTime, label: '完成' }
+            ];
+            let idx = 0;
+            if (item.status === 'routing') idx = 0;
+            else if (item.status === 'arrived') idx = 1;
+            else if (item.status === 'charging') idx = 2;
+            else if (item.status === 'to_standby') idx = 3;
+            else if (item.status === 'completed') idx = 4;
+            else if (item.status === 'failed') { if (item.failStage === 'routing') idx = 0; else if (item.failStage === 'charging') idx = 2; }
+            const display = stages.slice(0, idx + 1);
+            return `<div class="timeline">${display.map((s, i) => `<div class="timeline-item ${i === idx ? 'active' : ''}" title="${escapeHtml(s.time)}"><i class="fa fa-${i < idx ? 'check' : 'circle'}"></i>${s.label}</div>`).join('')}${item.status === 'failed' ? `<span style="color: #dc2626; font-weight: 500; margin-left: 4px;"><i class="fa fa-times-circle"></i> 失败</span>` : ''}</div>`;
+        }
+
+        // ==================== 渲染表格 ====================
+        function renderTable() {
+            const tab = state.activeTab;
+            $('dataTable').classList.toggle('charging-table', tab === 'charging');
+            const pg = state.pagination[tab];
+            let items, total, head, body, colCount;
+            if (tab === 'remote') {
+                items = remoteCommandLogs.filter(x => applyRoleFilter(x) && applyRemoteFilters(x, state.filter.remote));
+                items.sort((a, b) => b.time.localeCompare(a.time));
+                total = items.length;
+                items = items.slice((pg.page - 1) * pg.pageSize, pg.page * pg.pageSize);
+                const showTenantCol = state.currentUser && state.currentUser.role === 'platform';
+                colCount = showTenantCol ? 8 : 7;
+                head = `<tr>
+                    <th class="col-resize" data-col="0">记录时间<span class="col-hint">↓</span></th>
+                    ${showTenantCol ? '<th class="col-resize" data-col="1">租户</th>' : ''}
+                    <th class="col-resize" data-col="${showTenantCol ? 2 : 1}">操作人</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 3 : 2}">IP</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 4 : 3}">控制端</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 5 : 4}">受控设备</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 6 : 5}">事件</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 7 : 6}">详情</th>
+                </tr>`;
+                const eventTagCls = { '进入控制': 'success', '退出控制': 'muted', '开启': 'info', '关闭': 'warning', '切换模式': 'purple', '本体控制': 'cyan', '云台PTZ控制': 'cyan', '云台变倍控制': 'cyan', '切换视频流': 'info', '切换步态': 'cyan', '调整速度': 'cyan', '调整音量': 'cyan' };
+                body = items.length === 0 ? `<tr class="empty-row"><td colspan="${colCount}">暂无符合条件的遥控指令日志</td></tr>` :
+                    items.map(item => {
+                        const detail = buildRemoteDetail(item);
+                        const tenantId = item._deviceTenantId || item._operatorTenantId;
+                        const tenantCell = showTenantCol ? `<td><span class="tag ${tenantTagClass(tenantId)}">${escapeHtml(tenantLabelOf(tenantId))}</span></td>` : '';
+                        return `<tr>
+                            <td class="col-nowrap col-mono">${escapeHtml(item.time)}</td>
+                            ${tenantCell}
+                            <td>${(() => { const m = maskUserName(userName(item.operator)); const masked = m === MASKED_OPERATOR_LABEL; return masked ? `<div><span class="masked-operator">${escapeHtml(m)}</span></div>` : `<div style="font-weight:600; color:#111827;">${escapeHtml(m)}</div>`; })()}</td>
+                            <td><span style="font-family: ui-monospace, monospace; font-size: 12px; color: #374151;">${escapeHtml(item.ip || '-')}</span></td>
+                            <td>${clientTag(item.client)}</td>
+                            <td><div style="font-weight:500;">${escapeHtml(deviceName(item.deviceId))}</div><div style="font-size:11px; color:#6b7280;" class="col-mono">${escapeHtml(item.deviceId)}</div></td>
+                            <td><span class="tag ${eventTagCls[item.eventType] || 'muted'}">${escapeHtml(item.eventType)}</span></td>
+                            <td><span class="col-truncate" title="${escapeHtml(detail)}">${escapeHtml(detail)}</span></td>
+                        </tr>`;
+                    }).join('');
+            } else if (tab === 'business') {
+                items = businessLogs.filter(x => applyRoleFilter(x) && applyBusinessFilters(x, state.filter.business));
+                items.sort((a, b) => b.time.localeCompare(a.time));
+                total = items.length;
+                items = items.slice((pg.page - 1) * pg.pageSize, pg.page * pg.pageSize);
+                const showTenantCol = state.currentUser && state.currentUser.role === 'platform';
+                colCount = showTenantCol ? 8 : 7;
+                const moduleTagMap = { task: 'purple', alert: 'danger', wo: 'info' };
+                const moduleNameMap = { task: '任务', alert: '告警', wo: '工单' };
+                const actionTagMap = {
+                    '任务开始': 'info', '任务结束': 'success', '自动中止': 'warning',
+                    '任务派发': 'cyan', '暂停': 'warning', '继续': 'cyan', '取消': 'danger',
+                    '导出任务报表': 'purple',
+                    '自动转工单': 'success', '手动转工单': 'cyan', '标为误报': 'muted',
+                    '接受工单': 'info', '确认处理': 'success', '无法处理': 'warning',
+                    '撤回': 'muted', '转派': 'cyan', '催办超时工单': 'danger'
+                };
+                head = `<tr>
+                    <th class="col-resize" data-col="0">操作时间<span class="col-hint">↓</span></th>
+                    ${showTenantCol ? '<th class="col-resize" data-col="1">租户</th>' : ''}
+                    <th class="col-resize" data-col="${showTenantCol ? 2 : 1}">操作人 / 触发机制</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 3 : 2}">控制端</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 4 : 3}">所属模块</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 5 : 4}">关联单号</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 6 : 5}">动作名称</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 7 : 6}">说明</th>
+                </tr>`;
+                body = items.length === 0 ? `<tr class="empty-row"><td colspan="${colCount}">暂无符合条件的业务流转日志</td></tr>` :
+                    items.map(item => {
+                        const opRaw = item.operator || (item.role === '系统自动' ? '系统自动' : '—');
+                        const opMasked = maskOperatorDisplay(opRaw);
+                        const isMasked = opMasked !== opRaw;
+                        const opCell = isMasked
+                            ? `<div><span class="masked-operator">${escapeHtml(opMasked)}</span></div>`
+                            : `<div style="font-weight:600; color:#111827;">${escapeHtml(opMasked)}</div>`;
+                        const tenantId = item._operatorTenantId;
+                        const tenantCell = showTenantCol ? `<td><span class="tag ${tenantTagClass(tenantId)}">${escapeHtml(tenantLabelOf(tenantId))}</span></td>` : '';
+                        return `<tr>
+                            <td class="col-nowrap col-mono">${escapeHtml(item.time)}</td>
+                            ${tenantCell}
+                            <td>${opCell}</td>
+                            <td>${clientTag(item.client)}</td>
+                            <td><span class="tag ${moduleTagMap[item.moduleType] || 'muted'}">${escapeHtml(moduleNameMap[item.moduleType] || item.module)}</span></td>
+                            <td class="col-mono" style="font-size:12px;">${escapeHtml(item.bizId)}</td>
+                            <td><span class="tag ${actionTagMap[item.action] || 'muted'}">${escapeHtml(item.action)}</span></td>
+                            <td><span style="font-size:12px; color:#374151;">${escapeHtml(item.attribution)}</span></td>
+                        </tr>`;
+                    }).join('');
+            } else if (tab === 'audit') {
+                items = auditLogs.filter(x => applyRoleFilter(x) && applyAuditFilters(x, state.filter.audit));
+                items.sort((a, b) => b.time.localeCompare(a.time));
+                total = items.length;
+                items = items.slice((pg.page - 1) * pg.pageSize, pg.page * pg.pageSize);
+                const showTenantCol = state.currentUser && state.currentUser.role === 'platform';
+                colCount = showTenantCol ? 8 : 7;
+                const actionTagMap = { '新增': 'success', '编辑': 'info', '删除': 'danger', '创建': 'success', '启用': 'success', '停用': 'warning', '上传': 'cyan', '下载': 'info', '激活': 'success', '重定位': 'info', '开始建图': 'cyan', '结束并保存': 'success', '添加充电桩': 'info', '删除充电桩': 'warning', '添加待命点': 'info', '删除待命点': 'warning' };
+                const moduleTagMap = {
+                    '设备管理': 'info', '地图管理': 'purple', '任务模版': 'cyan',
+                    '配置中心': 'warning', '平台设置': 'muted'
+                };
+                head = `<tr>
+                    <th class="col-resize" data-col="0">操作时间<span class="col-hint">↓</span></th>
+                    ${showTenantCol ? '<th class="col-resize" data-col="1">租户</th>' : ''}
+                    <th class="col-resize" data-col="${showTenantCol ? 2 : 1}">操作人</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 3 : 2}">控制端</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 4 : 3}">操作模块</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 5 : 4}">操作对象</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 6 : 5}">操作动作</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 7 : 6}">说明</th>
+                </tr>`;
+                body = items.length === 0 ? `<tr class="empty-row"><td colspan="${colCount}">暂无符合条件的审计日志</td></tr>` :
+                    items.map(item => {
+                        const tenantId = item._operatorTenantId;
+                        const tenantCell = showTenantCol ? `<td><span class="tag ${tenantTagClass(tenantId)}">${escapeHtml(tenantLabelOf(tenantId))}</span></td>` : '';
+                        return `<tr>
+                            <td class="col-nowrap col-mono">${escapeHtml(item.time)}</td>
+                            ${tenantCell}
+                            <td>${(() => { const m = maskUserName(userName(item.user)); const masked = m === MASKED_OPERATOR_LABEL; return masked ? `<div><span class="masked-operator">${escapeHtml(m)}</span></div>` : `<div style="font-weight:600; color:#111827;">${escapeHtml(m)}</div>`; })()}</td>
+                            <td>${clientTag(item.client)}</td>
+                            <td><span class="tag ${moduleTagMap[item.module] || 'muted'}">${escapeHtml(item.module)}</span></td>
+                            <td>${escapeHtml(item.object)}</td>
+                            <td><span class="tag ${actionTagMap[item.action] || 'muted'}">${escapeHtml(item.action)}</span></td>
+                            <td><span style="font-size:12px; color:#374151;">${escapeHtml(item.attribution)}</span></td>
+                        </tr>`;
+                    }).join('');
+            } else if (tab === 'charging') {
+                items = chargingLogs.filter(x => applyRoleFilter(x) && applyChargingFilters(x, state.filter.charging));
+                items.sort((a, b) => b.triggerTime.localeCompare(a.triggerTime));
+                total = items.length;
+                items = items.slice((pg.page - 1) * pg.pageSize, pg.page * pg.pageSize);
+                const showTenantCol = state.currentUser && state.currentUser.role === 'platform';
+                colCount = showTenantCol ? 11 : 10;
+                head = `<tr>
+                    <th class="col-resize" data-col="0">序号</th>
+                    ${showTenantCol ? '<th class="col-resize" data-col="1">租户</th>' : ''}
+                    <th class="col-resize" data-col="${showTenantCol ? 2 : 1}">设备名称</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 3 : 2}">控制端</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 4 : 3}">充电类型</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 5 : 4}">触发时间</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 6 : 5}">触发电量</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 7 : 6}">当前状态</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 8 : 7}">时间轴进度</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 9 : 8}">充入电量</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 10 : 9}">操作</th>
+                </tr>`;
+                body = items.length === 0 ? `<tr class="empty-row"><td colspan="${colCount}">暂无充电记录</td></tr>` :
+                    items.map((item, i) => {
+                        const realIdx = (state.pagination.charging.page - 1) * state.pagination.charging.pageSize + i + 1;
+                        const typeTag = item.type === 'auto' ? '<span class="tag type-auto"><i class="fa fa-bolt"></i> 自主回充</span>' : '<span class="tag type-manual"><i class="fa fa-hand-paper-o"></i> 手动充电</span>';
+                        const statusTag = getChargingStatusTag(item.status, item.failReason || '');
+                        const batteryBar = renderBatteryBar(item.triggerBattery, item.endChargeBattery || item.startChargeBattery || item.triggerBattery);
+                        const timeline = renderChargingTimeline(item);
+                        const chargedAmount = item.status === 'completed' && Number.isFinite(item.chargedAmount) ? `<span style="color: #16a34a; font-weight: 600;">+${item.chargedAmount}%</span>` : ((item.status === 'charging' || item.status === 'to_standby') && Number.isFinite(item.startChargeBattery) && Number.isFinite(item.arriveBattery) ? `<span style="color: #2563eb;">${item.startChargeBattery === item.arriveBattery ? '0' : '-' + (item.startChargeBattery - item.arriveBattery)}%</span>` : '<span style="color: #9ca3af;">—</span>');
+                        const tenantId = item._deviceTenantId;
+                        const tenantCell = showTenantCol ? `<td><span class="tag ${tenantTagClass(tenantId)}">${escapeHtml(tenantLabelOf(tenantId))}</span></td>` : '';
+                        return `<tr>
+                            <td style="color:#6b7280;">${realIdx}</td>
+                            ${tenantCell}
+                            <td><div style="font-weight: 600; color: #111827;">${escapeHtml(item.deviceId)}</div><div style="font-size: 11px; color: #9ca3af; font-family: ui-monospace, monospace;">${escapeHtml(item.deviceSerial)}</div></td>
+                            <td>${clientTag(item.client)}</td>
+                            <td style="white-space: nowrap;">${typeTag}</td>
+                            <td style="font-size: 12px; color: #6b7280; white-space: nowrap;">${escapeHtml(item.triggerTime)}</td>
+                            <td>${batteryBar}</td>
+                            <td style="white-space: nowrap;">${statusTag}</td>
+                            <td>${timeline}</td>
+                            <td>${chargedAmount}</td>
+                            <td><button class="unified-action-btn" onclick="openChargingDetail('${item.id}')" title="查看详情" aria-label="查看充电详情"><i class="fa fa-eye"></i></button></td>
+                        </tr>`;
+                    }).join('');
+            } else if (tab === 'account') {
+                items = accountLogs.filter(x => applyRoleFilter(x) && applyAccountFilters(x, state.filter.account));
+                items.sort((a, b) => b.time.localeCompare(a.time));
+                total = items.length;
+                items = items.slice((pg.page - 1) * pg.pageSize, pg.page * pg.pageSize);
+                const showTenantCol = state.currentUser && state.currentUser.role === 'platform';
+                colCount = showTenantCol ? 8 : 7;
+                head = `<tr>
+                    <th class="col-resize" data-col="0">时间</th>
+                    ${showTenantCol ? '<th class="col-resize" data-col="1">租户</th>' : ''}
+                    <th class="col-resize" data-col="${showTenantCol ? 2 : 1}">用户账号</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 3 : 2}">用户姓名</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 4 : 3}">角色</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 5 : 4}">控制端</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 6 : 5}">事件类型</th>
+                    <th class="col-resize" data-col="${showTenantCol ? 7 : 6}">登录IP</th>
+                </tr>`;
+                body = items.length === 0 ? `<tr class="empty-row"><td colspan="${colCount}">暂无符合条件的登录日志</td></tr>` :
+                    items.map(item => {
+                        const ev = ACCOUNT_EVENT_TYPES.find(t => t.id === item.event) || { name: item.event, tag: 'muted' };
+                        const tenantId = item._operatorTenantId;
+                        const tenantCell = showTenantCol ? `<td><span class="tag ${tenantTagClass(tenantId)}">${escapeHtml(tenantLabelOf(tenantId))}</span></td>` : '';
+                        return `<tr>
+                            <td class="col-nowrap col-mono">${escapeHtml(item.time)}</td>
+                            ${tenantCell}
+                            <td><div style="font-family: ui-monospace, monospace; font-weight: 600; color: #111827;">${escapeHtml(item.username)}</div></td>
+                            <td>${(() => { const n = maskUserName(item.name || '-'); return n === MASKED_OPERATOR_LABEL ? `<span class="masked-operator">${escapeHtml(n)}</span>` : escapeHtml(n); })()}</td>
+                            <td><span class="tag info">${escapeHtml(item.role)}</span></td>
+                            <td>${clientTag(item.client)}</td>
+                            <td>${item.event === 'login_failed' && item.failReason ? `<span class="tag danger has-tip" title="${escapeHtml(item.failReason)}">${escapeHtml(ev.name)}</span>` : `<span class="tag ${ev.tag}">${escapeHtml(ev.name)}</span>`}</td>
+                            <td><span style="font-family: ui-monospace, monospace; font-size: 12px; color: #374151;">${escapeHtml(item.ip || '-')}</span></td>
+                        </tr>`;
+                    }).join('');
+            }
+            $('tableHead').innerHTML = head;
+            $('tableBody').innerHTML = body;
+            injectLogCheckboxes();
+            renderPagination(total);
+            initColumnResize();
+        }
+
+        // ==================== 列宽调整 ====================
+        function initColumnResize() {
+            const table = $('dataTable');
+            if (!table) return;
+            const ths = table.querySelectorAll('th.col-resize');
+            ths.forEach(th => {
+                th.onmousedown = null;
+                th.addEventListener('mousedown', e => {
+                    const startX = e.pageX;
+                    const startWidth = th.offsetWidth;
+                    th.classList.add('resizing');
+                    const onMove = ev => {
+                        const newWidth = Math.max(60, startWidth + (ev.pageX - startX));
+                        th.style.width = newWidth + 'px';
+                    };
+                    const onUp = () => {
+                        document.removeEventListener('mousemove', onMove);
+                        document.removeEventListener('mouseup', onUp);
+                        th.classList.remove('resizing');
+                    };
+                    document.addEventListener('mousemove', onMove);
+                    document.addEventListener('mouseup', onUp);
+                    e.preventDefault();
+                });
+            });
+        }
+
+        // ==================== 分页（与全站统一规范一致） ====================
+        function renderPagination(total) {
+            const tab = state.activeTab;
+            const pg = state.pagination[tab];
+            const totalPages = Math.max(1, Math.ceil(total / pg.pageSize));
+            if (pg.page > totalPages) pg.page = totalPages;
+
+            const btns = [
+                `<button class="unified-page-btn" ${pg.page === 1 ? 'disabled' : ''} onclick="changePage(${pg.page - 1})" title="上一页" aria-label="上一页">‹</button>`
+            ];
+            const pages = [];
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= pg.page - 1 && i <= pg.page + 1)) pages.push(i);
+                else if (pages[pages.length - 1] !== '...') pages.push('...');
+            }
+            pages.forEach(p => {
+                if (p === '...') btns.push(`<span class="pg-ellipsis" style="padding:0 4px;color:#94A3B8;">…</span>`);
+                else btns.push(`<button class="unified-page-btn ${p === pg.page ? 'active' : ''}" onclick="changePage(${p})">${p}</button>`);
+            });
+            btns.push(
+                `<button class="unified-page-btn" ${pg.page === totalPages ? 'disabled' : ''} onclick="changePage(${pg.page + 1})" title="下一页" aria-label="下一页">›</button>`
+            );
+
+            $('pagination-area').innerHTML = `
+                <div class="unified-pagination-summary">共 <strong>${total}</strong> 条记录（第 ${pg.page} / ${totalPages} 页）</div>
+                <div class="unified-pagination-controls">${btns.join('')}</div>`;
+        }
+        function changePage(p) {
+            const tab = state.activeTab;
+            const pg = state.pagination[tab];
+            const totalPages = Math.max(1, Math.ceil(currentTotal(tab) / pg.pageSize));
+            if (isNaN(p) || p < 1 || p > totalPages) { renderTable(); return; }
+            pg.page = p;
+            renderTable();
+        }
+        function changePageSize(size) {
+            const tab = state.activeTab;
+            state.pagination[tab].pageSize = size;
+            state.pagination[tab].page = 1;
+            renderTable();
+        }
+        function currentTotal(tab) {
+            const F = state.filter[tab];
+            if (tab === 'remote') return remoteCommandLogs.filter(x => applyRoleFilter(x) && applyRemoteFilters(x, F)).length;
+            if (tab === 'business') return businessLogs.filter(x => applyRoleFilter(x) && applyBusinessFilters(x, F)).length;
+            if (tab === 'audit') return auditLogs.filter(x => applyRoleFilter(x) && applyAuditFilters(x, F)).length;
+            if (tab === 'charging') return chargingLogs.filter(x => applyRoleFilter(x) && applyChargingFilters(x, F)).length;
+            if (tab === 'account') return accountLogs.filter(x => applyRoleFilter(x) && applyAccountFilters(x, F)).length;
+            return 0;
+        }
+
+        // ==================== 充电详情弹窗 ====================
+        function openChargingDetail(id) {
+            const item = chargingLogs.find(log => log.id === id);
+            if (!item) { showToast('未找到充电记录', 'error'); return; }
+            const html = `
+                <div class="modal-header" style="padding:16px 20px; border-bottom:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                    <h3 style="font-size:16px; font-weight:600; color:#111827;"><i class="fa fa-file-text"></i> 充电详情</h3>
+                    <button class="btn btn-default" onclick="closeDetailModal()" style="padding:4px 8px;"><i class="fa fa-times"></i></button>
+                </div>
+                <div class="modal-body" style="padding:0; height:480px; display:flex; flex:1; min-height:0;">
+                    <div style="flex:2; padding:16px; border-right:1px solid #e5e7eb;">
+                        <div style="font-size:14px; font-weight:600; color:#111827; margin-bottom:10px;"><i class="fa fa-map"></i> 充电路径轨迹</div>
+                        <div id="chargingDetailMap" style="width:100%; padding-bottom:56.25%; position:relative; background:linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); border-radius:8px; border:1px solid #bfdbfe; background-image:linear-gradient(rgba(59,130,246,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59,130,246,0.1) 1px, transparent 1px); background-size:50px 50px;"></div>
+                        <div style="display:flex; gap:16px; margin-top:10px; font-size:12px; color:#6b7280;">
+                            <span><span style="display:inline-block; width:12px; height:12px; background:#ef4444; border-radius:50%; margin-right:4px;"></span>触发位置</span>
+                            <span><span style="display:inline-block; width:12px; height:12px; background:#f59e0b; border-radius:50%; margin-right:4px;"></span>充电桩</span>
+                            <span><span style="display:inline-block; width:12px; height:12px; background:#16a34a; border-radius:50%; margin-right:4px;"></span>待命点</span>
+                            <span><span style="display:inline-block; width:12px; height:12px; background:linear-gradient(90deg,#3b82f6,#06b6d4); margin-right:4px;"></span>轨迹路线</span>
+                        </div>
+                    </div>
+                    <div style="flex:1; padding:16px; overflow-y:auto; max-height:100%;">
+                        <div style="margin-bottom:14px;">
+                            <div style="font-size:14px; font-weight:600; color:#111827; margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid #e5e7eb;"><i class="fa fa-cube"></i> 基础信息</div>
+                            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">设备名称</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.deviceId)}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">设备编号</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.deviceSerial)}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">总耗时</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.totalDuration || '-')}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">操作人员</label>${(() => { const m = maskOperatorDisplay(item.operator || '-'); return m === MASKED_OPERATOR_LABEL ? `<span class="masked-operator" style="font-size:13px; font-weight:500;">${escapeHtml(m)}</span>` : `<span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(m)}</span>`; })()}</div>
+                                <div style="display:flex; flex-direction:column; gap:4px; grid-column:1 / -1;"><label style="font-size:12px; color:#6b7280;">充电类型</label><span style="font-size:13px; color:#111827; font-weight:500;">${item.type === 'auto' ? '<span class="tag type-auto"><i class="fa fa-bolt"></i> 自主回充</span>' : '<span class="tag type-manual"><i class="fa fa-hand-paper-o"></i> 手动充电</span>'}</span></div>
+                            </div>
+                        </div>
+                        <div style="margin-bottom:14px;">
+                            <div style="font-size:14px; font-weight:600; color:#111827; margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid #e5e7eb;"><i class="fa fa-bolt"></i> 充电信息</div>
+                            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">触发时间</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.triggerTime || '-')}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">触发电量</label><span style="font-size:13px; color:#111827; font-weight:500;">${item.triggerBattery ? item.triggerBattery + '%' : '-'}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">开始充电</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.startChargeTime || '-')}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">开始充电电量</label><span style="font-size:13px; color:#111827; font-weight:500;">${item.startChargeBattery ? item.startChargeBattery + '%' : '-'}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">结束充电</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.endChargeTime || '-')}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">结束充电电量</label><span style="font-size:13px; color:#111827; font-weight:500;">${item.endChargeBattery ? item.endChargeBattery + '%' : '-'}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">充电时长</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.chargeDuration || '-')}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">充入电量</label><span style="font-size:13px; color:#111827; font-weight:500;">${item.chargedAmount ? '+' + item.chargedAmount + '%' : '-'}</span></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div style="font-size:14px; font-weight:600; color:#111827; margin-bottom:8px; padding-bottom:6px; border-bottom:2px solid #e5e7eb;"><i class="fa fa-flag-checkered"></i> 待命信息</div>
+                            <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">前往待命点</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.startStandbyTime || '-')}</span></div>
+                                <div style="display:flex; flex-direction:column; gap:4px;"><label style="font-size:12px; color:#6b7280;">到达待命点</label><span style="font-size:13px; color:#111827; font-weight:500;">${escapeHtml(item.arriveStandbyTime || '-')}</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            $('detailModalInner').className = 'modal-content';
+            $('detailModalInner').style.width = '';
+            $('detailModalInner').style.maxWidth = '';
+            $('detailModalInner').innerHTML = html;
+            $('detailModal').classList.add('active');
+            setTimeout(() => renderChargingMap(item), 0);
+        }
+
+        function renderChargingMap(item) {
+            const map = $('chargingDetailMap');
+            if (!map) return;
+            let html = '';
+            if (item.triggerCoords && item.chargePileCoords) {
+                const dx = item.chargePileCoords.x - item.triggerCoords.x;
+                const dy = item.chargePileCoords.y - item.triggerCoords.y;
+                const length = Math.sqrt(dx*dx + dy*dy) * 3;
+                const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+                const routeColor = item.status === 'completed' ? 'linear-gradient(90deg, #16a34a, #06b6d4)' : 'linear-gradient(90deg, #3b82f6, #06b6d4)';
+                html += `<div style="position:absolute; height:3px; background:${routeColor}; transform-origin:left center; z-index:5; left:${item.triggerCoords.x}%; top:${item.triggerCoords.y}%; width:${length}%; transform:rotate(${angle}deg);"></div>`;
+                if (item.standbyCoords && (item.status === 'completed' || item.status === 'to_standby')) {
+                    const dx2 = item.standbyCoords.x - item.chargePileCoords.x;
+                    const dy2 = item.standbyCoords.y - item.chargePileCoords.y;
+                    const length2 = Math.sqrt(dx2*dx2 + dy2*dy2) * 3;
+                    const angle2 = Math.atan2(dy2, dx2) * 180 / Math.PI;
+                    html += `<div style="position:absolute; height:3px; background:linear-gradient(90deg,#16a34a,#06b6d4); transform-origin:left center; z-index:5; left:${item.chargePileCoords.x}%; top:${item.chargePileCoords.y}%; width:${length2}%; transform:rotate(${angle2}deg);"></div>`;
+                }
+            }
+            if (item.triggerCoords) html += `<div style="position:absolute; width:24px; height:24px; border-radius:50%; background:#ef4444; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; box-shadow:0 2px 8px rgba(0,0,0,0.3); z-index:10; left:${item.triggerCoords.x}%; top:${item.triggerCoords.y}%; transform:translate(-50%,-50%);" title="触发位置: ${escapeHtml(item.triggerLocation)}"><i class="fa fa-play"></i></div>`;
+            if (item.chargePileCoords) html += `<div style="position:absolute; width:24px; height:24px; border-radius:50%; background:#f59e0b; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; box-shadow:0 2px 8px rgba(0,0,0,0.3); z-index:10; left:${item.chargePileCoords.x}%; top:${item.chargePileCoords.y}%; transform:translate(-50%,-50%);" title="充电桩: ${escapeHtml(item.chargePileLocation)}"><i class="fa fa-plug"></i></div>`;
+            if (item.standbyCoords) html += `<div style="position:absolute; width:24px; height:24px; border-radius:50%; background:#16a34a; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10px; box-shadow:0 2px 8px rgba(0,0,0,0.3); z-index:10; left:${item.standbyCoords.x}%; top:${item.standbyCoords.y}%; transform:translate(-50%,-50%);" title="待命点: ${escapeHtml(item.standbyLocation || '')}"><i class="fa fa-flag"></i></div>`;
+            if (item.status === 'failed' && item.failReason) {
+                html += `<div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(239,68,68,0.95); color:white; padding:12px 20px; border-radius:8px; font-size:13px; max-width:300px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.2);"><i class="fa fa-exclamation-triangle" style="margin-right:6px;"></i><strong>充电失败</strong><br><span style="font-size:11px; opacity:0.9;">${escapeHtml(item.failReason)}</span></div>`;
+            }
+            map.innerHTML = html;
+        }
+
+        // ==================== 启动 ====================
+        // ==================== 身份切换 ====================
+        function renderUserSwitcher() {
+            const u = state.currentUser;
+            if (!$('userSwitcher') || !$('currentIdentityTag')) return;
+            const opts = LOGIN_ACCOUNTS.map(a =>
+                `<option value="${escapeHtml(a.id)}" ${a.id === u.id ? 'selected' : ''}>${escapeHtml(a.display)}</option>`
+            ).join('');
+            $('userSwitcher').innerHTML = opts;
+            // 顶部身份标签
+            $('currentIdentityTag').textContent = u.role === 'platform'
+                ? `平台超管 · ${u.name}`
+                : `${u.tenantId === 'tenantA' ? '租户A' : '租户B'}管理员 · ${u.name}`;
+            $('currentIdentityTag').className = 'identity-tag ' + (u.role === 'platform' ? 'tag-platform' : 'tag-tenant');
+        }
+        function switchLoginAccount(accountId) {
+            const acc = LOGIN_ACCOUNTS.find(a => a.id === accountId);
+            if (!acc) return;
+            // 切换身份时重置限定视角 + 分页 + 筛选
+            state.currentUser = acc;
+            state.platformOnlyView = false;
+            Object.values(state.pagination).forEach(p => p.page = 1);
+            renderUserSwitcher();
+            renderToolbar();
+            renderTable();
+            showToast(`已切换登录身份: ${acc.display}`, 'info');
+        }
+        function toggleGlobalView() {
+            if (state.currentUser.role !== 'platform') return;
+            state.platformOnlyView = !state.platformOnlyView;
+            Object.values(state.pagination).forEach(p => p.page = 1);
+            renderToolbar();
+            renderTable();
+            showToast(state.platformOnlyView ? '限定平台视角: 仅查看超管/平台设备日志' : '默认全局可见: 查看所有日志', 'info');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            enrichAllLogs();        // 一次性注入日志归属字段
+            renderToolbar();
+            renderTable();
+        });
+
+        // 点击外部关闭所有 combo 下拉面板
+        document.addEventListener('mousedown', e => {
+            if (!e.target.closest('.combo-wrap')) {
+                $$('.combo-panel').forEach(p => p.style.display = 'none');
+            }
+        });
+    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

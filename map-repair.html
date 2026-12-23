@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>地图修图工作台 - 巡检智控平台</title>
+  <style>
+    :root { color-scheme:light; --accent:#18a058; --surface:#fff; --page:#e8ecef; --text:#263239; --muted:#78838b; --border:#e4e8eb; --soft:#f7f9fa; --tint:#f3faf6; --grid:#edf0f2; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--page); color:var(--text); font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif; padding:26px; }
+    body.dark { color-scheme:dark; --accent:#63e2b7; --surface:#292a30; --page:#191a20; --text:#eceef1; --muted:#a0a5ae; --border:#41434b; --soft:#22232a; --tint:#242f2c; --grid:#22242a; }
+    button,input { font:inherit; }
+    button { display:inline-flex; align-items:center; justify-content:center; gap:7px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); padding:8px 13px; cursor:pointer; white-space:nowrap; transition:background .15s,box-shadow .15s,border-color .15s; }
+    button:hover:not(:disabled) { color:var(--accent); border-color:var(--accent); }
+    button:focus-visible,summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    button:disabled { opacity:.38; cursor:not-allowed; }
+    button.primary,button.selected { background:var(--accent); color:white; border-color:var(--accent); box-shadow:0 4px 12px color-mix(in srgb,var(--accent) 22%,transparent); }
+    body.dark button.primary,body.dark button.selected { color:#13352b; }
+    button.primary:hover:not(:disabled),button.selected:hover { color:white; filter:brightness(1.04); }
+    svg.icon { width:17px; height:17px; stroke:currentColor; stroke-width:1.7; fill:none; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+    .panel { max-width:1440px; margin:auto; background:var(--surface); padding:24px; border-radius:22px; box-shadow:0 24px 80px rgb(15 23 42 / 14%); }
+    .header { display:flex; align-items:center; gap:13px; margin-bottom:22px; }
+    .brand-icon { display:grid; place-items:center; width:48px; height:48px; border-radius:15px; background:color-mix(in srgb,var(--accent) 10%,var(--surface)); color:var(--accent); flex-shrink:0; }
+    .brand-icon svg { width:25px; height:25px; }
+    h1 { font-size:21px; line-height:1.3; margin:0 0 4px; font-weight:700; }
+    .subtitle { font-size:12px; color:var(--muted); max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .header-actions { margin-left:auto; display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .status { display:flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; font-size:12px; color:var(--accent); background:color-mix(in srgb,var(--accent) 8%,var(--surface)); }
+    .status.dirty { color:#b45309; background:#fef3c7; }
+    .status svg { width:13px; height:13px; }
+    .tool-panel { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:var(--soft); border:1px solid var(--border); border-radius:16px; padding:10px; }
+    .button-group { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+    .tools button:not(.selected) { border-color:transparent; background:transparent; }
+    .settings { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+    .setting-card { border:1px solid var(--border); border-radius:16px; padding:14px 16px; transition:background .15s,border-color .15s; }
+    .setting-card.active { background:var(--tint); border-color:color-mix(in srgb,var(--accent) 38%,var(--border)); }
+    .setting-title { display:flex; gap:7px; align-items:center; font-size:13px; font-weight:600; margin-bottom:11px; }
+    .setting-title svg { color:var(--accent); }
+    .fields { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    label { display:flex; flex-direction:column; gap:7px; min-width:0; font-size:12px; color:var(--muted); }
+    .input-box { display:flex; align-items:center; gap:7px; background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:0 10px; }
+    .input-box:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent); }
+    input[type=number] { min-width:0; width:100%; height:36px; border:0; color:var(--text); outline:0; background:transparent; }
+    .unit { font-size:11px; color:var(--muted); }
+    .swatch { width:13px; height:13px; border:1px solid #94a3b8; border-radius:4px; flex-shrink:0; }
+    details { color:var(--muted); font-size:12px; margin:11px 3px 13px; }
+    summary { display:flex; align-items:center; gap:6px; width:fit-content; cursor:pointer; list-style:none; }
+    summary::-webkit-details-marker { display:none; }
+    summary svg { width:14px; height:14px; }
+    details p { background:var(--soft); padding:10px 12px; border-radius:10px; margin:8px 0 0; }
+    .viewport { position:relative; width:100%; height:clamp(320px,49vh,660px); overflow:hidden; border:1px solid var(--border); border-radius:16px; background-color:var(--grid); background-image:radial-gradient(color-mix(in srgb,var(--muted) 24%,transparent) .8px,transparent .8px); background-size:16px 16px; box-shadow:inset 0 2px 8px rgb(15 23 42 / 4%); }
+    canvas { display:block; width:100%; height:100%; touch-action:none; cursor:default; }
+    canvas:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+    .canvas-tag { position:absolute; top:12px; left:12px; display:flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid var(--border); border-radius:9px; background:var(--surface); font-size:12px; pointer-events:none; box-shadow:0 2px 8px rgb(15 23 42 / 6%); }
+    .canvas-tag svg { width:14px; height:14px; }
+    #range { position:absolute; pointer-events:none; border:1px solid #111827; box-shadow:0 0 0 1px white; border-radius:50%; transform:translate(-50%,-50%); }
+    .help { display:flex; align-items:flex-start; gap:7px; color:var(--muted); font-size:12px; margin:12px 3px; }
+    .help svg { margin-top:2px; width:15px; height:15px; }
+    .footer { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:15px; border-top:1px solid var(--border); }
+    .meta { display:flex; gap:12px; align-items:center; color:var(--muted); font-size:12px; }
+    .dimensions { display:flex; gap:7px; align-items:center; }
+    #zoom { background:var(--soft); padding:4px 8px; border-radius:7px; font-variant-numeric:tabular-nums; }
+    .local-note { color:var(--muted); text-align:center; font-size:12px; margin:16px 0 0; }
+    #toast { position:fixed; bottom:26px; left:50%; transform:translateX(-50%); max-width:90vw; color:var(--text); background:var(--surface); border:1px solid var(--border); padding:12px 18px; border-radius:12px; box-shadow:0 8px 32px rgb(15 23 42 / 18%); z-index:5; }
+    [hidden] { display:none !important; }
+    @media(max-width:760px) { body{padding:12px}.panel{padding:18px;border-radius:18px}.header{flex-wrap:wrap}.header-actions{margin-left:0;width:100%}.status{margin-right:auto}.settings{grid-template-columns:1fr}.subtitle{max-width:70vw}.footer .button-group{width:100%}.footer button{flex:1}.viewport{height:360px} }
+  </style>
+  <link rel="stylesheet" href="map-repair-theme.css?v=20261022-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-patrol-ui="map-repair">
+  <svg style="display:none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></symbol>
+    <symbol id="i-polygon" viewBox="0 0 24 24"><path d="m5 5 14-1 2 13-12 4-6-9z"/><path d="M4 4h2v2H4zM18 3h2v2h-2zM20 16h2v2h-2zM8 20h2v2H8zM2 11h2v2H2z"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v6-9a1.5 1.5 0 0 1 3 0v9-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v7c0 5-3 7-7 7h-1c-2 0-3-1-4-2l-5-6a1.5 1.5 0 0 1 2-2l3 3"/></symbol>
+    <symbol id="i-erase" viewBox="0 0 24 24"><path d="m16 3 5 5a2 2 0 0 1 0 3L11 21H7l-5-5a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0zM7 8l9 9M11 21h10"/></symbol>
+    <symbol id="i-line" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="m16 3 5 5-12 12-6 1 1-6zM14 5l5 5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="m8 4-5 5 5 5M3 9h10a7 7 0 0 1 0 14"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m16 4 5 5-5 5M21 9H11a7 7 0 0 0 0 14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 3v7h7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l4 4v14H3V3zM7 3v6h10V3M7 21v-8h10v8"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 8h.01M9 8h.01M13 8h.01M17 8h.01M5 11h.01M9 11h.01M13 11h.01M17 11h.01M6 15h12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/></symbol>
+  </defs></svg>
+  <main class="panel">
+    <header class="header">
+      <span class="brand-icon"><svg class="icon"><use href="#i-map"/></svg></span>
+      <div><h1>地图修图</h1><div class="subtitle" id="mapName">一楼 · 地图修图预览</div></div>
+      <div class="header-actions">
+        <span class="status" id="status"><svg class="icon"><use href="#i-check"/></svg><span>无未保存修改</span></span>
+        <button id="theme" aria-label="切换深色主题" title="切换明暗主题"><svg class="icon"><use href="#i-theme"/></svg></button>
+      </div>
+    </header>
+    <div class="tool-panel">
+      <div class="button-group tools">
+        <button data-tool="pan" class="selected" aria-pressed="true"><svg class="icon"><use href="#i-hand"/></svg>移动</button>
+        <button data-tool="erase" aria-pressed="false"><svg class="icon"><use href="#i-erase"/></svg>擦除</button>
+        <button data-tool="line" aria-pressed="false"><svg class="icon"><use href="#i-line"/></svg>直线</button>
+        <button data-tool="brush" aria-pressed="false"><svg class="icon"><use href="#i-pen"/></svg>自由线</button>
+        <button data-tool="polygon" aria-pressed="false"><svg class="icon"><use href="#i-polygon"/></svg>多边形</button>
+      </div>
+      <section class="settings" id="settings" aria-label="当前工具设置" hidden>
+        <div id="eraseCard" hidden><label>大小<span class="input-box"><input id="eraseSize" aria-label="擦除范围" type="number" min="1" max="100" step="1" value="8"><span class="unit">px</span></span></label></div>
+        <div id="drawCard" hidden><label>线宽<span class="input-box"><input id="lineWidth" aria-label="画线宽度" type="number" min="1" max="100" step="1" value="2"><span class="unit">px</span></span></label></div>
+        <div id="polygonCard" hidden>
+          <select id="polygonType" aria-label="区域类型"><option value="free">可通行区域</option><option value="blocked">禁止通行区域</option></select>
+          <button id="continuePolygon" hidden>继续绘制</button>
+          <button id="finishPolygon" hidden>完成区域</button><button id="cancelPolygon" hidden>取消</button>
+        </div>
+      </section>
+      <div class="button-group history-tools">
+        <button id="undo" disabled aria-label="撤销" title="撤销"><svg class="icon"><use href="#i-undo"/></svg></button>
+        <button id="redo" disabled aria-label="重做" title="重做"><svg class="icon"><use href="#i-redo"/></svg></button>
+        <button id="fit" aria-label="适应窗口" title="适应窗口"><svg class="icon"><use href="#i-fit"/></svg></button>
+        <button id="restore" aria-label="恢复原图" title="恢复原图"><svg class="icon"><use href="#i-reset"/></svg></button>
+      </div>
+    </div>
+    <div class="map-workspace">
+    <div class="viewport" id="viewport">
+      <canvas id="canvas" tabindex="0" aria-label="地图修图画布"></canvas>
+      <div class="canvas-tag"><svg class="icon"><use id="toolIcon" href="#i-hand"/></svg><span id="toolLabel">移动</span></div>
+      <div id="range" hidden aria-hidden="true"></div>
+    </div>
+    <aside class="regions-panel" aria-label="多边形区域列表">
+      <div class="regions-heading"><h2>区域列表 <span id="regionCount">0</span></h2></div>
+      <p class="region-note">区域覆盖底图，后建区域优先。<br>擦除、画线修改底图；删除区域恢复底图。</p>
+      <div id="regionList" class="region-list"></div>
+      <section id="regionEditor" class="region-editor" hidden aria-label="编辑选中区域">
+        <h3>编辑区域</h3>
+        <label>区域名称<input id="regionName" type="text" maxlength="40" autocomplete="off"></label>
+        <label>区域类型<select id="regionType"><option value="free">可通行区域</option><option value="blocked">禁止通行区域</option></select></label>
+        <p class="region-note">拖动地图上的顶点调整轮廓。</p>
+        <div class="button-group"><button id="doneRegion">结束编辑</button><button id="deleteRegion" class="danger">删除区域</button></div>
+      </section>
+    </aside>
+    </div>
+    <p class="help"><svg class="icon"><use href="#i-keyboard"/></svg>滚轮缩放 · 空格 / 中键拖动 · Ctrl+Z 撤销 · Ctrl+Shift+Z 重做 · Enter 闭合多边形 · Backspace 撤回顶点 · Esc 取消当前操作</p>
+    <footer class="footer">
+      <div class="meta"><span class="dimensions"><svg class="icon"><use href="#i-map"/></svg><span id="dimensions"></span></span><span id="zoom"></span></div>
+      <div class="button-group">
+        <button id="exportPgm"><svg class="icon"><use href="#i-download"/></svg>导出 PGM</button>
+        <button id="exportPng"><svg class="icon"><use href="#i-download"/></svg>导出 PNG</button>
+        <button id="save" class="primary" disabled><svg class="icon"><use href="#i-save"/></svg>保存到平台</button>
+      </div>
+    </footer>
+  <p class="local-note">修图保存后仅更新平台地图。需要更新设备地图时，请在地图包管理中点击下发。</p>
+  </main>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script>
+var MapRasterCore=(()=>{var f=Object.defineProperty;var M=Object.getOwnPropertyDescriptor;var P=Object.getOwnPropertyNames;var E=Object.prototype.hasOwnProperty;var A=(o,t)=>{for(var e in t)f(o,e,{get:t[e],enumerable:!0})},S=(o,t,e,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of P(t))!E.call(o,r)&&r!==e&&f(o,r,{get:()=>t[r],enumerable:!(i=M(t,r))||i.enumerable});return o};var k=o=>S(f({},"__esModule",{value:!0}),o);var T={};A(T,{MAX_MAP_PIXELS:()=>U,RasterEditor:()=>R,decodeMap:()=>B,encodePgm:()=>V,parsePgm:()=>v,validateDimensions:()=>g});const U=16e6;function g(o,t){if(!Number.isSafeInteger(o)||!Number.isSafeInteger(t)||o<1||t<1)throw new Error("invalidDimensions");if(o*t>16e6)throw new Error("mapTooLarge")}function v(o){const t=new Uint8Array(o);let e=0;const i=n=>n===32||n>=9&&n<=13,r=()=>{for(;e<t.length;)if(i(t[e]))e++;else if(t[e]===35)for(;e<t.length&&t[e]!==10&&t[e]!==13;)e++;else break;const n=e;for(;e<t.length&&!i(t[e])&&t[e]!==35;)e++;if(n===e)throw new Error("invalidPgm");return new TextDecoder("ascii").decode(t.subarray(n,e))},a=()=>{const n=r();if(!/^\d+$/.test(n))throw new Error("invalidPgm");return Number(n)},c=r();if(c!=="P5"&&c!=="P2")throw new Error("invalidPgm");const h=a(),d=a();g(h,d);const s=a();if(!Number.isInteger(s)||s<1||s>65535)throw new Error("invalidPgm");if(s>255)throw new Error("unsupportedDepth");const m=h*d;let p;if(c==="P5"){if(!i(t[e]))throw new Error("invalidPgm");if(t[e]===13&&t[e+1]===10?e+=2:e++,t.length-e!==m)throw new Error("invalidPgm");if(p=t.slice(e),p.some(n=>n>s))throw new Error("invalidPgm")}else{p=new Uint8Array(m);for(let n=0;n<m;n++){const w=a();if(w>s)throw new Error("invalidPgm");p[n]=w}try{r()}catch(n){if(e===t.length)return{width:h,height:d,maxValue:s,pixels:p};throw n}throw new Error("invalidPgm")}return{width:h,height:d,maxValue:s,pixels:p}}function V(o){const t=new TextEncoder().encode(`P5
+${o.width} ${o.height}
+${o.maxValue}
+`);return new Blob([t,new Uint8Array(o.pixels)],{type:"application/octet-stream"})}async function B(o){const t=new Uint8Array(o);if(![137,80,78,71,13,10,26,10].every((d,s)=>t[s]===d))return v(o);if(t.length<33)throw new Error("invalidPng");const i=new DataView(o),r=i.getUint32(16),a=i.getUint32(20);if(g(r,a),t[24]>8)throw new Error("unsupportedDepth");const c=await createImageBitmap(new Blob([o],{type:"image/png"}),{colorSpaceConversion:"none",premultiplyAlpha:"none"}),h=document.createElement("canvas");try{h.width=r,h.height=a;const d=h.getContext("2d",{willReadFrequently:!0});if(!d||c.width!==r||c.height!==a)throw new Error("invalidPng");d.drawImage(c,0,0);const s=d.getImageData(0,0,r,a).data,m=new Uint8Array(r*a);for(let p=0;p<m.length;p++){const n=p*4;if(s[n+3]!==255||s[n]!==s[n+1]||s[n]!==s[n+2])throw new Error("notGrayscale");m[p]=s[n]}return{width:r,height:a,maxValue:255,pixels:m}}finally{c.close(),h.width=h.height=0}}class R{constructor(t,e=32*1024*1024){this.budget=e;this.map=t}map;pending=new Map;undoStack=[];redoStack=[];historyBytes=0;nextVersion=0;version=0;savedVersion=0;get dirty(){return this.version!==this.savedVersion}get canUndo(){return this.undoStack.length>0}get canRedo(){return this.redoStack.length>0}markSaved(){this.savedVersion=this.version}copy(t,e){const i=e||new Uint8Array(t.width*t.height);for(let r=0;r<t.height;r++)i.set(this.map.pixels.subarray((t.y+r)*this.map.width+t.x,(t.y+r)*this.map.width+t.x+t.width),r*t.width);return i}write(t,e){for(let i=0;i<t.height;i++)this.map.pixels.set(e.subarray(i*t.width,(i+1)*t.width),(t.y+i)*this.map.width+t.x)}capture(t,e){const i=Math.ceil(this.map.width/64),r=Math.floor(e/64)*i+Math.floor(t/64);if(this.pending.has(r))return;const a=Math.floor(t/64)*64,c=Math.floor(e/64)*64,h={x:a,y:c,width:Math.min(64,this.map.width-a),height:Math.min(64,this.map.height-c),before:new Uint8Array(0),after:new Uint8Array(0)};h.before=this.copy(h),this.pending.set(r,h)}stroke(t,e,i,r,a,c){if(![t,e,i,r,a,c].every(Number.isFinite)||a<1||c<0||c>this.map.maxValue)return;const h=a/2,d=i-t,s=r-e,m=d*d+s*s,p=Math.max(0,Math.floor(Math.min(t,i)-h)),n=Math.min(this.map.width-1,Math.ceil(Math.max(t,i)+h)),w=Math.max(0,Math.floor(Math.min(e,r)-h)),x=Math.min(this.map.height-1,Math.ceil(Math.max(e,r)+h));for(let l=w;l<=x;l++)for(let u=p;u<=n;u++){const y=m?Math.max(0,Math.min(1,((u+.5-t)*d+(l+.5-e)*s)/m)):0;if((u+.5-t-y*d)**2+(l+.5-e-y*s)**2>h**2)continue;const b=l*this.map.width+u;this.map.pixels[b]!==c&&(this.capture(u,l),this.map.pixels[b]=c)}}restore(t){if(t.length!==this.map.pixels.length)throw new Error("invalidDimensions");for(let e=0;e<t.length;e++)t[e]!==this.map.pixels[e]&&(this.capture(e%this.map.width,Math.floor(e/this.map.width)),this.map.pixels[e]=t[e]);this.commit(0)}commit(t){if(!this.pending.size)return;const e=[...this.pending.values()];for(const r of e)r.after=this.copy(r);this.pending.clear();for(const r of this.redoStack)this.historyBytes-=r.bytes;this.redoStack=[];const i={patches:e,bytes:e.reduce((r,a)=>r+a.before.length+a.after.length,0),beforeVersion:this.version,afterVersion:t??++this.nextVersion};for(this.version=i.afterVersion,this.undoStack.push(i),this.historyBytes+=i.bytes;this.historyBytes>this.budget&&this.undoStack.length;)this.historyBytes-=this.undoStack.shift().bytes}cancel(){for(const t of this.pending.values())this.write(t,t.before);this.pending.clear()}undo(){const t=this.undoStack.pop();if(t){for(const e of t.patches)this.write(e,e.before);this.version=t.beforeVersion,this.redoStack.push(t)}}redo(){const t=this.redoStack.pop();if(t){for(const e of t.patches)this.write(e,e.after);this.version=t.afterVersion,this.undoStack.push(t)}}}return k(T);})();
+  </script>
+  <script src="map-repair-editor.js?v=20261223-httpfix"></script>
+  <script src="map-repair-frame.js?v=20261022-3"></script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>
+

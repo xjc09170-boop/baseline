@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>设备管理 - 巡检智控平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#165DFF',
+            secondary: '#36CFC9',
+            success: '#52C41A',
+            warning: '#FAAD14',
+            danger: '#FF4D4F',
+            dark: '#1D2129',
+            'dark-2': '#4E5969',
+            'light-1': '#F2F3F5',
+            'light-2': '#E5E6EB',
+            'hover-row': '#F7F8FA'
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      /* 通用组件 */
+      .form-input { @apply w-full px-3 py-1.5 border border-light-2 rounded focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors text-sm h-9; }
+      .form-label { @apply text-xs font-semibold text-dark-2 whitespace-nowrap mb-1.5 block; }
+      .form-select { @apply w-full px-3 py-1.5 border border-light-2 rounded focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors appearance-none bg-white text-sm h-9; }
+      
+      .btn-icon { @apply p-1.5 rounded transition-colors hover:bg-light-2 text-dark-2; }
+      .btn-action { @apply p-2 rounded-full text-dark-2 hover:text-primary hover:bg-light-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all; }
+      
+      .btn-secondary { @apply px-4 py-1.5 bg-white border border-light-2 text-dark-2 rounded text-sm font-medium hover:text-primary hover:border-primary hover:bg-primary/5 hover:shadow-sm transition-all flex items-center justify-center shadow-sm h-9 whitespace-nowrap cursor-pointer; }
+      .btn-primary { @apply px-4 py-1.5 bg-primary text-white rounded text-sm font-medium hover:bg-primary/90 transition-all shadow-md flex items-center justify-center active:scale-95 h-9 whitespace-nowrap cursor-pointer; }
+
+      /* 表格样式 */
+      .table-header { @apply px-4 py-3 text-left text-xs font-semibold text-dark-2 bg-light-1 border-b border-light-2 whitespace-nowrap; }
+      .table-cell { @apply px-4 py-3 text-sm text-dark border-b border-light-2 align-middle; }
+      .table-row { @apply hover:bg-hover-row transition-colors duration-150; }
+      
+      /* 卡片样式 */
+      .robot-card { @apply bg-white rounded-xl shadow-lg border border-light-2 overflow-hidden transition-all duration-300 hover:shadow-xl hover:border-primary/50 flex flex-col; }
+      .status-dot { @apply w-2 h-2 rounded-full mr-1.5 inline-block; }
+      
+      /* 徽标与标签 */
+      .badge { @apply inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border border-light-2 bg-light-1 text-dark-2; }
+      .badge-sm { @apply inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border border-light-2 bg-light-1 text-dark-2; }
+
+      /* 开关（Switch） */
+      .switch { @apply relative inline-flex items-center h-5 w-9 rounded-full transition-colors duration-200 flex-shrink-0 border border-transparent; }
+      .switch-on { @apply bg-primary; }
+      .switch-off { @apply bg-light-2; }
+      .switch-disabled { @apply bg-light-2/70 border-light-2 cursor-not-allowed; }
+      .switch-knob { @apply absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-200; }
+      /* 小尺寸开关（卡片内使用） */
+      .switch-sm { @apply h-4 w-7; }
+      .switch-knob-sm { @apply absolute top-px h-3 w-3 rounded-full bg-white shadow transition-all duration-200; }
+      
+      /* 滚动条 */
+      .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px;}
+      .scrollbar-thin::-webkit-scrollbar-thumb { background-color: #E5E6EB; border-radius: 3px; }
+      .scrollbar-thin::-webkit-scrollbar-thumb:hover { background-color: #C9CDD4; }
+      
+      /* 动画 */
+      .scale-in { animation: scaleIn 0.2s ease-in-out; }
+      @keyframes scaleIn { from { transform: scale(0.98); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+      .fade-in { animation: fadeIn 0.2s ease-in-out; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+      .animate-pulse-border { animation: pulseBorder 2s infinite; }
+      @keyframes pulseBorder { 0% { border-color: rgba(22, 93, 255, 0.3); } 50% { border-color: rgba(22, 93, 255, 0.8); } 100% { border-color: rgba(22, 93, 255, 0.3); } }
+    }
+  </style>
+
+  <style>
+    :root {
+      --shell: #0b1220;
+      --shell-soft: #111b2e;
+      --shell-line: rgba(255,255,255,.08);
+      --accent: #3b82f6;
+      --canvas: #f3f6fa;
+    }
+    * { box-sizing: border-box; }
+    body { background: var(--canvas); }
+    .app-sidebar {
+      width: 248px;
+      background:
+        radial-gradient(circle at 18% 8%, rgba(59,130,246,.18), transparent 28%),
+        linear-gradient(180deg, #0d1728 0%, #09111e 100%);
+      border-right: 1px solid rgba(15,23,42,.22);
+      color: #cbd5e1;
+      transition: width .24s ease;
+    }
+    .brand-mark {
+      width: 36px; height: 36px; display: grid; place-items: center;
+      border-radius: 11px; color: white;
+      background: linear-gradient(145deg, #4f8df8, #2563eb);
+      box-shadow: 0 8px 24px rgba(37,99,235,.30), inset 0 1px rgba(255,255,255,.28);
+    }
+    .side-section-label { color: #64748b; letter-spacing: .11em; }
+    .side-link {
+      position: relative; display: flex; align-items: center; gap: 12px;
+      min-height: 42px; padding: 0 13px; border-radius: 10px;
+      color: #94a3b8; font-size: 13px; font-weight: 500;
+      transition: color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .side-link i { width: 18px; text-align: center; font-size: 15px; }
+    .side-link:hover { color: #f8fafc; background: rgba(255,255,255,.055); transform: translateX(2px); }
+    .side-link.active { color: #fff; background: rgba(59,130,246,.16); }
+    .side-link.active::before {
+      content: ""; position: absolute; left: 0; top: 10px; bottom: 10px;
+      width: 3px; border-radius: 0 3px 3px 0; background: #60a5fa;
+      box-shadow: 0 0 13px rgba(96,165,250,.65);
+    }
+    .side-link .nav-badge { margin-left: auto; padding: 1px 7px; border-radius: 5px; background: rgba(248,113,113,.16); color: #fca5a5; font-size: 10px; }
+    .side-link.is-disabled { color: #64748b; cursor: default; }
+    .side-link.is-disabled:hover { color: #64748b; background: transparent; transform: none; }
+    .side-link .coming-soon { margin-left: auto; color: #64748b; font-size: 9px; font-weight: 500; letter-spacing: .04em; }
+    .shell-header { background: rgba(255,255,255,.88); backdrop-filter: blur(14px); }
+    .page-kicker { color: #94a3b8; letter-spacing: .08em; }
+    .device-summary { display:flex; align-items:center; gap:14px; color:#64748b; font-size:12px; }
+    .device-summary-label { color:#94a3b8; font-size:11px; }
+    .device-summary-item { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+    .device-summary-dot { width:7px; height:7px; border-radius:50%; box-shadow:0 0 0 3px currentColor; }
+    .device-summary-dot.online { color:rgba(34,197,94,.14); background:#22c55e; }
+    .device-summary-dot.warning { color:rgba(245,158,11,.14); background:#f59e0b; }
+    .device-summary-dot.offline { color:rgba(148,163,184,.16); background:#94a3b8; }
+    .device-summary strong { color:#334155; font-weight:600; font-variant-numeric:tabular-nums; }
+    .last-updated { padding-left:14px; border-left:1px solid #e2e8f0; color:#94a3b8; font-size:11px; white-space:nowrap; }
+    .sidebar-toggle:focus-visible, .side-link:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+    .app-shell { min-width: 0; }
+    .app-sidebar.is-collapsed { width: 76px; }
+    .app-sidebar.is-collapsed .brand-copy,
+    .app-sidebar.is-collapsed .side-section-label,
+    .app-sidebar.is-collapsed .side-link span { display: none; }
+    .app-sidebar.is-collapsed .side-link { justify-content: center; padding-inline: 0; }
+    .app-sidebar.is-collapsed .side-link i { width: auto; }
+    .app-sidebar.is-collapsed .side-link.active::before { top: 8px; bottom: 8px; }
+    @media (max-width: 1024px) {
+      .app-sidebar { width: 76px; }
+      .brand-copy, .side-section-label, .side-link span { display: none; }
+      .side-link { justify-content: center; padding-inline: 0; }
+      .side-link i { width: auto; }
+      .sidebar-toggle { display: none; }
+    }
+  </style>
+
+  <link rel="stylesheet" href="patrol-shell.css?v=20261130-3">
+  <style>
+    body.patrol-shell-page .device-view-shell.is-grid { overflow:visible; border-color:transparent; background:transparent; box-shadow:none; }
+    body.patrol-shell-page .device-view-shell.is-grid #gridViewContainer { padding:0; background:transparent; }
+    body.patrol-shell-page .device-view-shell.is-grid #gridBody { gap:16px; }
+    body.patrol-shell-page .device-view-shell.is-grid .robot-card { border:1px solid #E5E6EB; border-radius:10px; box-shadow:none; transform:none; }
+    body.patrol-shell-page .device-view-shell.is-grid .robot-card:hover { transform:translateY(-2px); border-color:#BFDBFE; box-shadow:0 8px 22px rgba(30,64,175,.09); }
+    body.patrol-shell-page .device-view-shell.is-grid .unified-pagination { margin-top:16px; border:1px solid #E5E6EB; border-radius:12px; box-shadow:0 2px 8px rgba(31,35,41,.04); }
+  </style>
+  <script defer src="patrol-shell.js?v=20261130-2"></script>
+  <style id="deviceTypeStyles">
+.device-type-card-label { position:absolute; bottom:10px; left:12px; padding:4px 8px; border-radius:5px; color:#4e5969; background:rgba(255,255,255,.94); font-size:12px; }
+.dt-overlay { --dt-ink:#1d2129; --dt-secondary:#4e5969; --dt-muted:#646e7b; --dt-line:#e5e6eb; --dt-ground:#f5f7fa; --dt-accent:#165dff; position:fixed; inset:0; z-index:1400; display:flex; align-items:center; justify-content:center; padding:32px; background:rgba(15,23,42,.42); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+.dt-overlay * { box-sizing:border-box; }
+.dt-overlay button,.dt-overlay input { font-family:inherit; }
+.dt-dialog { width:880px; max-width:100%; max-height:calc(100dvh - 64px); display:flex; flex-direction:column; overflow:hidden; border-radius:12px; background:#fff; color:var(--dt-ink); box-shadow:0 24px 64px #0f172a38; /* taste-skill-ignore: floating modal */ }
+.dt-header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:24px 28px; flex:none; background:#fff; border-bottom:1px solid var(--dt-line); }
+.dt-header h2 { margin:0; font-size:19px; font-weight:600; line-height:28px; letter-spacing:-.02em; }
+.dt-description { margin:6px 0 0; color:var(--dt-muted); font-size:13px; line-height:20px; }
+.dt-footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 28px; background:var(--dt-ground); flex:none; }
+.dt-body { padding:20px 28px 24px; overflow:auto; min-height:0; }
+.dt-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.dt-total { color:var(--dt-secondary); font-size:13px; }
+.dt-total strong { margin-left:8px; color:var(--dt-ink); font-weight:600; font-variant-numeric:tabular-nums; }
+.dt-table-scroll { overflow-x:auto; border:1px solid var(--dt-line); border-radius:8px; }
+.dt-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:13px; }
+.dt-table th { height:40px; padding:0 16px; background:var(--dt-ground); color:var(--dt-secondary); font-size:12px; font-weight:600; text-align:left; white-space:nowrap; }
+.dt-table th:first-child { border-radius:6px 0 0 6px; }
+.dt-table th:last-child { border-radius:0 6px 6px 0; }
+.dt-table td { height:88px; padding:14px 16px; border-bottom:1px solid var(--dt-line); vertical-align:middle; }
+.dt-table tbody tr:last-child td { border-bottom:0; }
+.dt-table tbody tr:hover { background:#fafbfc; }
+.dt-type-cell { display:flex; align-items:center; gap:16px; min-width:0; }
+.dt-type-name { font-weight:600; font-size:14px; line-height:22px; overflow-wrap:anywhere; }
+.dt-thumbnail { flex:none; display:grid; place-items:center; width:76px; height:56px; border-radius:6px; background:var(--dt-ground); overflow:hidden; }
+.dt-thumbnail img { width:100%; height:100%; object-fit:contain; }
+.dt-empty-image { display:flex; align-items:center; justify-content:center; width:100%; height:100%; color:#9aa3af; font-size:22px; }
+.dt-image-state { display:inline-flex; align-items:center; gap:6px; font-size:12px; white-space:nowrap; }
+.dt-image-state.is-pending { color:#96620b; background:#fff7e6; padding:4px 9px; border-radius:5px; }
+.dt-image-state.is-ready { color:#168147; background:#eef9f1; padding:4px 9px; border-radius:5px; }
+.dt-image-state.is-default { color:var(--dt-secondary); background:#eef1f5; padding:4px 9px; border-radius:5px; }
+.dt-reported-name { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:40px; padding:10px 12px; border-radius:6px; background:var(--dt-ground); color:var(--dt-ink); font-size:14px; font-weight:500; }
+.dt-reported-name span { color:var(--dt-muted); font-size:12px; font-weight:400; }
+.dt-count { font-weight:500; font-variant-numeric:tabular-nums; }
+.dt-unit { margin-left:5px; color:var(--dt-muted); font-size:12px; }
+.dt-actions { display:flex; align-items:center; gap:8px; }
+.dt-btn { height:36px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:0 16px; border:1px solid var(--dt-line); border-radius:6px; background:#fff; color:var(--dt-secondary); font-family:inherit; font-size:13px; font-weight:500; line-height:1; white-space:nowrap; cursor:pointer; transition:color .16s,background .16s,border-color .16s; }
+.dt-btn:hover { color:var(--dt-accent); border-color:#93c5fd; background:#f5f8ff; }
+.dt-btn.primary { color:#fff; background:var(--dt-accent); border-color:var(--dt-accent); }
+.dt-btn.primary:hover { background:#0f4fd6; border-color:#0f4fd6; }
+.dt-btn:active { transform:translateY(1px); }
+.dt-icon { width:32px; height:32px; padding:0; border-color:var(--dt-line); background:#fff; font-size:15px; }
+.dt-close { width:36px; height:36px; margin:-4px -6px 0 0; color:var(--dt-muted); }
+.dt-delete:hover { color:#d73a49; border-color:#ffe1e1; background:#fff5f5; }
+.dt-btn:disabled { color:#b4bbc5; cursor:not-allowed; background:transparent; border-color:transparent; transform:none; }
+.dt-btn:focus-visible,.dt-input:focus-visible { outline:2px solid #165dff80; outline-offset:3px; }
+.dt-list-note { margin:12px 0 0; color:var(--dt-muted); font-size:12px; line-height:20px; }
+.dt-dialog-editor { width:560px; }
+#dtForm { display:flex; flex-direction:column; min-height:0; }
+.dt-dialog-editor .dt-body { padding-top:24px; padding-bottom:20px; }
+.dt-editor-field { margin-bottom:20px; }
+.dt-editor-field:last-of-type { margin-bottom:0; }
+.dt-label { display:block; margin-bottom:9px; color:var(--dt-secondary); font-size:13px; font-weight:600; line-height:20px; }
+.dt-required { margin-left:3px; color:#f53f3f; }
+.dt-input { width:100%; height:38px; padding:0 12px; border:1px solid #d9dde4; border-radius:6px; color:var(--dt-ink); background:#fff; font-family:inherit; font-size:14px; line-height:1.5; }
+.dt-input::placeholder { color:#8d97a5; }
+.dt-input:focus { border-color:var(--dt-accent); }
+.dt-upload-panel { display:flex; flex-direction:column; align-items:stretch; gap:12px; }
+.dt-upload { flex:none; width:100%; height:200px; padding:16px; display:grid; place-items:center; border:1px dashed #bdc7d4; border-radius:8px; background:var(--dt-ground); cursor:pointer; transition:border-color .16s,background .16s; overflow:hidden; }
+.dt-upload:hover { border-color:var(--dt-accent); }
+.dt-upload img { width:100%; height:100%; object-fit:contain; }
+.dt-upload .dt-empty-image { flex-direction:column; gap:12px; font-size:30px; }
+.dt-upload .dt-empty-image::after { content:'点击上传设备图片'; font-size:13px; font-weight:500; color:var(--dt-secondary); }
+.dt-upload-info { min-width:0; }
+.dt-upload-info .dt-btn { margin-bottom:6px; }
+.dt-muted { margin:4px 0; color:var(--dt-muted); font-size:12px; line-height:20px; }
+.dt-field-note { margin:10px 0 0; color:var(--dt-muted); font-size:12px; line-height:20px; }
+.dt-error { min-height:20px; margin:12px 0 0; color:#d52d3e; font-size:12px; line-height:20px; }
+.dt-notice { position:fixed; top:80px; left:50%; transform:translateX(-50%); z-index:1600; padding:12px 20px; border-radius:8px; background:white; color:#1d2129; box-shadow:0 8px 30px #0f172a20; font-size:13px; /* taste-skill-ignore: floating feedback */ }
+#editModal { z-index:1300; }
+@media(max-width:700px) { .dt-overlay { padding:16px; } .dt-dialog { max-height:calc(100dvh - 32px); } .dt-header { padding:20px; } .dt-body { padding:20px; } .dt-footer { padding:16px 20px; } .dt-table { min-width:620px; } }
+@media(max-width:440px) { .dt-upload { height:160px; } }
+@media(prefers-reduced-motion:reduce) { .dt-overlay *, .dt-overlay *::before,.dt-overlay *::after { transition:none !important; animation:none !important; } }
+  </style>
+  <script defer src="device-types.js?v=20261015-7"></script>
+  <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
+  <link rel="stylesheet" href="device-details.css?v=20261022-2">
+  <script defer src="patrol-ui.js?v=20261016-1"></script>
+<link rel="stylesheet" href="patrol-filters.css?v=20261130-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-ui="true" data-patrol-ui="device" data-patrol-page="device" class="patrol-shell-page font-inter text-dark h-screen flex overflow-hidden">
+
+  <aside id="appSidebar" class="app-sidebar flex-none h-screen flex flex-col p-3 z-40">
+    <div class="h-14 flex items-center gap-3 px-2 mb-4">
+      <div class="brand-mark flex-none"><i class="fa fa-crosshairs text-lg"></i></div>
+      <div class="brand-copy min-w-0">
+        <div class="text-white font-semibold tracking-tight whitespace-nowrap">巡检智控平台</div>
+        <div class="text-[10px] text-slate-500 mt-0.5 tracking-[.12em]">PATROL COMMAND</div>
+      </div>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto scrollbar-thin px-1" aria-label="平台主导航">
+      <p class="side-section-label text-[10px] font-semibold px-3 mb-2">运行指挥</p>
+      <div class="space-y-1 mb-5">
+        <div class="side-link is-disabled" title="暂无对应原型" aria-disabled="true"><i class="fa fa-dashboard"></i><span>指挥大屏</span></div>
+      </div>
+
+      <p class="side-section-label text-[10px] font-semibold px-3 mb-2">巡检资源</p>
+      <div class="space-y-1 mb-5">
+        <a class="side-link active" href="设备管理-侧边导航统一版.html" aria-current="page"><i class="fa fa-cubes"></i><span>设备管理</span></a>
+        <a class="side-link" href="地图管理.html"><i class="fa fa-map-o"></i><span>地图管理</span></a>
+        <a class="side-link" href="任务模版.html"><i class="fa fa-calendar-check-o"></i><span>任务模版</span></a>
+      </div>
+
+      <p class="side-section-label text-[10px] font-semibold px-3 mb-2">结果中心</p>
+      <div class="space-y-1 mb-5">
+        <a class="side-link" href="任务结果.html"><i class="fa fa-file-text-o"></i><span>任务结果</span></a>
+        <a class="side-link" href="识别中心.html"><i class="fa fa-eye"></i><span>识别中心</span></a>
+        <a class="side-link" href="视频存储.html"><i class="fa fa-video-camera"></i><span>视频存储</span></a>
+      </div>
+
+      <p class="side-section-label text-[10px] font-semibold px-3 mb-2">系统管理</p>
+      <div class="space-y-1">
+        <a class="side-link" href="配置中心.html"><i class="fa fa-sliders"></i><span>配置中心</span></a>
+        <a class="side-link" href="用户管理.html"><i class="fa fa-users"></i><span>用户管理</span></a>
+        <a class="side-link" href="日志管理.html"><i class="fa fa-list-alt"></i><span>日志管理</span></a>
+      </div>
+    </nav>
+
+    <div class="border-t border-white/10 pt-3 mt-3">
+      <div class="flex items-center gap-3 px-3 py-1">
+        <img class="h-8 w-8 rounded-lg border border-white/10 object-cover" src="https://picsum.photos/id/1005/200/200" alt="管理员头像">
+        <div class="brand-copy min-w-0"><p class="text-xs font-medium text-slate-200">系统管理员</p><p class="text-[10px] text-slate-500 mt-0.5">平台运维中心</p></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-shell flex-1 h-screen flex flex-col overflow-hidden">
+  <header class="shell-header flex-none h-16 border-b border-slate-200/80 z-30 px-6 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <button class="sidebar-toggle w-9 h-9 rounded-lg text-slate-500 hover:text-primary hover:bg-blue-50 transition-colors" onclick="toggleSidebar()" title="收起或展开侧栏" aria-label="收起或展开侧栏"><i class="fa fa-bars"></i></button>
+      <p class="text-[13px] font-medium text-slate-500">巡检资源 / <strong class="font-semibold text-slate-900">设备管理</strong></p>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="unified-page-content flex-1 flex flex-col w-full max-w-[1680px] mx-auto px-6 py-5 overflow-hidden relative z-10">
+        
+    <!-- 筛选栏 -->
+    <div class="unified-filter-card standard-filter flex-none bg-white rounded-xl shadow-sm border border-light-2 p-5 mb-4">
+      <div class="standard-filter-layout">
+        
+        <!-- 左侧：筛选条件组 -->
+        <div class="standard-filter-row">
+          <div class="standard-filter-field filter-wide">
+             <label class="form-label">设备名称</label>
+             <div class="unified-search-field w-48"><i class="fa fa-search unified-leading-icon"></i><input type="text" placeholder="输入名称 / SN" class="form-input"></div>
+          </div>
+          <div class="standard-filter-field">
+             <label class="form-label">任务</label>
+             <div class="unified-select-field w-40">
+                 <select class="form-select pr-8">
+                   <option value="">所有任务</option>
+                   <option value="t1">日常巡检任务</option>
+                   <option value="t2">测温专项任务</option>
+                 </select>
+                 <i class="fa fa-chevron-down unified-select-arrow"></i>
+             </div>
+          </div>
+          <div class="standard-filter-field">
+             <label class="form-label">在线状态</label>
+             <div class="unified-select-field w-32">
+                 <select class="form-select pr-8">
+                   <option value="">全部状态</option>
+                   <option value="online">在线</option>
+                   <option value="offline">离线</option>
+                   <option value="warning">异常</option>
+                 </select>
+                 <i class="fa fa-chevron-down unified-select-arrow"></i>
+             </div>
+          </div>
+          
+
+          <div class="standard-filter-actions">
+            <button class="filter-action filter-search btn-primary px-4"><i class="fa fa-search mr-1.5"></i> 查询</button>
+            <button class="filter-action filter-reset btn-secondary px-4"><i class="fa fa-refresh mr-1.5"></i> 重置</button>
+          </div>
+        </div>
+
+        <!-- 右侧：管理区 -->
+        <div class="flex items-center gap-3 flex-shrink-0">
+            <button type="button" class="btn-secondary" onclick="openDeviceTypeManager()"><i class="fa fa-picture-o mr-1.5"></i>设备类型图片配置</button>
+            <div class="unified-view-toggle">
+                <button id="viewListBtn" class="unified-view-btn active" onclick="switchView('list')" title="列表视图"><i class="fa fa-list"></i><span>列表</span></button>
+                <button id="viewGridBtn" class="unified-view-btn" onclick="switchView('grid')" title="卡片视图"><i class="fa fa-th-large"></i><span>卡片</span></button>
+            </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div id="deviceViewShell" class="device-view-shell flex-1 bg-white border border-light-2 rounded-xl shadow-sm overflow-hidden flex flex-col relative">
+        
+        <!-- LIST VIEW -->
+        <div id="listViewContainer" class="flex-1 overflow-auto scrollbar-thin fade-in">
+            <table class="unified-data-table w-full text-left">
+                <thead class="sticky top-0 z-20 shadow-sm bg-light-1">
+                    <tr>
+                        <th class="table-header min-w-[200px] pl-6">设备信息</th>
+                        <th class="table-header w-36">设备类型</th>
+                        <th class="table-header w-20">状态</th>
+                        <th class="table-header w-12 text-center">告警</th>
+                        <th class="table-header w-44">当前执行任务</th>
+                        <th class="table-header w-48">激活地图</th>
+                        <th class="table-header w-36 text-center">低电量自主回充</th>
+                        <th class="table-header w-32">搭载外设</th>
+                        <th class="table-header">AI识别算法</th>
+                        <th class="table-header text-right w-24 pr-6">操作</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-light-2" id="tableBody">
+                    <!-- JS renders content here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- GRID VIEW -->
+        <div id="gridViewContainer" class="hidden flex-1 overflow-auto scrollbar-thin fade-in">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" id="gridBody">
+                <!-- JS renders content here -->
+            </div>
+        </div>
+
+        <!-- Footer Pagination -->
+        <div class="unified-pagination z-20">
+            <div class="unified-pagination-summary">共 <strong>4</strong> 台设备</div>
+            <div class="unified-pagination-controls">
+                <button class="unified-page-btn" disabled aria-label="上一页"><i class="fa fa-angle-left"></i></button>
+                <button class="unified-page-btn active" aria-current="page">1</button>
+                <button class="unified-page-btn" disabled aria-label="下一页"><i class="fa fa-angle-right"></i></button>
+            </div>
+        </div>
+    </div>
+  </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 编辑/详情设备 Modal -->
+  <div id="editModal" class="fixed inset-0 bg-dark/60 backdrop-blur-sm flex items-center justify-center z-50 hidden p-6">
+    <div class="bg-white rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden shadow-2xl scale-in flex flex-col">
+      <div class="flex justify-between items-center px-6 py-4 border-b border-light-2 bg-light-1/30 flex-shrink-0">
+        <div class="flex items-center gap-3">
+           <div class="p-2 bg-primary/10 rounded-lg text-primary"><i class="fa fa-sliders text-xl"></i></div>
+           <div><h3 class="text-lg font-bold text-dark">设备详情与参数配置</h3><p class="text-[11px] text-dark-2 mt-0.5">设备 SN: <span id="modalSerial" class="font-mono ml-1 text-primary">RB-XXXX</span></p></div>
+        </div>
+        <button id="closeEditModal" type="button" aria-label="关闭设备详情" class="text-dark-2 hover:text-danger btn-action"><i class="fa fa-times text-xl"></i></button>
+      </div>
+      
+      <div id="editModalContent" class="p-6 overflow-y-auto scrollbar-thin flex-1 bg-white relative">
+        <form id="editForm" class="device-detail-form">
+            <input type="hidden" id="editRobotId" hidden>
+
+            <!-- SECTION 1: 基础参数 -->
+            <div class="device-basic-section">
+                <h4 class="text-sm font-bold text-dark-2 uppercase tracking-wider mb-4 border-b border-light-2 pb-2">基础参数</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="form-label mb-1.5">机器人名称</label>
+                        <input type="text" id="editName" class="form-input" required>
+                    </div>
+                    <div>
+                        <label class="form-label mb-1.5">设备类型</label>
+                        <div id="editReportedType" class="form-input bg-light-1 text-dark-2 flex items-center" aria-readonly="true"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: AI 与 外设 (纯展示) -->
+            <div class="device-capability-section">
+                <h4 class="text-sm font-bold text-dark-2 uppercase tracking-wider mb-4 border-b border-light-2 pb-2">能力组合配置 (只读)</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-light-1/30 p-4 rounded-xl border border-light-2">
+                    
+                    <!-- AI算法展示 -->
+                    <div class="flex flex-col">
+                        <p class="text-xs font-bold text-dark-2 mb-3 flex items-center"><i class="fa fa-cogs text-primary mr-1.5"></i>启用的 AI 识别算法</p>
+                        <div class="flex flex-wrap gap-2 text-sm flex-1" id="editAiCapabilities">
+                            <!-- JS 渲染，纯展示标签 -->
+                        </div>
+                    </div>
+
+                    <!-- 外设展示 -->
+                    <div class="flex flex-col">
+                        <p class="text-xs font-bold text-dark-2 mb-3 flex items-center"><i class="fa fa-plug text-primary mr-1.5"></i>登记的搭载外设</p>
+                        <div class="flex flex-wrap gap-2 text-sm flex-1" id="editDevPayloads">
+                            <!-- JS 渲染，纯展示标签 -->
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+    
+            <!-- SECTION 3: 设备地图管理 -->
+            <section aria-labelledby="deviceMapSectionTitle">
+                <h4 id="deviceMapSectionTitle" class="text-sm font-semibold text-dark-2 mb-4 border-b border-light-2 pb-2">地图管理</h4>
+                <div id="deviceMapPanel"></div>
+            </section>
+
+        </form>
+      </div>
+
+      <div class="px-6 py-4 border-t border-light-2 bg-light-1/30 flex justify-end gap-3 flex-shrink-0">
+          <button type="button" id="btnCancelEdit" class="btn-secondary px-5 font-medium border-light-2 hover:bg-white text-dark-2">取消修改</button>
+          <button type="button" class="btn-primary px-6 shadow-lg" onclick="submitEditDevice()"><i class="fa fa-save mr-1.5"></i> 保存设备信息</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS Logic -->
+  <script>
+      function toggleSidebar() {
+          const sidebar = document.getElementById('appSidebar');
+          sidebar.classList.toggle('is-collapsed');
+          localStorage.setItem('patrol-sidebar-collapsed', sidebar.classList.contains('is-collapsed') ? '1' : '0');
+      }
+
+      if (localStorage.getItem('patrol-sidebar-collapsed') === '1') {
+          document.getElementById('appSidebar').classList.add('is-collapsed');
+      }
+
+
+
+      
+      const PAYLOAD_TYPES = {
+          'PTZ':  { name: '双光云台', icon: 'fa-video-camera', color: 'text-primary' },
+          'GAS':  { name: '气体传感器', icon: 'fa-thermometer-half', color: 'text-warning' },
+          '4IN1': { name: '四合一模组', icon: 'fa-bullhorn', color: 'text-purple-600' }
+      };
+
+
+      const robotsData = [
+          {
+              id: 1, name: '智能巡检机器人01', serial: 'RB-2023-001', reportedTypeId: 'm20', reportedTypeName: '云深处M20',
+              status: 'online', currentTask: '上午日常特巡',
+              alarms: { body: '', task: '' },
+              img: 'https://picsum.photos/id/1071/400/250',
+              capabilities: ['全量抓拍', '表计识别', '红外测温', '人员监管', '异音识别', '跑冒滴漏'],
+              payloads: ['PTZ', 'GAS', '4IN1'],
+              streams: [{ id: 101, name: '主视角云台', url: 'rtsp://192.168.1.10/main', bitrate: 'HD' }],
+              activeMapId: 'pm_1',        // 当前激活地图
+              autoRecharge: true,         // 低电量自主回充开关
+              maps: [
+                  { id: 'pm_1', name: 'A区配电房完整图', status: 'synced', size: '120MB', chargers: 2 },
+                  { id: 'dm_local_1', name: '未命名建图_A区二层', status: 'device_only', size: '60MB', date: '昨天', chargers: 0 }
+              ]
+          },
+          {
+              id: 2, name: '变电站巡检狗 #2', serial: 'RB-2023-045', reportedTypeId: 'd1max', reportedTypeName: '智元D1MAX',
+              status: 'warning', currentTask: '',
+              alarms: { body: '电池电量低于15%，处于危急状态', task: '识别到货架倒塌异常' },
+              img: 'https://picsum.photos/id/1072/400/250',
+              capabilities: ['人脸识别', '人员监管'],
+              payloads: ['PTZ', '4IN1'],
+              streams: [],
+              activeMapId: 'pm_2',
+              autoRecharge: false,        // 激活地图无充电桩 → 强制关闭且不可开启
+              maps: [{ id: 'pm_2', name: 'B区仓库路径图', status: 'synced', size: '45MB', chargers: 0 }]
+          },
+          {
+              id: 3, name: '安防巡逻车 A3', serial: 'RB-2023-099', reportedTypeId: 'x30', reportedTypeName: '云深处X30',
+              status: 'offline', currentTask: '夜间安保巡航',
+              alarms: { body: '', task: '东门识别到黑名单人员' },
+              img: 'https://picsum.photos/id/1059/400/250',
+              capabilities: ['人脸识别', '车牌识别', '异动检测'],
+              payloads: ['PTZ'],
+              streams: [],
+              activeMapId: null,          // 尚未激活任何地图
+              autoRecharge: false,
+              maps: []
+          },
+          {
+              id: 4, name: '通用机器人 04', serial: 'RB-2023-104', reportedTypeId: 'd1pro', reportedTypeName: '智元D1PRO',
+              status: 'online', currentTask: '空闲中',
+              alarms: { body: '', task: '管道A区检测到跑冒滴漏异常' },
+              img: 'https://picsum.photos/id/1060/400/250',
+              capabilities: ['基础巡检', '跑冒滴漏', '高温报警'],
+              payloads: ['PTZ', 'GAS'],
+              streams: [],
+              activeMapId: 'pm_3',
+              autoRecharge: false,        // 有充电桩，可手动开启
+              maps: [{ id: 'pm_3', name: 'C区化工厂主通道图', status: 'synced', size: '96MB', chargers: 1 }]
+          }
+      ];
+
+      let currentView = 'list';
+
+      // 提取通用的 AI 和外设徽标渲染函数
+      function generateReadOnlyBadgesHTML(capabilities, payloads) {
+          let aiHtml = '';
+          if (capabilities && capabilities.length > 0) {
+              aiHtml = capabilities.map(cap => `
+                  <span class="px-2 py-1 bg-white border border-light-2 rounded-md text-xs font-medium text-dark-2 shadow-sm flex items-center">
+                      ${cap}
+                  </span>
+              `).join('');
+          } else {
+              aiHtml = `<span class="text-dark-2 italic text-xs">无可用信息</span>`;
+          }
+
+          let payloadHtml = '';
+          if (payloads && payloads.length > 0) {
+              payloadHtml = payloads.map(code => {
+                  const conf = PAYLOAD_TYPES[code];
+                  return conf ? `
+                      <span class="px-2 py-1 bg-white border border-light-2 rounded-md text-xs font-medium text-dark-2 shadow-sm flex items-center">
+                          <i class="fa ${conf.icon} ${conf.color} mr-1.5"></i>${conf.name}
+                      </span>
+                  ` : '';
+              }).join('');
+          } else {
+              payloadHtml = `<span class="text-dark-2 italic text-xs">无可用信息</span>`;
+          }
+
+          return { aiHtml, payloadHtml };
+      }
+
+      function renderPayloadsIcon(payloadCodes) {
+          return payloadCodes.map(code => {
+              const conf = PAYLOAD_TYPES[code];
+              return conf ? `<i class="fa ${conf.icon} ${conf.color} mx-0.5 cursor-help hover:scale-125 transition-transform text-base" title="${conf.name}"></i>` : '';
+          }).join('');
+      }
+      
+      function renderPayloadsList(payloadCodes) {
+          return payloadCodes.map(code => {
+              const conf = PAYLOAD_TYPES[code];
+              return conf ? `<li class="flex items-center"><i class="fa ${conf.icon} ${conf.color} mr-1.5 w-4 text-center"></i> ${conf.name}</li>` : '';
+          }).join('');
+      }
+
+      function renderCapabilities(caps) {
+          if (!caps || caps.length === 0) return '';
+          const visibleCaps = caps.slice(0, 2);
+          const hiddenCaps = caps.slice(2);
+          
+          let html = visibleCaps.map(c => `<span class="badge-sm">${c}</span>`).join('');
+          
+          if (hiddenCaps.length > 0) {
+              const tipHtml = `
+                  <div style="color:rgba(255,255,255,.7);font-size:10px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.2)">隐藏的识别算法：</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:4px">
+                      ${hiddenCaps.map(c => `<span style="background:rgba(255,255,255,.18);padding:2px 6px;border-radius:4px;font-size:10px">${c}</span>`).join('')}
+                  </div>`;
+              html += `
+              <span class="badge-sm bg-light-2 hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-colors cursor-help" ${tipAttr(tipHtml)}>+${hiddenCaps.length}</span>`;
+          }
+          return html;
+      }
+
+      // ================= 全局浮窗 (Tooltip) =================
+      // 说明：浮窗统一挂在 body 上并使用 fixed 定位，
+      //      既不会被表格/卡片区的 overflow 裁切，也不会被其他元素遮挡；
+      //      触发范围严格限定在带 data-tip 的元素本身，不受父级 hover 影响。
+      let tipEl = null;
+
+      // 把浮窗 HTML 编码进 data-tip 属性
+      function tipAttr(html) {
+          return `data-tip="${encodeURIComponent(html)}"`;
+      }
+
+      // 浮窗容器样式全部内联，不依赖 Tailwind 运行时生成的类
+      const TIP_STYLE = 'position:fixed;z-index:99999;max-width:260px;width:max-content;' +
+          'padding:10px 12px;border-radius:8px;background:rgba(29,33,41,0.97);color:#fff;' +
+          'font-size:11px;line-height:1.7;text-align:left;white-space:normal;' +
+          'box-shadow:0 8px 28px rgba(0,0,0,0.28);pointer-events:none;';
+
+      function initTooltip() {
+          // 只有带 data-tip 的元素本身被悬停时才弹出，父级（整行/整卡片）悬停不会触发
+          document.addEventListener('mouseover', (e) => {
+              const target = e.target.closest ? e.target.closest('[data-tip]') : null;
+              if (target) showTooltip(target); else hideTooltip();
+          });
+          document.addEventListener('mouseout', (e) => {
+              if (e.target.closest && e.target.closest('[data-tip]')) hideTooltip();
+          });
+          // 容器滚动 / 窗口尺寸变化时收起，避免浮窗停留在错误位置
+          document.addEventListener('scroll', hideTooltip, true);
+          window.addEventListener('resize', hideTooltip);
+      }
+
+      function showTooltip(target) {
+          hideTooltip();
+          const html = decodeURIComponent(target.getAttribute('data-tip') || '');
+          if (!html) return;
+
+          // 每次新建并挂到 body 上：fixed 定位不受表格/卡片区 overflow 裁切，且始终在最上层
+          tipEl = document.createElement('div');
+          tipEl.id = 'globalTooltip';
+          tipEl.setAttribute('style', TIP_STYLE);
+          tipEl.innerHTML = html;
+          document.body.appendChild(tipEl);
+
+          const r = target.getBoundingClientRect();
+          const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+          const gap = 8;
+
+          // 优先显示在元素上方，空间不足则翻转到下方
+          let top = r.top - th - gap;
+          if (top < gap) top = r.bottom + gap;
+
+          // 水平居中并限制在视口内
+          let left = r.left + r.width / 2 - tw / 2;
+          left = Math.max(gap, Math.min(left, window.innerWidth - tw - gap));
+
+          tipEl.style.top = `${top}px`;
+          tipEl.style.left = `${left}px`;
+      }
+
+      function hideTooltip() {
+          if (tipEl && tipEl.parentNode) tipEl.parentNode.removeChild(tipEl);
+          tipEl = null;
+      }
+
+      // ================= 激活地图 & 低电量自主回充 =================
+      // 取得设备当前激活的地图对象（未激活则返回 null）
+      function getActiveMap(bot) {
+          if (!bot.activeMapId || !bot.maps) return null;
+          return bot.maps.find(m => m.id === bot.activeMapId) || null;
+      }
+
+      // 激活地图内是否标注了充电桩，决定自主回充是否可用
+      function hasCharger(bot) {
+          const map = getActiveMap(bot);
+          return !!(map && map.chargers > 0);
+      }
+
+      // 不可开启时的原因说明
+      function rechargeDisabledReason(bot) {
+          if (!getActiveMap(bot)) return '当前未激活任何地图，无法开启自主回充';
+          return '当前激活地图内未标注充电桩，无法开启自主回充';
+      }
+
+      // 渲染「激活地图」单元格（列表视图 / 详情弹窗）
+      function renderActiveMapCell(bot) {
+          const map = getActiveMap(bot);
+          if (!map) {
+              return `<span class="text-xs text-dark-2 bg-light-1 px-2 py-1 rounded inline-flex items-center"><i class="fa fa-map-o mr-1 opacity-50"></i>未激活地图</span>`;
+          }
+          const chargerBadge = map.chargers > 0
+              ? `<span class="badge-sm bg-success/10 border-success/30 text-success" title="该地图内已标注 ${map.chargers} 个充电桩"><i class="fa fa-plug mr-1"></i>充电桩 ${map.chargers}</span>`
+              : `<span class="badge-sm bg-warning/10 border-warning/30 text-warning" title="该地图内未标注充电桩"><i class="fa fa-exclamation-circle mr-1"></i>无充电桩</span>`;
+          return `
+              <div class="flex flex-col items-start gap-1 min-w-0">
+                  <span class="text-xs font-medium text-dark truncate max-w-full flex items-center" title="${map.name}">
+                      <i class="fa fa-map-marker text-primary mr-1.5"></i>${map.name}
+                  </span>
+                  <div class="flex items-center gap-1">${chargerBadge}</div>
+              </div>`;
+      }
+
+      // 渲染「低电量自主回充」开关；size='sm' 为卡片内紧凑版
+      function renderRechargeToggle(bot, size) {
+          const sm = (size === 'sm');
+          const enabled = hasCharger(bot);
+          const on = enabled && bot.autoRecharge;
+          const swCls = sm ? 'switch switch-sm' : 'switch';
+          const knobCls = sm ? 'switch-knob-sm' : 'switch-knob';
+          const knobOn = sm ? 'left-3' : 'left-[18px]';
+          const txtCls = sm ? 'text-[10px]' : 'text-[11px]';
+
+          if (!enabled) {
+              // 无充电桩：强制关闭且不可开启（浮窗仅在开关本身悬停时出现）
+              const tipHtml = `<i class="fa fa-info-circle" style="color:#FAAD14;margin-right:5px"></i>${rechargeDisabledReason(bot)}`;
+              return `
+              <span class="inline-flex items-center gap-1.5 cursor-not-allowed" ${tipAttr(tipHtml)}>
+                  <span class="${swCls} switch-disabled">
+                      <span class="${knobCls} left-0.5"></span>
+                  </span>
+                  <span class="${txtCls} text-dark-2/70 whitespace-nowrap">不可开启</span>
+              </span>`;
+          }
+
+          return `
+          <button type="button" onclick="toggleAutoRecharge(${bot.id})" title="点击${on ? '关闭' : '开启'}低电量自主回充"
+                  class="inline-flex items-center gap-1.5 focus:outline-none">
+              <span class="${swCls} ${on ? 'switch-on' : 'switch-off'}">
+                  <span class="${knobCls} ${on ? knobOn : 'left-0.5'}"></span>
+              </span>
+              <span class="${txtCls} font-medium whitespace-nowrap ${on ? 'text-primary' : 'text-dark-2'}">${on ? '已开启' : '已关闭'}</span>
+          </button>`;
+      }
+
+      // 卡片内的紧凑信息面板：任务 / 激活地图 + 自主回充开关（合并为一个面板，节省空间）
+      function renderCardInfoPanel(bot) {
+          const map = getActiveMap(bot);
+          const mapHtml = map
+              ? `<span class="font-medium text-dark truncate" title="${map.name}">${map.name}</span>
+                 ${map.chargers > 0
+                     ? `<i class="fa fa-plug text-success ml-1 flex-shrink-0" title="该地图内已标注 ${map.chargers} 个充电桩"></i><span class="text-success text-[10px]">${map.chargers}</span>`
+                     : `<i class="fa fa-exclamation-triangle text-warning ml-1 flex-shrink-0" title="该地图内未标注充电桩"></i>`}`
+              : `<span class="text-dark-2 italic">未激活地图</span>`;
+
+          return `
+          <div class="mt-2 rounded-lg border border-light-2 bg-light-1 divide-y divide-light-2 text-[11px] overflow-hidden">
+              <div class="flex items-center justify-between gap-2 px-2 py-1.5">
+                  <span class="text-dark-2 flex-shrink-0"><i class="fa fa-tasks mr-1 opacity-50"></i>任务</span>
+                  <span class="font-medium truncate ${bot.currentTask && !bot.currentTask.includes('空闲') ? 'text-primary' : 'text-dark-2'}" title="${bot.currentTask || '空闲中'}">${bot.currentTask || '空闲中'}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 px-2 py-1.5 relative">
+                  <span class="flex items-center min-w-0 text-dark-2">
+                      <i class="fa fa-map-marker text-primary mr-1 flex-shrink-0" title="激活地图"></i>${mapHtml}
+                  </span>
+                  <div class="flex-shrink-0 flex items-center">
+                      <i class="fa fa-bolt text-dark-2/50 mr-1" title="低电量自主回充"></i>${renderRechargeToggle(bot, 'sm')}
+                  </div>
+              </div>
+          </div>`;
+      }
+
+      // 切换低电量自主回充（无充电桩时拦截）
+      window.toggleAutoRecharge = function(botId) {
+          const bot = robotsData.find(r => r.id === botId);
+          if (!bot) return;
+          if (!hasCharger(bot)) {
+              bot.autoRecharge = false;
+              alert(rechargeDisabledReason(bot));
+          } else {
+              bot.autoRecharge = !bot.autoRecharge;
+          }
+          if (currentView === 'list') renderTable(); else renderGrid();
+          // 若设备详情弹窗正打开，同步刷新其中的开关状态
+          const editModal = document.getElementById('editModal');
+          if (editModal && !editModal.classList.contains('hidden') &&
+              document.getElementById('editRobotId').value == botId) {
+
+          }
+      };
+
+      function renderTable() {
+          const tbody = document.getElementById('tableBody');
+          tbody.innerHTML = robotsData.map(bot => {
+              const statusColor = bot.status === 'online' ? 'success' : (bot.status === 'warning' ? 'warning' : 'dark-2');
+              const statusText = bot.status === 'online' ? '在线' : (bot.status === 'warning' ? '异常' : '离线');
+              
+              const hasAlarm = bot.alarms.body || bot.alarms.task;
+              const tagStyle = (c) => `color:${c};border:1px solid ${c}55;background:${c}1A;padding:0 4px;border-radius:3px;margin-right:4px;white-space:nowrap`;
+              const alarmTipHtml = `
+                  <div style="font-weight:700;padding-bottom:6px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.2)"><i class="fa fa-warning" style="color:#FAAD14;margin-right:6px"></i>当前告警详情</div>
+                  <div style="display:flex;flex-direction:column;gap:6px">
+                      ${bot.alarms.body ? `<div><span style="${tagStyle('#FF4D4F')}">本体</span><span style="color:rgba(255,255,255,.92)">${bot.alarms.body}</span></div>` : ''}
+                      ${bot.alarms.task ? `<div><span style="${tagStyle('#FAAD14')}">业务</span><span style="color:rgba(255,255,255,.92)">${bot.alarms.task}</span></div>` : ''}
+                  </div>`;
+              const alarmHtml = hasAlarm
+                  ? `<span class="cursor-pointer inline-flex items-center justify-center" ${tipAttr(alarmTipHtml)}><i class="fa fa-bell text-danger text-base animate-pulse"></i></span>`
+                  : `<i class="fa fa-check-circle text-success/40 text-base" title="状态正常"></i>`;
+
+              return `
+              <tr class="table-row group bg-white">
+                  <td class="table-cell pl-6">
+                      <div class="unified-primary-cell">
+                          <img src="${deviceTypeImage(bot)}" onerror="this.onerror=null;this.src=deviceTypePlaceholder" alt="${escapeDeviceType(deviceTypeName(bot))}" class="w-10 h-10 rounded-md object-contain border border-light-2 bg-light-1 flex-none">
+                          <div>
+                              <div class="font-semibold text-dark text-sm flex items-center gap-2">
+                                  ${bot.name}
+                              </div>
+                              <div class="text-[10px] text-dark-2 mt-0.5 font-mono">SN: ${bot.serial}</div>
+                          </div>
+                      </div>
+                  </td>
+                  <td class="table-cell whitespace-nowrap">${escapeDeviceType(deviceTypeName(bot))}</td>
+                  <td class="table-cell">
+                      <div class="flex items-center"><span class="status-dot bg-${statusColor} ${bot.status==='online'?'animate-pulse':''}"></span><span class="text-${statusColor} text-sm font-medium">${statusText}</span></div>
+                  </td>
+                  <td class="table-cell text-center relative">${alarmHtml}</td>
+                  <td class="table-cell"><span class="text-xs ${bot.currentTask.includes('空闲') || !bot.currentTask ? 'text-dark-2 bg-light-1 px-2 py-1 rounded' : 'text-primary font-medium'}"><i class="fa fa-tasks mr-1 opacity-50"></i>${bot.currentTask || '空闲中'}</span></td>
+                  <td class="table-cell">${renderActiveMapCell(bot)}</td>
+                  <td class="table-cell text-center relative">${renderRechargeToggle(bot)}</td>
+                  <td class="table-cell"><div class="flex items-center gap-2">${renderPayloadsIcon(bot.payloads)}</div></td>
+                  <td class="table-cell">
+                      <div class="flex gap-1.5 flex-wrap">${renderCapabilities(bot.capabilities)}</div>
+                  </td>
+                  <td class="table-cell text-right pr-6">
+                      <div class="unified-actions">
+                          <button class="unified-action-btn" onclick="window.location.href='遥操页面.html'" title="远程遥操"><i class="fa fa-gamepad"></i></button>
+                          <button class="unified-action-btn" onclick="openEditModal(${bot.id})" title="设备配置"><i class="fa fa-cog"></i></button>
+                      </div>
+                  </td>
+              </tr>`;
+          }).join('');
+      }
+
+      function renderGrid() {
+          const grid = document.getElementById('gridBody');
+          grid.innerHTML = robotsData.map(bot => {
+              const isOnline = bot.status === 'online';
+              const statusColor = isOnline ? 'success' : (bot.status === 'warning' ? 'warning' : 'dark-2');
+              const statusBadge = `<div class="absolute top-3 right-3 flex items-center bg-${statusColor}/90 px-2.5 py-1 rounded-full backdrop-blur-sm shadow-sm"><span class="status-dot bg-white ${isOnline?'animate-pulse':''}"></span><span class="text-white text-[10px] font-medium">${isOnline?'在线':(bot.status==='warning'?'异常':'离线')}</span></div>`;
+              
+              const bodyAlarmHtml = bot.alarms.body ? `<div class="flex items-start gap-1 text-danger bg-danger/5 p-1.5 rounded border border-danger/10"><i class="fa fa-exclamation-triangle mt-0.5 shrink-0"></i> <span class="leading-tight break-all">本体: ${bot.alarms.body}</span></div>` : '';
+              const taskAlarmHtml = bot.alarms.task ? `<div class="flex items-start gap-1 text-warning bg-warning/5 p-1.5 rounded border border-warning/10"><i class="fa fa-bullhorn mt-0.5 shrink-0"></i> <span class="leading-tight break-all">业务: ${bot.alarms.task}</span></div>` : '';
+              const alarmsContainer = (bot.alarms.body || bot.alarms.task) ? `<div class="mt-2 space-y-1 text-[11px]">${bodyAlarmHtml}${taskAlarmHtml}</div>` : `<div class="mt-2 text-[11px] text-success flex items-center bg-success/5 p-1.5 rounded border border-success/10"><i class="fa fa-check-circle mr-1"></i> 设备及业务状态正常</div>`;
+
+              return `
+              <div class="robot-card group hover:-translate-y-1">
+                <div class="relative h-40 overflow-hidden bg-light-1">
+                  <img src="${deviceTypeImage(bot)}" onerror="this.onerror=null;this.src=deviceTypePlaceholder" alt="${escapeDeviceType(deviceTypeName(bot))}" class="w-full h-full object-contain transition-transform duration-500 group-hover:scale-105">
+                  <span class="device-type-card-label">${escapeDeviceType(deviceTypeName(bot))}</span>
+                  ${statusBadge}
+                </div>
+                <div class="p-4 flex-1 flex flex-col">
+                  <div class="flex justify-between items-start mb-2">
+                    <div class="min-w-0 pr-2">
+                      <h4 class="font-bold text-dark text-base truncate">${bot.name}</h4>
+                      <div class="flex items-center mt-1 space-x-1.5">
+                          <span class="text-[10px] text-dark-2 font-mono bg-light-1 px-1 rounded">${bot.serial}</span>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button class="btn-action bg-light-1 hover:bg-light-2 h-8 w-8 flex items-center justify-center flex-shrink-0" title="遥控控制"><i class="fa fa-gamepad"></i></button>
+                        <button class="btn-action bg-light-1 hover:bg-light-2 h-8 w-8 flex items-center justify-center flex-shrink-0" onclick="openEditModal(${bot.id})" title="设备配置"><i class="fa fa-cog"></i></button>
+                    </div>
+                  </div>
+                  
+                  ${renderCardInfoPanel(bot)}
+
+                  <div>${alarmsContainer}</div>
+
+                  <div class="grid grid-cols-2 gap-4 pt-3 border-t border-light-2 mt-3">
+                      <div>
+                          <h5 class="text-[11px] font-semibold text-dark mb-2 flex items-center"><i class="fa fa-cogs text-primary mr-1.5"></i> AI能力</h5>
+                          <div class="flex flex-wrap gap-1.5">${renderCapabilities(bot.capabilities)}</div>
+                      </div>
+                      <div>
+                          <h5 class="text-[11px] font-semibold text-dark mb-2 flex items-center"><i class="fa fa-plug text-primary mr-1.5"></i> 负载设备</h5>
+                          <ul class="text-[10px] space-y-1 text-dark-2">
+                              ${renderPayloadsList(bot.payloads)}
+                          </ul>
+                      </div>
+                  </div>
+                </div>
+              </div>`;
+          }).join('');
+      }
+
+      function switchView(view) {
+          currentView = view;
+          const listC = document.getElementById('listViewContainer');
+          const gridC = document.getElementById('gridViewContainer');
+          const listBtn = document.getElementById('viewListBtn');
+          const gridBtn = document.getElementById('viewGridBtn');
+          const viewShell = document.getElementById('deviceViewShell');
+
+          if (view === 'list') {
+              listC.classList.remove('hidden'); gridC.classList.add('hidden');
+              listBtn.classList.add('active'); gridBtn.classList.remove('active');
+              viewShell.classList.remove('is-grid');
+              renderTable();
+          } else {
+              listC.classList.add('hidden'); gridC.classList.remove('hidden');
+              gridBtn.classList.add('active'); listBtn.classList.remove('active');
+              viewShell.classList.add('is-grid');
+              renderGrid();
+          }
+      }
+
+      // ================= 设备已有地图与激活 =================
+      function renderDeviceMaps(botId) {
+          const bot = robotsData.find(r => r.id === Number(botId));
+          if(bot)DeviceMapPanel.render(bot);
+      }
+
+      // 仅激活设备本地已有地图；保留原有无充电桩时关闭自主回充的保护逻辑。
+      window.setActiveMap = function(botId, mapId) {
+          const bot = robotsData.find(r => r.id === Number(botId));
+          const map = bot?.maps?.find(m => m.id === mapId);
+          if (!bot || !map || bot.activeMapId === mapId) return;
+          bot.activeMapId = mapId;
+          bot.localization = null;
+          if (!hasCharger(bot)) bot.autoRecharge = false;
+          renderDeviceMaps(bot.id);
+          if (currentView === 'list') renderTable(); else renderGrid();
+          deviceTypeNotice('已激活地图：' + map.name);
+      };
+
+
+      // ================= 编辑设备/详情逻辑 =================
+      function openEditModal(robotId) {
+          const robot = robotsData.find(r => r.id === robotId);
+          if (!robot) return;
+
+          document.getElementById('editRobotId').value = robot.id;
+          document.getElementById('editName').value = robot.name;
+          document.getElementById('editReportedType').textContent = deviceTypeName(robot);
+          document.getElementById('modalSerial').textContent = robot.serial;
+          
+          // 纯展示：AI 与外设
+          const badges = generateReadOnlyBadgesHTML(robot.capabilities, robot.payloads);
+          document.getElementById('editAiCapabilities').innerHTML = badges.aiHtml;
+          document.getElementById('editDevPayloads').innerHTML = badges.payloadHtml;
+
+          renderDeviceMaps(robot.id);
+
+          document.getElementById('editModalContent').scrollTop=0;
+          document.getElementById('editModal').classList.remove('hidden');
+      }
+
+      function submitEditDevice() {
+          const robot = robotsData.find(r => r.id === Number(document.getElementById('editRobotId').value));
+          const name = document.getElementById('editName').value.trim();
+          if (!name) return deviceTypeNotice('请填写设备名称');
+          const oldName = robot.name;
+          robot.name = name;
+          if (!persistDeviceTypes()) { robot.name = oldName; return; }
+          renderTable(); renderGrid();
+          document.getElementById('editModal').classList.add('hidden');
+          deviceTypeNotice('设备配置已保存');
+      }
+
+
+      document.addEventListener('DOMContentLoaded', () => {
+          initTooltip();
+          switchView('list');
+
+          document.getElementById('closeEditModal').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+          document.getElementById('btnCancelEdit').addEventListener('click', () => document.getElementById('editModal').classList.add('hidden'));
+          
+
+      });
+  </script>
+  <script src="map-resource-store.js?v=20261223-httpfix"></script>
+  <script src="device-map-panel.js?v=20261026-1"></script>
+  <script src="device-resource-bridge.js?v=20261026-4"></script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

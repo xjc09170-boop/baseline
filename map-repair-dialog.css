@@ -1,0 +1,30 @@
+#mapRepairOverlay { position:fixed; inset:0; z-index:1900; display:flex; align-items:center; justify-content:center; padding:32px; background:#0f172a73; }
+#mapRepairOverlay .repair-dialog { width:min(1440px,100%); height:calc(100dvh - 64px); max-height:1024px; display:flex; flex-direction:column; border:1px solid #e5e6eb; border-radius:12px; background:#fff; box-shadow:0 24px 72px #0f172a33; overflow:hidden; position:relative; }
+#mapRepairOverlay .repair-header { display:flex; align-items:center; justify-content:space-between; padding:14px 24px; border-bottom:1px solid #e5e6eb; flex:none; gap:16px; }
+#mapRepairOverlay .repair-title { display:flex; align-items:center; gap:12px; min-width:0; }
+#mapRepairOverlay h2 { margin:0; font-size:16px; font-weight:600; line-height:24px; color:#1d2129; }
+#mapRepairOverlay .repair-context { font-size:12px; color:#667085; border-left:1px solid #e5e6eb; padding-left:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#mapRepairOverlay .repair-close { width:32px; height:32px; flex:none; display:grid; place-items:center; border:0; background:transparent; border-radius:6px; color:#667085; cursor:pointer; }
+#mapRepairOverlay .repair-close:hover { background:#f2f4f7; color:#165dff; }
+#mapRepairOverlay iframe { display:block; width:100%; flex:1; min-height:0; border:0; background:white; }
+#mapRepairOverlay .repair-confirm-layer { position:absolute; inset:0; z-index:2; display:flex; align-items:center; justify-content:center; background:#0f172a66; padding:24px; }
+#mapRepairOverlay .repair-confirm { width:420px; max-width:100%; padding:24px; border:1px solid #e5e6eb; border-radius:12px; background:#fff; box-shadow:0 24px 72px #0f172a33; }
+#mapRepairOverlay .repair-confirm h3 { margin:0 0 12px; font-size:16px; font-weight:600; }
+#mapRepairOverlay .repair-confirm p { color:#4e5969; font-size:13px; line-height:22px; margin:0 0 24px; }
+#mapRepairOverlay .repair-confirm-actions { display:flex; justify-content:flex-end; gap:10px; }
+@media(max-width:1000px) { #mapRepairOverlay { padding:16px; } #mapRepairOverlay .repair-dialog { height:calc(100dvh - 32px); } #mapRepairOverlay .repair-header { padding:12px 16px; } }
+
+#mapRepairOverlay .repair-save-state { margin-left:auto; flex:none; padding:4px 8px; border-radius:5px; font-size:12px; color:#16833e; background:#f0f8f2; }
+#mapRepairOverlay .repair-save-state.dirty { color:#ad6800; background:#fff7e8; }
+
+#mapRepairOverlay .repair-task-list { max-height:180px; overflow:auto; margin:0 0 24px; padding:12px 12px 12px 30px; border:1px solid #e5e6eb; border-radius:6px; background:#f7f8fa; color:#1d2129; font-size:13px; line-height:24px; overflow-wrap:anywhere; }
+#mapRepairOverlay .repair-confirm p:has(+ .repair-task-list) { margin-bottom:12px; }
+
+.map-task-summary { margin-top:4px; font-size:11px; color:#4e5969; }
+.map-task-summary .map-task-running-count { color:#ad6800; }
+.map-task-repair-notice { display:flex; align-items:center; gap:12px; margin-left:auto; margin-right:24px; color:#667085; font-size:12px; line-height:20px; white-space:nowrap; }
+.map-task-repair-notice strong { margin-left:4px; color:#344054; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; }
+.map-task-repair-notice .map-task-running-count { color:#ad6800; }
+.map-task-divider { color:#c9cdd4; }
+@media(max-width:640px) { .map-task-repair-notice { gap:6px; margin-right:12px; font-size:11px; } }
+#mapRepairEntry:disabled { opacity:.5; cursor:not-allowed; }

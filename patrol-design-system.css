@@ -1,0 +1,2140 @@
+/* ==========================================================================
+   巡检智控平台 · 统一视觉设计系统 (Patrol Command Unified Design System)
+   覆盖：色彩令牌、排版、导航栏、页签、筛选栏、表单控件、按钮、开关、
+         数据列表/表格、标签、分页组件、弹窗/对话框、深色工作台适配
+   ========================================================================== */
+
+:root {
+  /* --- Layout Dimensions --- */
+  --patrol-sidebar: 244px;
+  --patrol-header-height: 60px;
+  --patrol-topbar: var(--patrol-header-height);
+  --patrol-module-tabs-height: 44px;
+
+  /* --- Typography --- */
+  --ds-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+  --ds-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* --- Neutral Surface & Ink Ramp (Cool Slate) --- */
+  --ds-bg: #F4F6F9;
+  --ds-surface: #FFFFFF;
+  --ds-surface-subtle: #F8FAFC;
+  --ds-surface-hover: #F1F5F9;
+  --ds-surface-row-hover: #F8FAFF;
+  --ds-surface-selected: #EFF6FF;
+
+  --ds-ink: #0F172A;
+  --ds-ink-secondary: #475569;
+  --ds-ink-muted: #64748B;
+  --ds-ink-disabled: #94A3B8;
+
+  /* --- Border Ramp --- */
+  --ds-border: #E2E8F0;
+  --ds-border-subtle: #EEF2F6;
+  --ds-border-control: #CBD5E1;
+  --ds-border-control-hover: #94A3B8;
+
+  /* --- Brand & Semantic Accents --- */
+  --ds-brand: #165DFF;
+  --ds-brand-hover: #0E4FD6;
+  --ds-brand-active: #0B40B5;
+  --ds-brand-subtle: #EFF4FF;
+  --ds-brand-subtle-border: #C7D9FF;
+  --ds-brand-ring: rgba(22, 93, 255, 0.16);
+
+  --ds-success: #15803D;
+  --ds-success-bg: #ECFDF3;
+  --ds-success-border: #BBF7D0;
+  --ds-success-dot: #16A34A;
+
+  --ds-warning: #B45309;
+  --ds-warning-bg: #FFFBEB;
+  --ds-warning-border: #FDE68A;
+  --ds-warning-dot: #D97706;
+
+  --ds-danger: #DC2626;
+  --ds-danger-hover: #B91C1C;
+  --ds-danger-bg: #FEF2F2;
+  --ds-danger-border: #FECACA;
+
+  --ds-info: #1D4ED8;
+  --ds-info-bg: #EFF6FF;
+  --ds-info-border: #BFDBFE;
+
+  /* --- Sidebar Dark Slate Palette --- */
+  --ds-sidebar-bg: #0B1324;
+  --ds-sidebar-surface: rgba(255, 255, 255, 0.05);
+  --ds-sidebar-border: rgba(148, 163, 184, 0.14);
+  --ds-sidebar-text: #94A3B8;
+  --ds-sidebar-text-hover: #F1F5F9;
+  --ds-sidebar-muted: #64748B;
+  --ds-sidebar-active-bg: rgba(37, 99, 235, 0.18);
+  --ds-sidebar-active-text: #FFFFFF;
+  --ds-sidebar-active-bar: #3B82F6;
+
+  /* --- Radii --- */
+  --ds-radius-xs: 5px;
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 10px;
+  --ds-radius-lg: 14px;
+
+  /* --- Elevation (Slate-Tinted Shadows) --- */
+  --ds-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --ds-shadow-sm: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
+  --ds-shadow-md: 0 12px 32px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --ds-shadow-modal: 0 24px 64px -12px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.06);
+
+  /* --- Transitions --- */
+  --ds-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-dur-fast: 150ms;
+  --ds-dur-base: 200ms;
+
+  /* --- Control Heights --- */
+  --ds-control-h: 36px;
+  --ds-control-h-sm: 32px;
+
+  /* --- Compat Aliases for Existing patrol-ui.css --- */
+  --ui-font: var(--ds-font);
+  --ui-canvas: var(--ds-bg);
+  --ui-surface: var(--ds-surface);
+  --ui-subtle: var(--ds-surface-subtle);
+  --ui-ink: var(--ds-ink);
+  --ui-secondary: var(--ds-ink-secondary);
+  --ui-muted: var(--ds-ink-muted);
+  --ui-line: var(--ds-border);
+  --ui-input-line: var(--ds-border-control);
+  --ui-blue: var(--ds-brand);
+  --ui-blue-hover: var(--ds-brand-hover);
+  --ui-hover: var(--ds-brand-subtle);
+  --ui-radius: var(--ds-radius-md);
+  --ui-control-radius: var(--ds-radius-sm);
+  --ui-gap: 16px;
+}
+
+/* ==========================================================================
+   1. Base Reset & Typography
+   ========================================================================== */
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body.patrol-shell-page,
+body[data-patrol-ui] {
+  font-family: var(--ds-font) !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+body.patrol-shell-page:not([data-ui-theme="dark"]),
+body[data-patrol-ui]:not([data-ui-theme="dark"]) {
+  background: var(--ds-bg) !important;
+  color: var(--ds-ink);
+}
+
+body[data-patrol-ui] :is(button, input, select, textarea) {
+  font-family: var(--ds-font) !important;
+}
+
+/* Consistent accessible focus ring (replaces brightness/underline hack) */
+body[data-patrol-ui] :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--ds-brand) !important;
+  outline-offset: 2px !important;
+  filter: none !important;
+  text-decoration: none !important;
+}
+
+body[data-patrol-ui] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible,
+body[data-patrol-ui] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  outline: none !important;
+  border-color: var(--ds-brand) !important;
+  box-shadow: 0 0 0 3px var(--ds-brand-ring) !important;
+}
+
+/* Custom subtle scrollbars */
+body[data-patrol-ui] ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+body[data-patrol-ui] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+body[data-patrol-ui] ::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+body[data-patrol-ui] ::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* ==========================================================================
+   2. Global Navigation Shell (Sidebar, Topbar, Module Sub-Tabs)
+   ========================================================================== */
+body.patrol-sidebar-collapsed {
+  --patrol-sidebar: 72px;
+}
+
+body.patrol-shell-page .patrol-global-sidebar {
+  background: var(--ds-sidebar-bg) !important;
+  border-right: 1px solid var(--ds-sidebar-border) !important;
+  padding: 12px 10px !important;
+  box-shadow: 1px 0 0 rgba(15, 23, 42, 0.08);
+  transition: width var(--ds-dur-base) var(--ds-ease);
+}
+
+body.patrol-shell-page .patrol-brand {
+  height: 52px;
+  min-height: 52px;
+  padding: 0 10px;
+  margin: 0 0 14px;
+  gap: 11px;
+}
+
+body.patrol-shell-page .patrol-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ds-brand) !important;
+  box-shadow: 0 4px 12px rgba(22, 93, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+body.patrol-shell-page .patrol-brand-name {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #F8FAFC;
+}
+
+body.patrol-shell-page .patrol-brand-en {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ds-sidebar-muted);
+}
+
+body.patrol-shell-page .patrol-group {
+  margin-bottom: 16px;
+}
+
+body.patrol-shell-page .patrol-group + .patrol-group {
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+body.patrol-shell-page .patrol-group-title {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--ds-sidebar-muted);
+}
+
+body.patrol-shell-page .patrol-link {
+  height: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--ds-sidebar-text);
+  font-size: 13px;
+  font-weight: 500;
+  gap: 11px;
+  transition: background-color var(--ds-dur-fast) var(--ds-ease), color var(--ds-dur-fast) var(--ds-ease);
+}
+
+body.patrol-shell-page .patrol-link:hover {
+  color: var(--ds-sidebar-text-hover);
+  background: var(--ds-sidebar-surface);
+  transform: none !important;
+}
+
+body.patrol-shell-page .patrol-link.active {
+  color: var(--ds-sidebar-active-text);
+  background: var(--ds-sidebar-active-bg);
+  font-weight: 600;
+}
+
+body.patrol-shell-page .patrol-link.active::before {
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ds-sidebar-active-bar);
+  box-shadow: none !important;
+}
+
+body.patrol-shell-page .patrol-link.disabled {
+  color: #475569;
+  opacity: 0.75;
+}
+
+body.patrol-shell-page .patrol-sidebar-footer {
+  border-top: 1px solid var(--ds-sidebar-border);
+  padding: 12px 10px 4px;
+  margin-top: 8px;
+  gap: 10px;
+}
+
+body.patrol-shell-page .patrol-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #93C5FD;
+  border: 1px solid rgba(147, 197, 253, 0.16);
+}
+
+body.patrol-shell-page .patrol-user-name {
+  color: #E2E8F0;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+body.patrol-shell-page .patrol-user-role {
+  color: var(--ds-sidebar-muted);
+  font-size: 11px;
+}
+
+/* Global Topbar */
+body.patrol-shell-page .patrol-global-topbar {
+  height: var(--patrol-header-height) !important;
+  padding: 0 24px !important;
+  background: var(--ds-surface) !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  backdrop-filter: none !important;
+  transition: left var(--ds-dur-base) var(--ds-ease);
+}
+
+body.patrol-shell-page .patrol-topbar-left {
+  gap: 12px;
+}
+
+body.patrol-shell-page .patrol-sidebar-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-ink-secondary);
+  transition: background-color var(--ds-dur-fast) var(--ds-ease), color var(--ds-dur-fast) var(--ds-ease);
+}
+
+body.patrol-shell-page .patrol-sidebar-toggle:hover {
+  color: var(--ds-brand);
+  background: var(--ds-brand-subtle);
+}
+
+body.patrol-shell-page .patrol-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ds-ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+body.patrol-shell-page .patrol-breadcrumb strong {
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+
+body.patrol-shell-page .patrol-breadcrumb-sep {
+  color: #CBD5E1;
+  font-weight: 400;
+  margin: 0 2px;
+  user-select: none;
+}
+
+/* Global Module Sub-Tabs */
+body.patrol-shell-page .patrol-module-tabs {
+  height: var(--patrol-module-tabs-height);
+  padding: 0 24px;
+  gap: 4px;
+  background: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+  transition: left var(--ds-dur-base) var(--ds-ease);
+}
+
+body.patrol-shell-page .patrol-module-tabs a {
+  position: relative;
+  padding: 0 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--ds-ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: color var(--ds-dur-fast) var(--ds-ease), background-color var(--ds-dur-fast) var(--ds-ease);
+}
+
+body.patrol-shell-page .patrol-module-tabs a:hover {
+  color: var(--ds-ink);
+  background: var(--ds-surface-subtle);
+}
+
+body.patrol-shell-page .patrol-module-tabs a[aria-current="page"] {
+  color: var(--ds-brand);
+  border-bottom-color: var(--ds-brand);
+  font-weight: 600;
+  background: transparent;
+}
+
+/* Unify Map Management inline tabs to match Module Sub-Tabs */
+body[data-patrol-ui="map"] .resource-page {
+  padding-top: 0 !important;
+}
+body[data-patrol-ui="map"] .map-resource-tabs {
+  margin: 0 -24px 0 -24px !important;
+  padding: 0 24px !important;
+  height: var(--patrol-module-tabs-height) !important;
+  background: var(--ds-surface) !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  gap: 4px !important;
+}
+body[data-patrol-ui="map"] .map-resource-tabs [role="tab"] {
+  height: 100% !important;
+  margin-bottom: -1px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ds-ink-secondary) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: color var(--ds-dur-fast) var(--ds-ease), background-color var(--ds-dur-fast) var(--ds-ease);
+}
+body[data-patrol-ui="map"] .map-resource-tabs [role="tab"]:hover {
+  color: var(--ds-ink) !important;
+  background: var(--ds-surface-subtle) !important;
+}
+body[data-patrol-ui="map"] .map-resource-tabs [aria-selected="true"] {
+  color: var(--ds-brand) !important;
+  border-bottom-color: var(--ds-brand) !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+}
+
+/* ==========================================================================
+   3. Unified Filter Bars & Form Controls (Zero Double Arrows / Zero Nested Borders)
+   ========================================================================== */
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) {
+  padding: 16px 20px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-md) !important;
+  background: var(--ds-surface) !important;
+  box-shadow: var(--ds-shadow-xs) !important;
+}
+
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) :is(label, .form-label) {
+  color: var(--ds-ink-secondary) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 18px !important;
+}
+
+/* Unified 36px inputs & selects across ALL filter bars */
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) :is(input[type="text"], input[type="search"], input[type="number"], select, .video-date-trigger) {
+  box-sizing: border-box;
+  height: var(--ds-control-h) !important;
+  min-height: var(--ds-control-h) !important;
+  border: 1px solid var(--ds-border-control) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  background-color: var(--ds-surface) !important;
+  color: var(--ds-ink) !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  transition: border-color var(--ds-dur-fast) var(--ds-ease), box-shadow var(--ds-dur-fast) var(--ds-ease);
+}
+
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) :is(input[type="text"], input[type="search"], select, .video-date-trigger):hover {
+  border-color: var(--ds-border-control-hover) !important;
+}
+
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) input::placeholder {
+  color: var(--ds-ink-muted) !important;
+}
+
+/* FIX: Eliminate ALL double dropdown arrows & vertically center <select> text */
+body[data-patrol-ui] select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 10px center !important;
+  background-size: 14px 14px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  padding-right: 30px !important;
+  padding-left: 12px !important;
+  line-height: normal !important;
+  vertical-align: middle;
+}
+
+/* Hide redundant custom arrow icons sitting on top of native <select> */
+body[data-patrol-ui] .unified-select-field > .unified-select-arrow,
+body[data-patrol-ui] .unified-select-field > i,
+body[data-patrol-ui] .unified-select-field > svg,
+body[data-patrol-ui] .resource-filter-field .unified-select-arrow {
+  display: none !important;
+}
+
+/* Unify custom combobox carets to match the exact same chevron */
+body[data-patrol-ui] .combo-caret {
+  font-size: 0 !important;
+  width: 14px !important;
+  height: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+body[data-patrol-ui] .combo-caret::before {
+  content: "" !important;
+  display: block !important;
+  width: 14px !important;
+  height: 14px !important;
+  border: 0 !important;
+  transform: none !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat !important;
+}
+
+/* FIX: Unified Date Range Container (Zero Double/Nested Borders on Log Management & Others) */
+body[data-patrol-ui] :is(.unified-date-range, .date-range, .stats-range) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  height: var(--ds-control-h) !important;
+  min-height: var(--ds-control-h) !important;
+  padding: 0 10px !important;
+  border: 1px solid var(--ds-border-control) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  background: var(--ds-surface) !important;
+  transition: border-color var(--ds-dur-fast) var(--ds-ease), box-shadow var(--ds-dur-fast) var(--ds-ease);
+}
+
+body[data-patrol-ui] :is(.unified-date-range, .date-range, .stats-range):hover {
+  border-color: var(--ds-border-control-hover) !important;
+}
+
+body[data-patrol-ui] :is(.unified-date-range, .date-range, .stats-range):focus-within {
+  border-color: var(--ds-brand) !important;
+  box-shadow: 0 0 0 3px var(--ds-brand-ring) !important;
+  outline: none !important;
+}
+
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) :is(.unified-date-range, .date-range, .stats-range) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-patrol-ui] :is(.unified-date-range, .date-range, .stats-range) input {
+  height: 30px !important;
+  min-height: 30px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+  color: var(--ds-ink) !important;
+  font-size: 12.5px !important;
+}
+
+body[data-patrol-ui] :is(.unified-filter-card, .user-filter-card, .resource-filter, .stats-filters) :is(.unified-date-range, .date-range, .stats-range) input:focus,
+body[data-patrol-ui] :is(.unified-date-range, .date-range, .stats-range) input:focus {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Leading search icon color consistency */
+body[data-patrol-ui] .unified-leading-icon {
+  color: var(--ds-ink-muted) !important;
+}
+
+/* ==========================================================================
+   4. Unified Button System, Segmented Toggles & Status Switches
+   ========================================================================== */
+body[data-patrol-ui] :is(
+  .pui-button,
+  .btn-primary,
+  .btn-secondary,
+  .btn-default,
+  .btn-outline,
+  .stats-button,
+  .al-alarm-button,
+  .standard-filter-actions .filter-action
+) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  height: var(--ds-control-h) !important;
+  min-height: var(--ds-control-h) !important;
+  padding: 0 15px !important;
+  border-radius: var(--ds-radius-sm) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-dur-fast) var(--ds-ease),
+    border-color var(--ds-dur-fast) var(--ds-ease),
+    color var(--ds-dur-fast) var(--ds-ease),
+    transform 80ms ease !important;
+}
+
+body[data-patrol-ui] :is(
+  .pui-button,
+  .btn-primary,
+  .btn-secondary,
+  .btn-default,
+  .btn-outline,
+  .stats-button,
+  .al-alarm-button,
+  .standard-filter-actions .filter-action
+):active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+/* Primary */
+body[data-patrol-ui] :is(.pui-primary, .btn-primary, button.primary, .stats-button.primary, .al-alarm-button.primary, .standard-filter-actions .filter-search) {
+  background: var(--ds-brand) !important;
+  border: 1px solid var(--ds-brand) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 1px 2px rgba(22, 93, 255, 0.2) !important;
+}
+body[data-patrol-ui] :is(.pui-primary, .btn-primary, button.primary, .stats-button.primary, .al-alarm-button.primary, .standard-filter-actions .filter-search):hover:not(:disabled) {
+  background: var(--ds-brand-hover) !important;
+  border-color: var(--ds-brand-hover) !important;
+  color: #FFFFFF !important;
+}
+body[data-patrol-ui] :is(.pui-primary, .btn-primary, button.primary, .stats-button.primary, .al-alarm-button.primary, .standard-filter-actions .filter-search):active:not(:disabled) {
+  background: var(--ds-brand-active) !important;
+  border-color: var(--ds-brand-active) !important;
+}
+
+/* Secondary / Default */
+body[data-patrol-ui] :is(.pui-secondary, .btn-secondary, .btn-default, .btn-outline, .stats-button:not(.primary), .al-alarm-button:not(.primary):not(.success), .standard-filter-actions .filter-reset) {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border-control) !important;
+  color: var(--ds-ink-secondary) !important;
+}
+body[data-patrol-ui] :is(.pui-secondary, .btn-secondary, .btn-default, .btn-outline, .stats-button:not(.primary), .al-alarm-button:not(.primary):not(.success), .standard-filter-actions .filter-reset):hover:not(:disabled) {
+  background: var(--ds-brand-subtle) !important;
+  border-color: var(--ds-brand-subtle-border) !important;
+  color: var(--ds-brand) !important;
+}
+
+/* Danger */
+body[data-patrol-ui] :is(.pui-danger:not(.pui-icon-action), .btn-danger, .btn-small-danger) {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-danger-border) !important;
+  color: var(--ds-danger) !important;
+}
+body[data-patrol-ui] :is(.pui-danger:not(.pui-icon-action), .btn-danger, .btn-small-danger):hover:not(:disabled) {
+  background: var(--ds-danger-bg) !important;
+  border-color: #FCA5A5 !important;
+  color: var(--ds-danger-hover) !important;
+}
+
+/* Disabled */
+body[data-patrol-ui] :is(.pui-button, .btn-primary, .btn-secondary, .btn-default, .btn-outline, .stats-button, .al-alarm-button):disabled {
+  background: var(--ds-surface-subtle) !important;
+  border-color: var(--ds-border) !important;
+  color: var(--ds-ink-disabled) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+
+/* Unified Icon Action Buttons (32x32) */
+body[data-patrol-ui] :is(.pui-icon-action, .unified-action-btn, .stats-icon-action) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: var(--ds-control-h-sm) !important;
+  min-width: var(--ds-control-h-sm) !important;
+  height: var(--ds-control-h-sm) !important;
+  min-height: var(--ds-control-h-sm) !important;
+  padding: 0 !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--ds-radius-sm) !important;
+  background: transparent !important;
+  color: var(--ds-ink-muted) !important;
+  box-shadow: none !important;
+  transition: background-color var(--ds-dur-fast) var(--ds-ease), color var(--ds-dur-fast) var(--ds-ease), border-color var(--ds-dur-fast) var(--ds-ease) !important;
+}
+body[data-patrol-ui] :is(.pui-icon-action, .unified-action-btn, .stats-icon-action):hover:not(:disabled) {
+  color: var(--ds-brand) !important;
+  background: var(--ds-brand-subtle) !important;
+  border-color: var(--ds-brand-subtle-border) !important;
+}
+body[data-patrol-ui] :is(.pui-icon-action.pui-danger, .unified-action-btn.danger):hover:not(:disabled) {
+  color: var(--ds-danger) !important;
+  background: var(--ds-danger-bg) !important;
+  border-color: var(--ds-danger-border) !important;
+}
+
+/* Unified Segmented View Toggle */
+body[data-patrol-ui] .unified-view-toggle {
+  height: var(--ds-control-h) !important;
+  padding: 3px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 8px !important;
+  background: var(--ds-surface-hover) !important;
+  gap: 2px !important;
+}
+body[data-patrol-ui] .unified-view-btn {
+  height: 28px !important;
+  padding: 0 11px !important;
+  border-radius: 5px !important;
+  color: var(--ds-ink-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+body[data-patrol-ui] .unified-view-btn:hover {
+  color: var(--ds-ink) !important;
+}
+body[data-patrol-ui] .unified-view-btn.active {
+  color: var(--ds-brand) !important;
+  background: var(--ds-surface) !important;
+  box-shadow: var(--ds-shadow-xs) !important;
+  font-weight: 600 !important;
+}
+
+/* Unified Filter Action Widths */
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-action {
+  width: auto !important;
+  min-width: 78px !important;
+  padding: 0 14px !important;
+}
+
+/* Unified Status Switches (Consistent Brand Blue across Device / Template / Config) */
+body[data-patrol-ui] input[type="checkbox"]:checked + .switch-slider,
+body[data-patrol-ui] .switch-track.active,
+body[data-patrol-ui] .toggle-switch input:checked + .slider,
+body[data-patrol-ui] .switch input:checked + .slider {
+  background-color: var(--ds-brand) !important;
+}
+
+/* ==========================================================================
+   5. Unified Data Tables, Surfaces & Status Badges
+   ========================================================================== */
+body[data-patrol-ui] :is(
+  .map-table-card,
+  .template-table-card,
+  .device-view-shell:not(.is-grid),
+  .user-table-wrap,
+  .pui-table-surface,
+  .patrol-list-surface,
+  .resource-list,
+  .stats-report,
+  .stats-overview
+) {
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-md) !important;
+  background: var(--ds-surface) !important;
+  box-shadow: var(--ds-shadow-xs) !important;
+}
+
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) {
+  font-family: var(--ds-font) !important;
+  font-variant-numeric: tabular-nums lining-nums;
+  border-collapse: collapse;
+}
+
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) thead th {
+  height: 44px !important;
+  padding: 0 16px !important;
+  background: var(--ds-surface-subtle) !important;
+  color: var(--ds-ink-secondary) !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 18px !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+}
+
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) tbody tr {
+  transition: background-color var(--ds-dur-fast) var(--ds-ease);
+}
+
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) tbody td {
+  height: auto !important;
+  min-height: 58px !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--ds-border-subtle) !important;
+  color: var(--ds-ink) !important;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  vertical-align: middle !important;
+}
+
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) tbody tr:hover td,
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) tbody tr:hover {
+  background: var(--ds-surface-row-hover) !important;
+}
+
+body[data-patrol-ui] :is(.unified-data-table, .user-data-table, .stats-table, #resourceTable) tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+/* Primary icon cell inside tables */
+body[data-patrol-ui] .unified-primary-icon,
+body[data-patrol-ui] .map-symbol {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  background: var(--ds-brand-subtle) !important;
+  color: var(--ds-brand) !important;
+  border: 1px solid rgba(22, 93, 255, 0.1) !important;
+}
+
+/* Unified Badges & Tags */
+body[data-patrol-ui] :is(.tag, .badge, .al-badge, .status-badge) {
+  border-radius: var(--ds-radius-xs) !important;
+  font-family: var(--ds-font) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+/* ==========================================================================
+   6. Unified Pagination Component (All Pages Standardized!)
+   ========================================================================== */
+body[data-patrol-ui] :is(
+  .unified-pagination,
+  .user-pagination,
+  .resource-pagination,
+  .stats-pagination,
+  #pagination-area
+) {
+  min-height: 54px !important;
+  padding: 10px 20px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-md) !important;
+  background: var(--ds-surface) !important;
+  box-shadow: var(--ds-shadow-xs) !important;
+  color: var(--ds-ink-secondary) !important;
+  font-size: 13px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+body[data-patrol-ui] #pagination-area:empty {
+  display: none !important;
+}
+
+body[data-patrol-ui] #pagination-area .pagination-wrapper {
+  width: 100%;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body[data-patrol-ui] :is(.unified-pagination-summary, .stats-pagination-summary, .pagination-info) {
+  color: var(--ds-ink-secondary) !important;
+  font-size: 13px !important;
+}
+
+body[data-patrol-ui] :is(.unified-pagination-summary, .stats-pagination-summary) strong {
+  color: var(--ds-ink) !important;
+  font-weight: 600 !important;
+}
+
+body[data-patrol-ui] :is(.unified-pagination-controls, .user-pagination-controls, .page-controls, .pagination-pages, .stats-pagination > div:last-child) {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+/* Unified 32x32 Page Buttons — Solid Brand Blue Active State Everywhere */
+body[data-patrol-ui] :is(
+  .unified-page-btn,
+  .user-page-button,
+  .pg-btn,
+  .stats-page-button,
+  .resource-pagination .page-controls button
+) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: var(--ds-control-h-sm) !important;
+  width: auto !important;
+  height: var(--ds-control-h-sm) !important;
+  padding: 0 8px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  background: var(--ds-surface) !important;
+  color: var(--ds-ink-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums !important;
+  cursor: pointer;
+  transition: background-color var(--ds-dur-fast) var(--ds-ease), border-color var(--ds-dur-fast) var(--ds-ease), color var(--ds-dur-fast) var(--ds-ease) !important;
+}
+
+body[data-patrol-ui] :is(
+  .unified-page-btn,
+  .user-page-button,
+  .pg-btn,
+  .stats-page-button,
+  .resource-pagination .page-controls button
+):hover:not(:disabled):not(.active):not(.pg-active):not(.current) {
+  border-color: var(--ds-brand-subtle-border) !important;
+  background: var(--ds-brand-subtle) !important;
+  color: var(--ds-brand) !important;
+}
+
+body[data-patrol-ui] :is(
+  .unified-page-btn.active,
+  .user-page-button.active,
+  .pg-btn.pg-active,
+  .stats-page-button.active,
+  .resource-pagination .page-controls button.current
+) {
+  background: var(--ds-brand) !important;
+  border-color: var(--ds-brand) !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+  box-shadow: 0 1px 3px rgba(22, 93, 255, 0.28) !important;
+}
+
+body[data-patrol-ui] :is(
+  .unified-page-btn,
+  .user-page-button,
+  .pg-btn,
+  .stats-page-button,
+  .resource-pagination .page-controls button
+):disabled {
+  background: var(--ds-surface-subtle) !important;
+  border-color: var(--ds-border-subtle) !important;
+  color: var(--ds-ink-disabled) !important;
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+}
+
+body[data-patrol-ui] :is(.pagination-size select, .page-jumper input) {
+  height: var(--ds-control-h-sm) !important;
+  min-height: var(--ds-control-h-sm) !important;
+  border: 1px solid var(--ds-border-control) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  font-size: 12.5px !important;
+}
+
+/* ==========================================================================
+   7. Unified Modals & Dialogs (All 8 Modal Systems Standardized!)
+   ========================================================================== */
+@keyframes dsModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Backdrops */
+body[data-patrol-ui] :is(.pui-overlay, .modal-overlay, .al-alarm-overlay, .dt-overlay) {
+  background: rgba(15, 23, 42, 0.46) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+body[data-patrol-ui] :is(.resource-dialog, .stats-detail-dialog, .stats-alert-dialog)::backdrop {
+  background: rgba(15, 23, 42, 0.46) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+/* Dialog Shells */
+body[data-patrol-ui] :is(
+  .pui-dialog,
+  .resource-dialog,
+  .stats-detail-dialog,
+  .stats-alert-dialog,
+  .al-alarm-dialog,
+  .dt-dialog,
+  .dt-dialog-editor,
+  .platform-user-dialog
+) {
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-lg) !important;
+  background: var(--ds-surface) !important;
+  color: var(--ds-ink) !important;
+  box-shadow: var(--ds-shadow-modal) !important;
+  font-family: var(--ds-font) !important;
+  animation: dsModalIn 180ms var(--ds-ease);
+}
+
+/* Dialog Headers */
+body[data-patrol-ui] :is(
+  .pui-dialog .modal-header,
+  .pui-dialog .pui-modal-header,
+  .pui-dialog .dt-header,
+  .resource-dialog-header,
+  .stats-detail-dialog > header,
+  .stats-modal-header,
+  .al-alarm-header
+) {
+  padding: 16px 24px !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface) !important;
+}
+
+body[data-patrol-ui] :is(
+  .pui-dialog .modal-header,
+  .pui-dialog .pui-modal-header,
+  .pui-dialog .dt-header,
+  .resource-dialog-header,
+  .stats-detail-dialog > header,
+  .stats-modal-header,
+  .al-alarm-header
+) :is(h2, h3) {
+  color: var(--ds-ink) !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* Unified Modal Close Button */
+body[data-patrol-ui] :is(.close-button, .stats-close, .al-alarm-close, .modal-close) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  border: 0 !important;
+  border-radius: var(--ds-radius-sm) !important;
+  background: transparent !important;
+  color: var(--ds-ink-muted) !important;
+  transition: background-color var(--ds-dur-fast) var(--ds-ease), color var(--ds-dur-fast) var(--ds-ease) !important;
+}
+body[data-patrol-ui] :is(.close-button, .stats-close, .al-alarm-close, .modal-close):hover {
+  background: var(--ds-surface-hover) !important;
+  color: var(--ds-ink) !important;
+}
+
+/* Dialog Footers */
+body[data-patrol-ui] :is(
+  .pui-dialog .modal-footer,
+  .pui-dialog .pui-modal-footer,
+  .resource-dialog-footer,
+  .stats-detail-dialog > footer,
+  .stats-alert-footer,
+  .al-alarm-footer
+) {
+  padding: 14px 24px !important;
+  border-top: 1px solid var(--ds-border) !important;
+  background: var(--ds-surface-subtle) !important;
+  gap: 10px !important;
+}
+
+/* Dialog Form Inputs */
+body[data-patrol-ui] :is(.pui-dialog, .resource-dialog, .dt-dialog) :is(
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  input[type="email"],
+  input[type="tel"],
+  select,
+  textarea
+):not(.point-name-input):not([readonly]) {
+  border: 1px solid var(--ds-border-control) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  background-color: var(--ds-surface) !important;
+  color: var(--ds-ink) !important;
+  font-size: 13px !important;
+}
+
+/* Dropdown Menus & Popovers */
+body[data-patrol-ui] :is(.combo-panel, .combo-dropdown, .dropdown-menu) {
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 8px !important;
+  background: var(--ds-surface) !important;
+  box-shadow: var(--ds-shadow-md) !important;
+}
+
+/* Toast Notifications */
+body[data-patrol-ui] :is(#resourceToast, #stats-toast, .toast-notification) {
+  border-radius: 8px !important;
+  box-shadow: var(--ds-shadow-md) !important;
+  font-family: var(--ds-font) !important;
+  font-size: 13px !important;
+}
+
+/* ==========================================================================
+   8. Page-Specific Table & Layout Fixes (1440px Viewport Zero-Overflow)
+   ========================================================================== */
+
+/* Utility fallback when external CDN is slow/blocked */
+.hidden {
+  display: none !important;
+}
+
+/* 设备管理: Fit all 10 columns cleanly on 1440px without cramping or wrapping 状态 */
+body[data-patrol-ui="device"] .unified-data-table {
+  table-layout: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th,
+body[data-patrol-ui="device"] .unified-data-table td {
+  width: auto !important;
+  min-width: 0 !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:first-child,
+body[data-patrol-ui="device"] .unified-data-table td:first-child {
+  padding-left: 16px !important;
+  min-width: 156px !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:nth-child(5),
+body[data-patrol-ui="device"] .unified-data-table td:nth-child(5) {
+  min-width: 112px !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:nth-child(3),
+body[data-patrol-ui="device"] .unified-data-table td:nth-child(3) {
+  min-width: 72px !important;
+  white-space: nowrap !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:nth-child(4),
+body[data-patrol-ui="device"] .unified-data-table td:nth-child(4) {
+  min-width: 52px !important;
+  white-space: nowrap !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:nth-child(5),
+body[data-patrol-ui="device"] .unified-data-table td:nth-child(5) {
+  min-width: 128px !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:nth-child(7),
+body[data-patrol-ui="device"] .unified-data-table td:nth-child(7) {
+  min-width: 105px !important;
+  white-space: nowrap !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:nth-child(9),
+body[data-patrol-ui="device"] .unified-data-table td:nth-child(9) {
+  min-width: 132px !important;
+}
+body[data-patrol-ui="device"] .unified-data-table th:last-child,
+body[data-patrol-ui="device"] .unified-data-table td:last-child {
+  padding-right: 18px !important;
+  min-width: 96px !important;
+  white-space: nowrap !important;
+}
+
+/* 地图管理: Eliminate timestamp/fault overlap & viewport overflow */
+body[data-patrol-ui="map"] {
+  overflow-x: hidden !important;
+}
+body[data-patrol-ui="map"] #resourceTable {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+body[data-patrol-ui="map"] #resourceTable th,
+body[data-patrol-ui="map"] #resourceTable td {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+body[data-patrol-ui="map"] #resourceTable td.resource-time {
+  white-space: nowrap !important;
+  min-width: 152px !important;
+}
+
+/* 任务模版: Fit all 9 columns cleanly within 1440px & keep filter actions aligned */
+body[data-patrol-ui="template"] .standard-filter .standard-filter-field {
+  --filter-width: 132px;
+  min-width: 108px;
+}
+body[data-patrol-ui="template"] .standard-filter .standard-filter-field.filter-wide {
+  --filter-width: 152px;
+}
+body[data-patrol-ui="template"] .unified-data-table {
+  table-layout: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+body[data-patrol-ui="template"] .unified-data-table th,
+body[data-patrol-ui="template"] .unified-data-table td {
+  width: auto !important;
+  min-width: 0 !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  font-size: 12.5px !important;
+}
+body[data-patrol-ui="template"] .unified-data-table td:is(:nth-child(1), :nth-child(5), :nth-child(6), :nth-child(7)) {
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+body[data-patrol-ui="template"] .unified-data-table th:first-child,
+body[data-patrol-ui="template"] .unified-data-table td:first-child {
+  padding-left: 14px !important;
+  min-width: 128px !important;
+}
+body[data-patrol-ui="template"] .unified-data-table th:nth-child(8),
+body[data-patrol-ui="template"] .unified-data-table td:nth-child(8) {
+  white-space: nowrap !important;
+}
+body[data-patrol-ui="template"] .unified-data-table th:last-child,
+body[data-patrol-ui="template"] .unified-data-table td:last-child {
+  padding-right: 14px !important;
+  white-space: nowrap !important;
+}
+
+/* 识别中心: Allow filter bar wrapping (no crushed inputs) & fit 操作 cleanly */
+body[data-patrol-ui="recognition"] .unified-filter-card.standard-filter.recognition-filter-bar {
+  flex-wrap: wrap !important;
+  row-gap: 12px !important;
+}
+body[data-patrol-ui="recognition"] .recognition-filter-bar .standard-filter-field {
+  min-width: 118px !important;
+  flex: 0 1 136px !important;
+}
+body[data-patrol-ui="recognition"] .recognition-filter-bar .standard-filter-field.filter-dates {
+  min-width: 236px !important;
+  flex: 0 1 252px !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table {
+  table-layout: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table th,
+body[data-patrol-ui="recognition"] .recognition-data-table td {
+  width: auto !important;
+  padding-left: 6px !important;
+  padding-right: 6px !important;
+  font-size: 12px !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table td:is(:nth-child(3), :nth-child(5), :nth-child(6), :nth-child(9), :nth-child(10)) {
+  white-space: normal !important;
+  word-break: break-word !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table td:nth-child(7) {
+  min-width: 108px !important;
+  max-width: 142px !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table td:nth-child(7) > * {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+body[data-patrol-ui="recognition"] .reading-cell {
+  max-width: 100% !important;
+  border-radius: var(--ds-radius-xs) !important;
+  background: var(--ds-danger-bg) !important;
+  border-color: var(--ds-danger-border) !important;
+  padding: 5px 8px !important;
+}
+body[data-patrol-ui="recognition"] .reading-cell .v {
+  font-family: var(--ds-font) !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--ds-danger) !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table td:nth-child(8) {
+  min-width: 72px !important;
+  white-space: nowrap !important;
+}
+body[data-patrol-ui="recognition"] .recognition-data-table td:last-child {
+  white-space: nowrap !important;
+}
+
+/* 配置中心: Unify segmented controls, status labels, and icon actions */
+body[data-patrol-ui="config"] .segment-control {
+  height: var(--ds-control-h) !important;
+  padding: 3px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 8px !important;
+  background: var(--ds-surface-hover) !important;
+}
+body[data-patrol-ui="config"] .segment-btn {
+  height: 28px !important;
+  border-radius: 5px !important;
+  color: var(--ds-ink-secondary) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+body[data-patrol-ui="config"] .segment-btn.active {
+  color: var(--ds-brand) !important;
+  background: var(--ds-surface) !important;
+  box-shadow: var(--ds-shadow-xs) !important;
+  font-weight: 600 !important;
+}
+body[data-patrol-ui="config"] .status-text.active {
+  color: var(--ds-brand) !important;
+}
+body[data-patrol-ui="config"] .status-text.inactive {
+  color: var(--ds-ink-muted) !important;
+}
+body[data-patrol-ui="config"] .action-btn {
+  width: var(--ds-control-h-sm) !important;
+  height: var(--ds-control-h-sm) !important;
+  border-radius: var(--ds-radius-sm) !important;
+  color: var(--ds-ink-muted) !important;
+  background: transparent !important;
+}
+body[data-patrol-ui="config"] .action-btn:hover {
+  color: var(--ds-brand) !important;
+  background: var(--ds-brand-subtle) !important;
+  border-color: var(--ds-brand-subtle-border) !important;
+}
+body[data-patrol-ui="config"] .action-btn.danger:hover {
+  color: var(--ds-danger) !important;
+  background: var(--ds-danger-bg) !important;
+  border-color: var(--ds-danger-border) !important;
+}
+
+/* 任务统计: Refined KPI summary cards & single-row filter alignment */
+body[data-result-view="stats"] .stats-filters {
+  gap: 8px 10px !important;
+  padding: 14px 16px !important;
+}
+body[data-result-view="stats"] .stats-filters select {
+  min-width: 124px !important;
+  max-width: 152px !important;
+}
+body[data-result-view="stats"] .stats-filters .standard-filter-field {
+  --filter-width: 132px;
+}
+body[data-result-view="stats"] .stats-filters .standard-filter-field.filter-wide {
+  --filter-width: 144px;
+}
+body[data-result-view="stats"] .stats-overview {
+  padding: 18px 0 !important;
+}
+body[data-result-view="stats"] .stats-overview dl > div {
+  border-right-color: var(--ds-border-subtle) !important;
+}
+body[data-result-view="stats"] .stats-overview dt {
+  color: var(--ds-ink-secondary) !important;
+  font-weight: 500 !important;
+}
+body[data-result-view="stats"] .stats-overview strong {
+  color: var(--ds-ink) !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* 用户管理: Clean column spacing & breathing room */
+body[data-patrol-ui="user"] .user-data-table {
+  table-layout: auto !important;
+}
+body[data-patrol-ui="user"] .user-data-table th,
+body[data-patrol-ui="user"] .user-data-table td {
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+}
+
+/* 日志管理: Ensure filter bar aligns cleanly, no double borders & no timestamp overlap */
+body[data-patrol-ui="log"] .toolbar.unified-filter-card {
+  gap: 14px 16px !important;
+}
+body[data-patrol-ui="log"] .filter-area {
+  gap: 12px 14px !important;
+}
+body[data-patrol-ui="log"] .filter-item label {
+  margin-bottom: 6px !important;
+}
+body[data-patrol-ui="log"] .unified-data-table:not(.charging-table) {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+body[data-patrol-ui="log"] .unified-data-table:not(.charging-table) th,
+body[data-patrol-ui="log"] .unified-data-table:not(.charging-table) td {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+body[data-patrol-ui="log"] .unified-data-table:not(.charging-table) th:first-child,
+body[data-patrol-ui="log"] .unified-data-table:not(.charging-table) td:first-child {
+  width: 44px !important;
+  min-width: 44px !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  text-align: center !important;
+}
+body[data-patrol-ui="log"] .unified-data-table:not(.charging-table) td:nth-child(2) {
+  white-space: nowrap !important;
+  min-width: 152px !important;
+}
+
+/* ==========================================================================
+   9. Dark Workspace Parity (遥操页面 / D2MAX)
+   ========================================================================== */
+body[data-ui-theme="dark"] {
+  --ds-bg: #0B1320;
+  --ds-surface: #111D30;
+  --ds-surface-subtle: #16253C;
+  --ds-surface-hover: #1D304D;
+  --ds-ink: #E8F0FA;
+  --ds-ink-secondary: #B8C7DC;
+  --ds-ink-muted: #889CB8;
+  --ds-border: #263A54;
+  --ds-border-subtle: #1D2E44;
+  --ds-border-control: #354D6B;
+  --ds-border-control-hover: #4C698E;
+  --ds-shadow-modal: 0 24px 64px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(148, 163, 184, 0.12);
+}
+
+body[data-ui-theme="dark"] :is(.pui-dialog, .alert-modal-screen, .alert-modal) {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius-lg) !important;
+  color: var(--ds-ink) !important;
+  box-shadow: var(--ds-shadow-modal) !important;
+}
+
+body[data-ui-theme="dark"] :is(.pui-dialog .modal-header, .pui-dialog .pui-modal-header) {
+  background: var(--ds-surface) !important;
+  border-bottom-color: var(--ds-border) !important;
+}
+
+body[data-ui-theme="dark"] :is(.pui-dialog .modal-footer, .pui-dialog .pui-modal-footer) {
+  background: var(--ds-surface-subtle) !important;
+  border-top-color: var(--ds-border) !important;
+}
+
+body[data-ui-theme="dark"] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+}
+
+/* ==========================================================================
+   10. Reduced Motion Accessibility
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body[data-patrol-ui] *,
+  body[data-patrol-ui] *::before,
+  body[data-patrol-ui] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* ==========================================================================
+   11. Phase 2 Refinements: Modal Tiers, Right-Side Drawer, Top-Right Toast,
+       Clearable Search Inputs, Unified Action Columns & Empty States
+   ========================================================================== */
+
+/* 4-Tier Modal Size Scale */
+body[data-patrol-ui] .pui-dialog[data-pui-size="sm"] { --pui-dialog-max: 440px; }
+body[data-patrol-ui] .pui-dialog[data-pui-size="md"] { --pui-dialog-max: 600px; }
+body[data-patrol-ui] .pui-dialog[data-pui-size="lg"] { --pui-dialog-max: 880px; }
+body[data-patrol-ui] .pui-dialog[data-pui-size="xl"] { --pui-dialog-max: 1120px; }
+
+/* Right-Side Drawer for Read-Only Detail Views (Log Detail, etc.) */
+@keyframes dsDrawerIn {
+  from { opacity: 0; transform: translateX(28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+body[data-patrol-ui] .pui-drawer-overlay {
+  padding: 0 !important;
+  justify-content: flex-end !important;
+  align-items: stretch !important;
+}
+body[data-patrol-ui] .pui-drawer {
+  width: min(640px, 92vw) !important;
+  max-width: min(640px, 92vw) !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 14px 0 0 14px !important;
+  border-right: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  animation: dsDrawerIn 200ms var(--ds-ease) !important;
+}
+body[data-patrol-ui] .pui-drawer .modal-body,
+body[data-patrol-ui] .pui-drawer .pui-modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+}
+
+/* Unified Top-Right Toast Notifications */
+@keyframes dsToastIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+body[data-patrol-ui] :is(#resourceToast, #stats-toast, .toast-notification) {
+  position: fixed !important;
+  top: 74px !important;
+  right: 24px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  z-index: 2400 !important;
+  padding: 11px 16px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 10px !important;
+  background: var(--ds-surface) !important;
+  color: var(--ds-ink) !important;
+  box-shadow: var(--ds-shadow-md) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  animation: dsToastIn 180ms var(--ds-ease);
+}
+
+/* Clearable Filter Input Button */
+body[data-patrol-ui] .pui-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #E2E8F0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 3;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+body[data-patrol-ui] .pui-clear-btn:hover {
+  background: #CBD5E1;
+  color: #0F172A;
+}
+body[data-patrol-ui] .pui-clear-btn[hidden] {
+  display: none !important;
+}
+body[data-patrol-ui] input.pui-has-clear {
+  padding-right: 30px !important;
+}
+
+/* Unified Table Row Action Pill / Mini-Button Harmony (识别中心, 任务模版, 任务结果) */
+body[data-patrol-ui="recognition"] .op-cell {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  flex-wrap: nowrap !important;
+}
+body[data-patrol-ui="recognition"] .op-cell button,
+body[data-patrol-ui="recognition"] .btn-mini {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 8px !important;
+  border-radius: var(--ds-radius-xs) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease !important;
+}
+
+/* Unified Empty State Presentation */
+body[data-patrol-ui] :is(.resource-empty, .stats-empty, .empty-state) {
+  padding: 56px 24px !important;
+  color: var(--ds-ink-muted) !important;
+  font-size: 13px !important;
+  text-align: center !important;
+}
+
+/* 任务结果 (执行记录): Prevent badge & batch ID column overlaps */
+body[data-patrol-ui="result"] .unified-data-table {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+body[data-patrol-ui="result"] .unified-data-table th,
+body[data-patrol-ui="result"] .unified-data-table td {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+body[data-patrol-ui="result"] .unified-data-table td:is(:nth-child(7), :nth-child(8), :last-child) {
+  white-space: nowrap !important;
+}
+body[data-patrol-ui="result"] .unified-data-table td:nth-child(8) {
+  min-width: 104px !important;
+}
+
+/* 遥操工作台: Keep top-bar controls single-line */
+body[data-ui-theme="dark"] :is(header, .top-bar, .topbar) :is(button, a, select, span, label) {
+  white-space: nowrap !important;
+}
+
+/* Broken Image Fallback Styling */
+body[data-patrol-ui] img.pui-img-fallback {
+  object-fit: cover !important;
+  background: var(--ds-surface-hover) !important;
+  border: 1px solid var(--ds-border-subtle) !important;
+  border-radius: var(--ds-radius-xs);
+}
+
+
+/* ==========================================================================
+   12. Global PatrolUI Toast Stack, Confirm/Prompt Dialogs & Batch Action Bar
+   ========================================================================== */
+.pui-toast-stack {
+  position: fixed;
+  top: 72px;
+  right: 24px;
+  z-index: 3200;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(400px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.pui-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-md);
+  font-family: var(--ds-font);
+  font-size: 13px;
+  line-height: 1.5;
+  animation: dsToastIn 180ms var(--ds-ease);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.pui-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.pui-toast-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ds-brand);
+}
+.pui-toast--success .pui-toast-dot { background: var(--ds-success-dot); }
+.pui-toast--warning .pui-toast-dot { background: var(--ds-warning-dot); }
+.pui-toast--danger .pui-toast-dot { background: var(--ds-danger); }
+.pui-toast-msg { flex: 1; white-space: pre-line; word-break: break-word; }
+.pui-toast-close {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ds-ink-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pui-toast-close:hover { background: var(--ds-surface-hover); color: var(--ds-ink); }
+
+.pui-sys-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.pui-sys-dialog {
+  width: min(440px, calc(100vw - 32px));
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-modal);
+  overflow: hidden;
+  font-family: var(--ds-font);
+  animation: dsModalIn 180ms var(--ds-ease);
+}
+.pui-sys-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--ds-border);
+}
+.pui-sys-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+.pui-sys-close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ds-ink-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pui-sys-close:hover { background: var(--ds-surface-hover); color: var(--ds-ink); }
+.pui-sys-body {
+  padding: 18px 20px;
+}
+.pui-sys-message {
+  margin: 0;
+  color: var(--ds-ink-secondary);
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+.pui-sys-prompt-label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--ds-ink-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pui-sys-prompt-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ds-border-control);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: 13px;
+}
+.pui-sys-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--ds-border);
+  background: var(--ds-surface-subtle);
+}
+body[data-patrol-ui] .pui-danger-solid {
+  background: var(--ds-danger) !important;
+  border: 1px solid var(--ds-danger) !important;
+  color: #FFFFFF !important;
+}
+body[data-patrol-ui] .pui-danger-solid:hover {
+  background: var(--ds-danger-hover) !important;
+  border-color: var(--ds-danger-hover) !important;
+}
+
+/* Batch Action Floating Bar (识别中心 / 视频存储) */
+.pui-batch-bar {
+  position: fixed;
+  left: calc(var(--patrol-sidebar, 244px) + 50% - var(--patrol-sidebar, 244px) / 2);
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 1350;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border: 1px solid var(--ds-border);
+  border-radius: 12px;
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-modal);
+  font-size: 13px;
+  animation: dsModalIn 160ms var(--ds-ease);
+}
+.pui-batch-count {
+  color: var(--ds-ink-secondary);
+  font-weight: 500;
+}
+.pui-batch-count strong {
+  color: var(--ds-brand);
+  font-weight: 600;
+  margin: 0 3px;
+}
+
+/* 识别中心详情弹窗左右切换导航按钮、统一固定尺寸与计数提示 */
+.pui-detail-nav-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+}
+.pui-detail-nav-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 min(1020px, calc(100vw - 148px));
+  width: min(1020px, calc(100vw - 148px));
+  min-width: 0;
+  max-height: calc(100dvh - 32px);
+}
+
+/* 全站告警详情弹窗尺寸强统一（无论有无图片/联动/点位，切换时不跳动、不忽大忽小） */
+body[data-patrol-ui] .al-alarm-dialog {
+  width: min(1040px, calc(100vw - 148px)) !important;
+  max-width: min(1040px, calc(100vw - 148px)) !important;
+  height: min(710px, calc(100dvh - 88px)) !important;
+  min-height: min(600px, calc(100dvh - 88px)) !important;
+  max-height: calc(100dvh - 88px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+body[data-patrol-ui] .al-alarm-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: auto !important;
+  padding: 16px 20px !important;
+  gap: 16px !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr) !important;
+  align-items: stretch !important;
+}
+body[data-patrol-ui] .al-alarm-photo {
+  height: 100% !important;
+  min-height: 320px !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+}
+body[data-patrol-ui] .al-alarm-side {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+body[data-patrol-ui] .stats-alert-dialog,
+body[data-patrol-ui] #alert-modal > .pui-dialog,
+body[data-patrol-ui] #recognition-modal > .pui-dialog {
+  width: min(1020px, calc(100vw - 48px)) !important;
+  max-width: min(1020px, calc(100vw - 48px)) !important;
+  min-height: min(600px, calc(100dvh - 64px)) !important;
+}
+.pui-detail-nav-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.32);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease, opacity 150ms ease;
+}
+.pui-detail-nav-btn:hover:not(:disabled) {
+  background: var(--ds-brand);
+  border-color: var(--ds-brand);
+  transform: scale(1.06);
+}
+.pui-detail-nav-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+  transform: none;
+}
+.pui-detail-nav-indicator {
+  margin-top: 10px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #E2E8F0;
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.pui-detail-nav-indicator strong {
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* 日志管理底部居中悬浮导出条（与识别中心 .bulk-bar 保持一致） */
+.pui-log-bulk-bar {
+  position: fixed;
+  bottom: 28px;
+  left: calc(50% + var(--patrol-sidebar, 244px) / 2);
+  transform: translateX(-50%);
+  z-index: 1350;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 12px 32px rgba(29, 78, 216, 0.34);
+  animation: dsModalIn 160ms var(--ds-ease);
+}
+.pui-log-bulk-bar[hidden] {
+  display: none !important;
+}
+.pui-log-bulk-bar .count-num {
+  display: inline-block;
+  padding: 2px 9px;
+  margin: 0 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pui-log-bulk-bar .bulk-bar-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.pui-log-bulk-bar .btn {
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  font-size: 12.5px !important;
+  box-shadow: none !important;
+}
+.pui-log-bulk-bar .btn:hover {
+  background: rgba(255, 255, 255, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+}
+.pui-log-bulk-bar .bb-close {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+}
+.pui-log-bulk-bar .bb-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+}
+
+/* Alarm Detail Keyboard Shortcut Hint Bar */
+.pui-kbd-hints {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--ds-ink-muted);
+}
+.pui-kbd-hints kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--ds-border-control);
+  border-radius: 4px;
+  background: var(--ds-surface);
+  color: var(--ds-ink-secondary);
+  font-family: var(--ds-font);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+
+/* 配置中心：联动动作卡片头部按钮（编辑 / 保存 / 删除）紧凑规范与状态区分 */
+body[data-patrol-ui="config"] .action-row {
+  border-radius: 10px !important;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+body[data-patrol-ui="config"] .action-row[data-state="saved"] :is(select, input, textarea):disabled {
+  background-color: #F8FAFC !important;
+  color: #94A3B8 !important;
+  border-color: #E2E8F0 !important;
+  cursor: not-allowed;
+}
+body[data-patrol-ui="config"] :is(.action-btn-edit, .action-btn-save, .action-btn-delete) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+body[data-patrol-ui="config"] .action-btn-edit {
+  color: var(--ds-brand) !important;
+  background: #EFF6FF !important;
+  border: 1px solid transparent !important;
+}
+body[data-patrol-ui="config"] .action-btn-edit:hover {
+  background: #DBEAFE !important;
+}
+body[data-patrol-ui="config"] .action-btn-save {
+  color: #FFFFFF !important;
+  background: var(--ds-brand) !important;
+  border: 1px solid var(--ds-brand) !important;
+}
+body[data-patrol-ui="config"] .action-btn-save:hover {
+  background: var(--ds-brand-hover) !important;
+  border-color: var(--ds-brand-hover) !important;
+}
+body[data-patrol-ui="config"] .action-btn-delete {
+  color: var(--ds-danger) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+body[data-patrol-ui="config"] .action-btn-delete:hover {
+  background: var(--ds-danger-bg) !important;
+  border-color: var(--ds-danger-border) !important;
+}
+
+
+/* 温度上报：详情弹窗双光图像上下排列（对齐高保真视觉标准）与最高温度强调 */
+body[data-patrol-ui] .al-alarm-max-temp dd {
+  color: var(--ds-danger) !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+body[data-patrol-ui] .al-dual-col {
+  display: flex;
+  flex-direction: column;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  gap: 8px;
+}
+body[data-patrol-ui] .al-alarm-photo.al-dual-photo {
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  place-items: stretch !important;
+  justify-items: stretch !important;
+  align-items: stretch !important;
+}
+body[data-patrol-ui] .al-alarm-photo.al-dual-photo > * {
+  grid-area: auto !important;
+}
+body[data-patrol-ui] .al-dual-pane {
+  position: relative;
+  margin: 0;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 10px;
+  background: #0B1220;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+body[data-patrol-ui] .al-dual-pane img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+  display: block;
+  transition: transform 160ms var(--ds-ease);
+}
+body[data-patrol-ui] .al-dual-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #FFFFFF;
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+body[data-patrol-ui] .al-dual-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+body[data-patrol-ui] .al-dual-tag--ir .al-dual-dot {
+  background: #FB923C;
+  box-shadow: 0 0 6px rgba(251, 146, 60, 0.8);
+}
+body[data-patrol-ui] .al-dual-tag--vl .al-dual-dot {
+  background: #38BDF8;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
+}
+body[data-patrol-ui] .al-dual-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.76);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+body[data-patrol-ui] .al-dual-zoom button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #E2E8F0;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body[data-patrol-ui] .al-dual-zoom button:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+body[data-patrol-ui] .al-dual-caption {
+  flex: none;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ds-ink-muted);
+  line-height: 1.4;
+}

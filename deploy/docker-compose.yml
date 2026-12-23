@@ -1,0 +1,10 @@
+services:
+  patrol-prototype:
+    image: nginx:alpine
+    container_name: patrol-ui-prototype
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    volumes:
+      - ..:/usr/share/nginx/html:ro
+      - ./nginx-prototype.conf:/etc/nginx/conf.d/default.conf:ro

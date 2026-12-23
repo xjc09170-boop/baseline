@@ -1,0 +1,184 @@
+/* Common filter layout for list pages. */
+body[data-patrol-ui] .unified-filter-card.standard-filter {
+  --filter-height: 36px;
+  --filter-gap: clamp(8px, .9vw, 16px);
+  --filter-border: #d0d8e5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px var(--filter-gap);
+  padding: 18px 20px !important;
+  border: 1px solid #e5e6eb !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+}
+.standard-filter .standard-filter-layout,
+.standard-filter .standard-filter-row {
+  display: flex;
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  align-items: flex-end;
+  flex-flow: row wrap;
+  gap: 12px var(--filter-gap);
+  overflow: visible;
+  padding: 0;
+}
+.standard-filter .standard-filter-layout { width: 100%; justify-content: space-between; }
+.standard-filter .standard-filter-row { flex: 0 1 auto; }
+.standard-filter .standard-filter-field {
+  display: flex;
+  flex: 0 1 var(--filter-width, 148px);
+  width: var(--filter-width, 148px);
+  min-width: 100px;
+  align-self: flex-end;
+  flex-direction: column;
+  gap: 6px;
+}
+.standard-filter .standard-filter-field.filter-wide { --filter-width: 176px; }
+.standard-filter .standard-filter-field.filter-compact { --filter-width: 120px; min-width: 86px; }
+.standard-filter .standard-filter-field.filter-dates { --filter-width: 248px; min-width: 220px; }
+body[data-patrol-ui] .standard-filter .standard-filter-field > :is(label,.form-label) {
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 18px !important;
+  color: #4e5969 !important;
+  white-space: nowrap;
+}
+.standard-filter .standard-filter-field > :is(.unified-search-field,.unified-select-field,.combo-filter,select,.unified-date-range) {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-field :is(input[type="text"],input[type="search"],select,.video-date-trigger) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--filter-height) !important;
+  min-height: var(--filter-height) !important;
+  border: 1px solid var(--filter-border) !important;
+  border-radius: 6px !important;
+  background-color: #fff !important;
+  color: #1d2129 !important;
+  font-size: 13px !important;
+}
+body[data-patrol-ui] .standard-filter .standard-filter-field select {
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2386909c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center !important;
+  padding: 0 27px 0 12px !important;
+  text-overflow: ellipsis;
+}
+.standard-filter .unified-select-field > .unified-select-arrow { display: none !important; }
+.standard-filter .combo-caret { font-size: 0 !important; }
+.standard-filter .combo-caret::before {
+  content: '';
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: solid #86909c;
+  border-width: 0 1.2px 1.2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .unified-date-range {
+  display: flex;
+  align-items: center;
+  height: var(--filter-height) !important;
+  gap: 8px;
+  padding: 0 10px !important;
+  border: 1px solid var(--filter-border) !important;
+  border-radius: 6px !important;
+  background: #fff !important;
+  color: #4e5969;
+  font-size: 12px;
+  white-space: nowrap;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .unified-date-range input[type="date"] {
+  appearance: none;
+  flex: 1 1 0;
+  width: 0 !important;
+  min-width: 0 !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #1d2129 !important;
+  color-scheme: light;
+  font-family: inherit;
+  font-size: 12px !important;
+  font-weight: 400;
+}
+.standard-filter .unified-date-range:focus-within {
+  border-color: var(--filter-border) !important;
+  outline: none;
+}
+.standard-filter .unified-date-range input::-webkit-calendar-picker-indicator { margin: 0; padding: 0; }
+.standard-filter .standard-filter-actions { display: flex; flex: none; gap: 8px; margin: 0; }
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 82px;
+  height: var(--filter-height) !important;
+  min-height: var(--filter-height) !important;
+  gap: 6px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-search {
+  background: #165dff !important;
+  color: #fff !important;
+  border: 1px solid #165dff !important;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-search:hover {
+  background: #0f4fd6 !important;
+  border-color: #0f4fd6 !important;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-reset {
+  background: #fff !important;
+  color: #4e5969 !important;
+  border: 1px solid var(--filter-border) !important;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-reset:hover {
+  color: #165dff !important;
+  border-color: #93c5fd !important;
+}
+body[data-patrol-ui] .standard-filter .filter-action :is(svg,i) { display: none !important; }
+.standard-filter .filter-action::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+}
+.standard-filter .filter-search::before {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.standard-filter .filter-reset::before {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+body[data-patrol-ui] .unified-filter-card.standard-filter.recognition-filter-bar {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+.standard-filter.recognition-filter-bar > .unified-view-toggle { margin-inline-start: auto; }
+.standard-filter .stats-report-actions { margin-inline-start: auto; }
+@media (max-width: 1366px) {
+  body[data-patrol-ui] .unified-filter-card.standard-filter { padding-inline: 16px !important; }
+  body[data-patrol-ui] .unified-filter-card.standard-filter.recognition-filter-bar { gap: 8px; }
+  .standard-filter.recognition-filter-bar .standard-filter-field:not(.filter-dates) { min-width: 75px; }
+  body[data-patrol-ui] .unified-filter-card.standard-filter .standard-filter-actions .filter-action { width: 68px; }
+}
+
+.standard-filter .unified-date-range:has(input:focus-visible) { outline: 2px solid #64748b; outline-offset: 2px; }

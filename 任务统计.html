@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>任务统计 - 巡检智控平台</title>
+  <link rel="stylesheet" href="patrol-shell.css?v=20261130-3"><link rel="stylesheet" href="patrol-ui.css?v=20261130-3"><link rel="stylesheet" href="task-statistics.css?v=associated-point">
+  <script src="task-point-tooltip.js"></script><script src="task-cycles.js"></script><script src="task-results-data.js?v=unified-alarm-detail"></script><script src="point-recognition-demo.js"></script>
+<script src="task-statistics-model.js?v=unified-alarm-detail"></script>
+  <script defer src="patrol-shell.js?v=20261130-2"></script><script defer src="task-statistics.js?v=associated-point"></script>
+<link rel="stylesheet" href="alert-linkage-ui.css?v=alarm-panel-height"><script src="alert-linkage-ui.js?v=thermal-value-only"></script>
+<link rel="stylesheet" href="patrol-filters.css?v=20261130-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body class="patrol-shell-page" data-patrol-page="result" data-patrol-ui="result" data-result-view="stats">
+  <main class="statistics-page unified-page-content">
+    <form id="stats-filters" class="stats-filters unified-filter-card standard-filter">
+      <label class="standard-filter-field filter-wide">任务模版<select id="stats-task"><option value="">全部任务</option></select></label>
+      <label class="standard-filter-field">执行设备<select id="stats-device"><option value="">全部设备</option></select></label>
+      <div class="stats-range-field standard-filter-field filter-dates"><span class="form-label">统计区间</span><div class="stats-range unified-date-range"><input type="date" id="stats-start" aria-label="统计开始日期" required><span>至</span><input type="date" id="stats-end" aria-label="统计结束日期" required></div></div>
+      <div class="stats-quick"><button type="button" data-days="7">近7天</button><button type="button" data-days="30">近30天</button></div>
+      <div class="standard-filter-actions"><button class="filter-action filter-search stats-button primary stats-filter-action pui-button pui-primary" type="submit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>搜索</span></button><button class="filter-action filter-reset stats-button stats-filter-action pui-button pui-secondary" type="button" id="stats-reset"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0-2.3 5.7M20 7l-2.3-2.3"/></svg><span>重置</span></button></div>
+      <div class="stats-report-actions"><button type="button" class="stats-button primary" id="stats-export" disabled>导出选中任务</button></div>
+      <p id="stats-filter-error" role="alert" hidden></p>
+    </form>
+    <section class="stats-overview" aria-label="当前筛选结果统计概览">
+      <dl>
+        <div title="筛选区间内有实际执行的任务模版数"><dt>执行任务数</dt><dd><strong id="stats-total-tasks">0</strong><span>个</span></dd></div>
+        <div title="一次启动计一个执行批次"><dt>执行批次</dt><dd><strong id="stats-total-batches">0</strong><span>次</span></dd></div>
+        <div title="已启动轮次，含成功、失败、取消及未结束轮次"><dt>实际执行轮数</dt><dd><strong id="stats-total-actual">0</strong><span>轮</span></dd></div>
+        <div title="正常完成的执行轮次"><dt>成功轮数</dt><dd><strong id="stats-total-success">0</strong><span>轮</span></dd></div>
+        <div title="执行失败或异常中止的轮次，不含取消"><dt>失败轮数</dt><dd><strong id="stats-total-failed">0</strong><span>轮</span></dd></div>
+        <div title="按独立告警 ID 去重，告警不等于任务执行失败"><dt>告警数</dt><dd><strong id="stats-total-alerts">0</strong><span>条</span></dd></div>
+      </dl>
+    </section>
+    <section class="stats-report" aria-label="按任务统计明细">
+
+      <div class="stats-table-scroll"><table class="stats-table"><colgroup><col style="width:4%"><col style="width:18%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:10%"><col style="width:10%"></colgroup><thead><tr><th class="stats-check-cell"><input type="checkbox" id="stats-select-page" aria-label="选择本页任务"></th><th>任务名称</th><th>执行批次</th><th>实际执行轮数</th><th>成功轮数</th><th>失败轮数</th><th>取消轮数</th><th>未结束轮数</th><th>告警数</th><th>操作</th></tr></thead><tbody id="stats-table-body"></tbody></table></div>
+    </section>
+    <footer class="stats-pagination"><div class="stats-pagination-summary"><span id="stats-count"></span><span id="stats-selected-count">已选 0 项</span><button type="button" id="stats-select-filtered" class="stats-link" hidden>选择筛选结果全部任务</button><button type="button" id="stats-clear-selection" class="stats-link" hidden>清空</button></div><div id="stats-pages"></div></footer>
+
+  </main>
+  <dialog id="stats-detail-dialog" class="stats-detail-dialog" aria-labelledby="stats-detail-title" aria-describedby="stats-detail-subtitle"><header><div><h2 id="stats-detail-title"></h2><p id="stats-detail-subtitle"></p></div><button id="stats-detail-close" class="stats-close" aria-label="关闭明细">×</button></header><div id="stats-detail-content"></div><footer id="stats-detail-pages"></footer></dialog>
+  <dialog id="stats-alert-dialog" class="stats-alert-dialog" aria-labelledby="stats-alert-title">
+    <header class="stats-modal-header"><h2 id="stats-alert-title">AI告警详情</h2><button id="stats-alert-close" class="stats-close" aria-label="关闭告警详情">×</button></header>
+    <div id="stats-alert-content" class="stats-alert-content"></div>
+    <footer class="stats-alert-footer"><button class="stats-button" id="stats-alert-dismiss">关闭</button></footer>
+  </dialog>
+  <div id="stats-toast" role="status" hidden></div>
+    <script src="patrol-ui.js?v=20261210-1"></script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

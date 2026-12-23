@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>设备地图管理 - 巡检智控平台</title>
+<link rel="stylesheet" href="patrol-shell.css?v=20261130-3"><link rel="stylesheet" href="patrol-ui.css?v=20261130-3"><link rel="stylesheet" href="map-resource-center.css?v=20261120-2">
+<script defer src="patrol-shell.js?v=20261130-2"></script><script defer src="map-resource-store.js?v=20261223-httpfix"></script><script defer src="device-map-settings.js?v=20261120-3"></script><script defer src="map-resource-center.js?v=20261127-filters"></script><link rel="stylesheet" href="patrol-filters.css?v=20261130-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body class="patrol-shell-page" data-patrol-ui="map" data-patrol-page="map">
+<main class="resource-page unified-page-content">
+<div class="map-resource-tabs" id="mapResourceTabs" role="tablist" aria-label="地图管理视图">
+  <button type="button" role="tab" id="deviceMapsTab" aria-selected="true" aria-controls="mapResourcePanel" disabled>设备地图</button>
+  <button type="button" role="tab" id="mapPackagesTab" aria-selected="false" aria-controls="mapResourcePanel" tabindex="-1" disabled>地图包</button>
+</div>
+<div class="map-resource-panel" id="mapResourcePanel" role="tabpanel" aria-labelledby="deviceMapsTab">
+<section class="resource-filter unified-filter-card standard-filter" aria-label="筛选条件"><div class="filter-fields standard-filter-row" id="filterFields"></div><button class="pui-button pui-primary" id="createResource"></button></section>
+<section class="resource-list"><div class="resource-table-scroll"><table id="resourceTable"><colgroup></colgroup><thead></thead><tbody></tbody></table><div class="resource-empty" hidden>暂无匹配的数据</div></div></section>
+<footer class="resource-pagination"><span id="resourceCount"></span><span class="page-controls"><button disabled aria-label="上一页">‹</button><button class="current" aria-current="page">1</button><button disabled aria-label="下一页">›</button></span></footer>
+</div>
+</main>
+<div id="resourceToast" role="status" aria-live="polite" hidden></div>
+    <script src="patrol-ui.js?v=20261210-1"></script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body></html>

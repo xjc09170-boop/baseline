@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频存储 - 巡检智控平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+        :root {
+            --primary: #0ea5e9;
+            --primary-light: #e0f2fe;
+            --primary-dark: #0284c7;
+            --text-main: #334155;
+            --bg-page: #f8fafc;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        select, input { outline: none; transition: all 0.2s; }
+
+        /* 媒体卡片悬浮特效 */
+        .media-card { transition: all 0.3s ease; }
+        .media-card:hover { transform: translateY(-4px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        .media-card:hover .play-overlay { opacity: 1; }
+        
+        .play-overlay {
+            opacity: 0; transition: opacity 0.3s ease;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
+        }
+
+        /* 弹窗动画 */
+        .modal-enter-active, .modal-leave-active { transition: opacity 0.3s ease; }
+        .modal-enter-from, .modal-leave-to { opacity: 0; }
+        .modal-content-enter-active { transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .modal-content-leave-active { transition: all 0.2s ease; }
+        .modal-content-enter-from, .modal-content-leave-to { transform: scale(0.95) translateY(20px); opacity: 0; }
+
+        /* Checkbox */
+        .custom-checkbox { width: 16px; height: 16px; accent-color: #0ea5e9; cursor: pointer; }
+        
+        /* 移除number输入框的箭头 */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type="number"] { -moz-appearance: textfield; }
+    </style>
+    <link rel="stylesheet" href="patrol-shell.css?v=20261130-3">
+    <style>
+        body.patrol-shell-page #app { height:100%; min-height:0; }
+        body.patrol-shell-page .video-page-main { width:100%; max-width:1680px; height:100%; min-height:0; margin:0 auto; padding:20px 24px; gap:16px; background:#f3f6fa; }
+        .video-filter-card { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px 20px; }
+        .video-filter-fields { display:flex; align-items:flex-end; gap:16px; flex-wrap:wrap; min-width:0; }
+        .video-utilities { margin-inline-start:auto; min-width:0; max-width:100%; }
+        .video-filter-fields .unified-search-field { position:relative; }
+        .video-filter-fields .unified-leading-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); }
+        .video-filter-fields .video-date-trigger { width:100%; text-align:left; }
+        .video-filter-fields .video-date-trigger:focus-visible { outline:1px solid #64748b; }
+        .video-filter-fields .video-date-clear { position:absolute; right:9px; bottom:8px; }
+        .video-filter-fields .video-date-trigger[aria-expanded="true"] { outline:1px solid #64748b; }
+        .video-filter-fields .video-date-trigger.has-value { padding-right:34px !important; }
+        .video-utilities { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:12px; }
+        body.patrol-shell-page .video-media-stage { min-height:0; }
+        body.patrol-shell-page .video-card-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; padding-bottom:4px; }
+        body.patrol-shell-page .media-card { border:1px solid #e5e6eb; border-radius:10px; box-shadow:none; background:#fff; transform:none; }
+        body.patrol-shell-page .media-card:hover { transform:translateY(-2px); border-color:#bfdbfe; box-shadow:0 8px 22px rgba(30,64,175,.09); }
+        body.patrol-shell-page .media-card .video-card-body { padding:14px; }
+        body.patrol-shell-page .media-card .video-card-title { margin-bottom:8px; color:#1d2129; font-size:13px; font-weight:600; line-height:20px; }
+        body.patrol-shell-page .video-task-tag { height:30px; border-color:#e5e6eb; border-radius:6px; color:#4e5969; background:#f7f8fa; }
+        body.patrol-shell-page .video-list-panel { margin-bottom:0; border:1px solid #e5e6eb; border-radius:12px; box-shadow:0 2px 8px rgba(31,35,41,.04); }
+        body.patrol-shell-page .video-list-table { table-layout:fixed; font-variant-numeric:tabular-nums; }
+        body.patrol-shell-page .video-list-table thead tr { height:42px; }
+        body.patrol-shell-page .video-list-table thead th { height:42px; padding:0 16px; border-bottom:1px solid #e5e6eb; color:#4e5969; background:#f7f8fa; font-size:12px; font-weight:600; line-height:42px; }
+        body.patrol-shell-page .video-list-table tbody tr { height:64px; }
+        body.patrol-shell-page .video-list-table tbody td { height:64px; padding:10px 16px; overflow:hidden; border-bottom:1px solid #e5e6eb; color:#1d2129; font-size:13px; line-height:20px; text-overflow:ellipsis; vertical-align:middle; }
+        body.patrol-shell-page .video-list-table tbody tr:last-child td { border-bottom:0; }
+        body.patrol-shell-page .video-list-table tbody tr:hover { background:#f7f8fa; }
+        body.patrol-shell-page .video-list-table .font-mono,
+        body.patrol-shell-page .media-card .font-mono { font-family:inherit !important; font-variant-numeric:tabular-nums; font-feature-settings:"tnum"; }
+        body.patrol-shell-page .video-list-actions { display:flex; align-items:center; justify-content:center; gap:6px; }
+        body.patrol-shell-page .video-list-actions button { width:30px; height:30px; border:1px solid transparent; border-radius:6px; }
+        body.patrol-shell-page .video-pagination { min-height:53px; padding:10px 24px; border:1px solid #e5e6eb; border-radius:12px; box-shadow:0 2px 8px rgba(31,35,41,.04); }
+        @media (max-width:1500px) { body.patrol-shell-page .video-card-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+        @media (max-width:1366px) { body.patrol-shell-page .video-page-main { padding:16px 18px; } body.patrol-shell-page .video-card-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; } }
+    </style>
+    <script defer src="patrol-shell.js?v=20261130-2"></script>
+    <script src="task-video-deletions.js"></script>
+  <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
+  <script defer src="patrol-ui.js?v=20261016-1"></script>
+<link rel="stylesheet" href="patrol-filters.css?v=20261130-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-ui="true" data-patrol-ui="video" data-patrol-page="video" class="patrol-shell-page">
+<div id="app" class="h-screen flex overflow-hidden bg-slate-50">
+    
+    <!-- 主内容区 -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
+        
+        <!-- 头部预留区 -->
+        <header class="flex justify-between items-center bg-white px-4 lg:px-6 h-14 shrink-0 shadow-sm border-b border-slate-200 z-10">
+            <div class="flex items-center gap-2 lg:gap-3">
+                <h1 class="text-lg font-bold text-slate-800 tracking-wide flex items-center gap-2">
+                    <i class="fa-solid fa-video text-sky-500"></i> 任务历史视频
+                </h1>
+            </div>
+            <!-- 为未来统一的顶部导航预留空间 -->
+            <div class="flex items-center gap-4 text-sm hidden sm:flex">
+                <div class="text-slate-500 font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-emerald-500"></i> Smart Patrol 智能巡检系统
+                </div>
+            </div>
+        </header>
+
+        <!-- 主要内容面板 -->
+        <main class="video-page-main unified-page-content flex-1 flex flex-col overflow-hidden">
+            <!-- 综合筛选与配置栏 (单行布局设计) -->
+            <div class="video-filter-card unified-filter-card standard-filter">
+                
+                <!-- 左侧：业务筛选条件与批量操作 -->
+                <div class="video-filter-fields standard-filter-row">
+
+                    <!-- 所属设备：可输入可选择的下拉 -->
+                    <div class="standard-filter-field filter-wide relative" ref="deviceDropdownRef">
+                        <label class="form-label block">所属设备</label>
+                        <div class="unified-search-field">
+                            <i class="fa-solid fa-magnifying-glass unified-leading-icon text-xs"></i>
+                            <input type="text" v-model="filters.device" @focus="deviceDropdownOpen = true" @input="onDeviceInput" @keyup.enter="applyFilters" placeholder="搜索或选择设备" class="form-input pui-has-leading-icon pui-has-trailing-icon">
+                            <i class="fa-solid absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none transition-transform" :class="deviceDropdownOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                            <button v-if="filters.device" @click="filters.device = ''" type="button" class="absolute right-7 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-xs"></i></button>
+                        </div>
+                        <!-- 下拉选项 -->
+                        <div v-if="deviceDropdownOpen" class="absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-56 overflow-y-auto">
+                            <div @click="selectDevice('all')" class="px-3 py-2 hover:bg-sky-50 cursor-pointer text-sm text-slate-600 font-medium border-b border-slate-100">
+                                <i class="fa-solid fa-globe text-slate-400 mr-1.5"></i> 全部设备
+                            </div>
+                            <div v-for="dev in filteredDeviceOptions" :key="dev" @click="selectDevice(dev)" class="px-3 py-2 hover:bg-sky-50 cursor-pointer text-sm text-slate-700 flex items-center" :class="filters.device === dev ? 'bg-sky-50 text-sky-700 font-medium' : ''">
+                                <i class="fa-solid fa-microchip text-sky-500 mr-2 text-xs"></i> {{ dev }}
+                            </div>
+                            <div v-if="filteredDeviceOptions.length === 0" class="px-3 py-3 text-center text-xs text-slate-400">无匹配设备</div>
+                        </div>
+                    </div>
+
+                    <!-- 任务名称 -->
+                    <div class="standard-filter-field filter-wide">
+                        <label class="form-label block">任务名称</label>
+                        <div class="unified-search-field">
+                            <i class="fa-solid fa-magnifying-glass unified-leading-icon text-xs"></i>
+                            <input type="text" v-model="filters.keyword" @keyup.enter="applyFilters" placeholder="搜索任务名称" class="form-input pui-has-leading-icon">
+                        </div>
+                    </div>
+
+                    <!-- 时间筛选：一体的范围选择器（点击弹出双月日历，先选起始再选结束） -->
+                    <div class="standard-filter-field filter-dates relative" ref="dateRangeRef">
+                        <label class="form-label block">存储时间</label>
+                        <button type="button" @click="dateRangeOpen = !dateRangeOpen"
+                                class="video-date-trigger unified-date-range" :class="{'has-value': filters.startDate || filters.endDate}" :aria-expanded="dateRangeOpen">
+                            <i class="fa-regular fa-calendar text-slate-400 text-xs shrink-0"></i>
+                            <span class="text-sm truncate flex-1 min-w-0" :class="filters.startDate || filters.endDate ? 'text-slate-700' : 'text-slate-400'">
+                                {{ filters.startDate || filters.endDate
+                                    ? (filters.startDate || '不限') + '  至  ' + (filters.endDate || '不限')
+                                    : '请选择日期范围' }}
+                            </span>
+                        </button>
+                        <button v-if="filters.startDate || filters.endDate" @click.stop="clearDateRange" type="button"
+                                    class="video-date-clear w-5 h-5 rounded text-slate-400 hover:text-slate-700" title="清除">
+                                <i class="fa-solid fa-xmark text-[10px]"></i>
+                        </button>
+
+                        <!-- 弹层：双月日历 -->
+                        <transition name="modal">
+                            <div v-if="dateRangeOpen" class="absolute z-40 top-full mt-2 left-1/2 -translate-x-1/2 bg-white border border-slate-200 rounded-xl shadow-2xl p-3 w-[560px] max-w-[calc(100vw-2rem)]">
+                                <!-- 顶部状态 -->
+                                <div class="flex items-center justify-between gap-3 mb-2 px-1">
+                                    <div class="text-xs font-semibold text-slate-600 shrink min-w-0">
+                                        <i class="fa-solid fa-circle-info text-sky-500 mr-1"></i>
+                                        {{ rangePickerHint }}
+                                    </div>
+                                    <div class="flex items-center gap-2 text-[10px] shrink-0">
+                                        <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100 font-mono whitespace-nowrap">{{ rangePickerStart || '起始日' }}</span>
+                                        <i class="fa-solid fa-arrow-right text-slate-300"></i>
+                                        <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-100 font-mono whitespace-nowrap">{{ rangePickerEnd || '结束日' }}</span>
+                                    </div>
+                                </div>
+
+                                <!-- 快捷选项 -->
+                                <div class="flex flex-wrap gap-1.5 mb-2.5 pb-2.5 border-b border-slate-100">
+                                    <button v-for="opt in rangeShortcuts" :key="opt.label"
+                                            @click="applyRangeShortcut(opt)" type="button"
+                                            class="px-2.5 py-1 text-[11px] rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-sky-50 hover:border-sky-300 hover:text-sky-600 transition">
+                                        {{ opt.label }}
+                                    </button>
+                                </div>
+
+                                <!-- 双月面板 -->
+                                <div class="flex gap-3">
+                                    <div v-for="m in rangePickerMonths" :key="m.key" class="flex-1">
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <button v-if="m.key === rangePickerMonths[1].key" @click="shiftRangeMonth(-1)" type="button"
+                                                    class="w-6 h-6 rounded hover:bg-slate-100 text-slate-500 flex items-center justify-center transition"><i class="fa-solid fa-angle-left text-xs"></i></button>
+                                            <span v-else class="w-6"></span>
+                                            <span class="text-xs font-bold text-slate-700">{{ m.year }} 年 {{ m.month }} 月</span>
+                                            <button v-if="m.key === rangePickerMonths[0].key" @click="shiftRangeMonth(1)" type="button"
+                                                    class="w-6 h-6 rounded hover:bg-slate-100 text-slate-500 flex items-center justify-center transition"><i class="fa-solid fa-angle-right text-xs"></i></button>
+                                            <span v-else class="w-6"></span>
+                                        </div>
+                                        <div class="grid grid-cols-7 text-center text-[10px] text-slate-400 font-medium mb-1">
+                                            <div v-for="w in ['日','一','二','三','四','五','六']" :key="w">{{ w }}</div>
+                                        </div>
+                                        <div class="grid grid-cols-7 gap-y-0.5">
+                                            <div v-for="(cell, i) in m.cells" :key="i"
+                                                 @click="cell.inMonth && pickRangeDate(cell.dateStr)"
+                                                 :class="cell.classes"
+                                                 :style="cell.style">
+                                                {{ cell.day }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 底部操作 -->
+                                <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+                                    <button @click="clearDateRange" type="button"
+                                            class="px-3 py-1.5 text-xs text-slate-500 hover:text-red-500 hover:bg-red-50 rounded transition">
+                                        <i class="fa-solid fa-trash-can mr-1"></i> 清空
+                                    </button>
+                                    <div class="flex gap-2">
+                                        <button @click="dateRangeOpen = false" type="button"
+                                                class="px-3 py-1.5 text-xs text-slate-600 bg-slate-100 hover:bg-slate-200 rounded transition">
+                                            取消
+                                        </button>
+                                        <button @click="confirmDateRange" type="button"
+                                                :disabled="!rangePickerStart"
+                                                class="px-4 py-1.5 text-xs text-white bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded transition font-medium shadow-sm">
+                                            确定
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </transition>
+                    </div>
+
+                    <div class="standard-filter-actions">
+                        <button @click="applyFilters" class="filter-action filter-search btn-primary">
+                            <i class="fa-solid fa-magnifying-glass mr-1.5"></i> 搜索
+                        </button>
+                        <button @click="resetFilters" class="filter-action filter-reset btn-secondary">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> 重置
+                        </button>
+                    </div>
+
+                    <!-- 批量操作区 (跟随在筛选按钮后) -->
+                    <div v-if="viewMode === 'list' && selectedMedia.length > 0" class="flex items-center gap-3 bg-sky-50 px-3 py-1.5 rounded-lg border border-sky-100 h-[34px] shrink-0">
+                        <span class="text-xs font-bold text-sky-700">已选 {{ selectedMedia.length }}</span>
+                        <div class="h-3 w-px bg-sky-200"></div>
+                        <button @click="bulkDownload" class="text-xs font-medium text-sky-600 hover:text-sky-800 transition" title="批量下载"><i class="fa-solid fa-download"></i></button>
+                        <button @click="bulkDelete" class="text-xs font-medium text-red-500 hover:text-red-700 transition" title="批量删除"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>
+                </div>
+
+                <div class="video-utilities shrink-0">
+                    
+                    <!-- 存储空间指示器 -->
+                    <div class="flex flex-col w-48">
+                        <div class="flex justify-between text-[10px] mb-1">
+                            <span class="text-slate-500 font-medium">存储量进度</span>
+                            <span class="font-bold text-sky-600">3.2 / 10.0 TB</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-slate-100 border border-slate-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-sky-500 w-[32%] rounded-full relative">
+                                <div class="absolute inset-0 bg-white/20" style="background-image: linear-gradient(45deg,rgba(255,255,255,.15) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.15) 50%,rgba(255,255,255,.15) 75%,transparent 75%,transparent); background-size: 1rem 1rem;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 视频存储周期：可点击编辑（15–90 天） -->
+                    <div class="relative" ref="retentionDropdownRef">
+                        <button type="button" @click="retentionDropdownOpen = !retentionDropdownOpen"
+                                class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-white hover:border-sky-300 transition-colors h-[34px]"
+                                title="点击调整存储周期">
+                            <i class="fa-solid fa-hard-drive text-slate-400 text-xs"></i>
+                            <span class="text-[11px] font-semibold text-slate-500">存储:</span>
+                            <span class="text-[11px] font-bold text-sky-600 font-mono">最近 {{ retentionDays }} 天</span>
+                            <i class="fa-solid fa-chevron-down text-slate-400 text-[9px] ml-0.5 transition-transform" :class="retentionDropdownOpen ? 'rotate-180' : ''"></i>
+                        </button>
+                        <div v-if="retentionDropdownOpen" class="absolute right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-lg shadow-lg w-64 p-3 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700">视频存储周期</span>
+                                <span class="text-[10px] text-slate-400">15–90 天</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" @click="adjustRetentionDays(-5)" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-50 text-slate-600 text-sm font-bold transition">−</button>
+                                <input type="number" min="15" max="90" step="1" v-model.number="retentionDraft" class="flex-1 border border-slate-200 rounded px-2 py-1 text-xs font-mono text-center bg-white focus:border-sky-500 focus:ring-1 focus:ring-sky-500 outline-none" @keyup.enter="confirmRetentionDays">
+                                <span class="text-[11px] text-slate-500">天</span>
+                                <button type="button" @click="adjustRetentionDays(5)" class="w-7 h-7 rounded border border-slate-200 hover:bg-slate-50 text-slate-600 text-sm font-bold transition">+</button>
+                            </div>
+                            <input type="range" min="15" max="90" step="1" v-model.number="retentionDraft" class="w-full accent-sky-500">
+                            <div class="flex justify-between text-[9px] text-slate-400 font-mono">
+                                <span>15</span><span>30</span><span>60</span><span>90</span>
+                            </div>
+                            <div class="flex gap-2 pt-1">
+                                <button type="button" @click="cancelRetentionEdit" class="flex-1 px-2 py-1.5 bg-white border border-slate-200 text-slate-600 text-xs rounded hover:bg-slate-50 transition">取消</button>
+                                <button type="button" @click="confirmRetentionDays" class="flex-1 px-2 py-1.5 bg-sky-600 text-white text-xs font-medium rounded hover:bg-sky-700 transition shadow-sm">保存</button>
+                            </div>
+                            <p class="text-[10px] text-slate-400 leading-tight pt-0.5 border-t border-slate-100">超过存储周期的视频将被自动清理,无法恢复。</p>
+                        </div>
+                    </div>
+
+                    <!-- 视图切换 -->
+                    <div class="unified-view-toggle">
+                        <button @click="viewMode = 'list'" :class="['unified-view-btn', { active: viewMode === 'list' }]">
+                            <i class="fa-solid fa-list"></i><span>列表</span>
+                        </button>
+                        <button @click="viewMode = 'card'" :class="['unified-view-btn', { active: viewMode === 'card' }]">
+                            <i class="fa-solid fa-border-all"></i><span>卡片</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 媒体展示区 (卡片模式 or 列表模式) -->
+            <div class="video-media-stage flex-1 overflow-y-auto no-scrollbar relative">
+                
+                <template v-if="paginatedMedia.length > 0">
+                    
+                    <!-- 卡片视图 -->
+                    <div v-if="viewMode === 'card'" class="video-card-grid grid">
+                        <div v-for="item in paginatedMedia" :key="item.id" 
+                             class="media-card bg-white rounded-xl border border-slate-200 overflow-hidden cursor-pointer flex flex-col"
+                             @click="openMediaModal(item)">
+                            
+                            <!-- 封面区域 -->
+                            <div class="relative aspect-video bg-slate-900 overflow-hidden shrink-0">
+                                <img :src="item.thumb" class="w-full h-full object-cover opacity-90 transition duration-500 hover:scale-105" alt="thumbnail">
+
+                                <div class="play-overlay absolute inset-0 flex items-center justify-center">
+                                    <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center border border-white/40">
+                                        <i class="fa-solid fa-play text-white text-xl ml-1"></i>
+                                    </div>
+                                </div>
+
+                                <div class="absolute top-2 left-2 px-2 py-0.5 rounded shadow-sm text-xs font-bold flex items-center bg-slate-800/80 text-sky-400 border border-slate-600/50">
+                                    <i class="fa-solid fa-video mr-1.5"></i> 视频
+                                </div>
+
+                                <div class="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] font-mono px-1.5 py-0.5 rounded">
+                                    {{ item.duration }}
+                                </div>
+
+                            </div>
+
+                            <!-- 信息区域 -->
+                            <div class="video-card-body flex-1 flex flex-col">
+                                <!-- 展示精简后的文件名作为卡片主要标题 -->
+                                <div class="video-card-title truncate" :title="getFilename(item)">
+                                    {{ getFilename(item) }}
+                                </div>
+
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="font-medium text-slate-600 text-xs truncate flex-1" :title="item.device">
+                                        <i class="fa-solid fa-robot text-sky-500 mr-1 text-[10px]"></i> {{ item.device }}
+                                    </span>
+                                    <span class="text-[10px] text-slate-400 font-mono shrink-0 ml-2">{{ item.saveTime.slice(0, 16) }}</span>
+                                </div>
+
+                                <!-- 关联任务标签（全部都是任务视频） -->
+                                <div class="mt-auto pt-2 border-t border-slate-100 flex items-center">
+                                    <span class="video-task-tag inline-flex items-center text-[11px] border px-2 w-full truncate">
+                                        <i class="fa-solid fa-clipboard-check w-4"></i> 关联任务: <b class="ml-1 truncate">{{ item.taskName }}</b>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 列表视图 -->
+                    <div v-if="viewMode === 'list'" class="video-list-panel bg-white overflow-hidden">
+                        <table class="video-list-table unified-data-table w-full text-left whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                <tr>
+                                    <th class="text-center" style="width:56px;">
+                                        <input type="checkbox" class="custom-checkbox" :checked="selectedMedia.length === paginatedMedia.length && paginatedMedia.length > 0" @change="toggleSelectAll">
+                                    </th>
+                                    <th style="width:88px;">预览</th>
+                                    <th style="width:27%;">文件名</th>
+                                    <th style="width:24%;">关联任务</th>
+                                    <th style="width:18%;">保存时间</th>
+                                    <th style="width:10%;">文件大小</th>
+                                    <th class="text-center" style="width:120px;">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr v-for="item in paginatedMedia" :key="'list-'+item.id" class="hover:bg-sky-50/50 transition-colors" @click.stop="toggleSelectRow(item.id)">
+                                    <td class="px-4 py-3 text-center" @click.stop>
+                                        <input type="checkbox" class="custom-checkbox" :value="item.id" v-model="selectedMedia">
+                                    </td>
+                                    <td class="px-4 py-3">
+                                        <div class="w-12 h-8 bg-slate-900 rounded overflow-hidden relative cursor-pointer" @click.stop="openMediaModal(item)">
+                                            <img :src="item.thumb" class="w-full h-full object-cover opacity-80" alt="thumb">
+                                            <i class="fa-solid fa-play absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-white text-[10px]"></i>
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-800 font-mono text-xs">{{ getFilename(item) }}</td>
+                                    <td class="px-4 py-3 text-slate-600 text-xs">
+                                        <i class="fa-solid fa-clipboard-check text-emerald-500 mr-1"></i>
+                                        <span :title="item.taskName">{{ item.taskName }}</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-slate-500 font-mono text-xs">{{ item.saveTime }}</td>
+                                    <td class="px-4 py-3 text-slate-500 font-mono text-xs">{{ item.size }}</td>
+                                    <td class="px-4 py-3 text-center" @click.stop>
+                                        <div class="video-list-actions unified-actions">
+                                            <button @click="openMediaModal(item)" class="w-8 h-8 rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-100 transition"><i class="fa-solid fa-eye"></i></button>
+                                            <button @click="downloadSingle(item)" class="w-8 h-8 rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-100 transition"><i class="fa-solid fa-download"></i></button>
+                                            <button @click="deleteSingle(item)" class="w-8 h-8 rounded-lg text-slate-500 hover:text-red-500 hover:bg-red-50 transition"><i class="fa-solid fa-trash-can"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </template>
+
+                <!-- 空状态 -->
+                <div v-else class="h-full flex flex-col items-center justify-center bg-white rounded-xl border border-slate-200 min-h-[300px]">
+                    <i class="fa-solid fa-video-slash text-5xl mb-4 text-slate-200"></i>
+                    <p class="text-base font-medium text-slate-500">没有找到匹配的任务视频</p>
+                    <p class="text-sm mt-1 text-slate-400">请尝试调整设备、任务名称或存储时间筛选条件</p>
+                </div>
+            </div>
+
+            <!-- 分页区 -->
+            <div class="video-pagination unified-pagination bg-white shrink-0 flex items-center justify-between mt-auto">
+                <div class="unified-pagination-summary">
+                    共 <strong>{{ displayMedia.length }}</strong> 条记录
+                </div>
+                <div class="unified-pagination-controls">
+                    <button @click="currentPage--" :disabled="currentPage === 1" class="unified-page-btn" aria-label="上一页"><i class="fa-solid fa-angle-left"></i></button>
+                    
+                    <button v-for="page in totalPages" :key="page" @click="currentPage = page" class="unified-page-btn"
+                            :class="{ active: currentPage === page }" :aria-current="currentPage === page ? 'page' : null">
+                        {{ page }}
+                    </button>
+                    
+                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="unified-page-btn" aria-label="下一页"><i class="fa-solid fa-angle-right"></i></button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- ================== 媒体详情弹窗 ================== -->
+    <transition name="modal">
+        <div v-if="activeMedia" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 lg:p-10" @click.self="closeModal">
+            <transition name="modal-content" appear>
+                <div class="bg-white rounded-2xl shadow-2xl flex flex-col lg:flex-row w-full max-w-6xl max-h-full overflow-hidden">
+
+<!-- 左侧：固定 16:9 的视频组件（容器比例写死，视频内容 object-contain 自适应） -->
+<div class="flex-1 bg-[#0b0f17] flex items-center justify-center p-6 min-h-[300px] lg:min-h-0 overflow-hidden">
+    <!-- 16:9 容器：用 height 撑满父级高度，宽度由 aspect-ratio 自动推导；同时受 max-width/max-height 兜底 -->
+    <div class="bg-black rounded-lg shadow-2xl overflow-hidden"
+         style="aspect-ratio: 16 / 9; height: 100%; max-height: calc(100vh - 180px); max-width: 100%; width: auto;">
+        <video ref="videoPlayer" controls preload="metadata" class="w-full h-full object-contain" :poster="activeMedia.thumb">
+            <source :src="activeMedia.url || 'https://www.w3schools.com/html/mov_bbb.mp4'" type="video/mp4">
+            您的浏览器不支持播放视频。
+        </video>
+    </div>
+</div>
+
+                    <!-- 右侧：卡片式信息区 -->
+                    <div class="w-full lg:w-[380px] bg-slate-50 flex flex-col shrink-0 border-l border-slate-200">
+                        <!-- 顶部标题 -->
+                        <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-white shrink-0">
+                            <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm">
+                                <i class="fa-solid fa-circle-info text-sky-500"></i> 视频详情
+                            </h3>
+                            <button @click="closeModal" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center transition">
+                                <i class="fa-solid fa-xmark text-lg"></i>
+                            </button>
+                        </div>
+
+                        <!-- 卡片滚动区 -->
+                        <div class="p-4 flex-1 overflow-y-auto no-scrollbar space-y-3">
+
+                            <!-- 卡片1：关联任务（精简：任务名称 + 跳转） -->
+                            <div class="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                    <div class="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
+                                        <i class="fa-solid fa-clipboard-check text-emerald-500"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-[10px] text-slate-400 font-semibold mb-0.5">关联任务</div>
+                                        <div class="text-sm font-bold text-slate-800 truncate" :title="activeMedia.taskName">{{ activeMedia.taskName }}</div>
+                                    </div>
+                                </div>
+                                <a href="任务结果.html?view=records" class="shrink-0 px-2.5 py-1.5 text-xs font-medium text-sky-600 bg-sky-50 hover:bg-sky-100 border border-sky-100 rounded-lg transition flex items-center gap-1">
+                                    跳转 <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                                </a>
+                            </div>
+
+                            <!-- 卡片2：文件基础信息 -->
+                            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                                <div class="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2 bg-slate-50/60">
+                                    <i class="fa-solid fa-file-video text-sky-500 text-xs"></i>
+                                    <h4 class="text-xs font-bold text-slate-700">文件基础信息</h4>
+                                </div>
+                                <div class="px-4 py-3 space-y-2 text-xs">
+                                    <div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">文件名</span><span class="font-mono text-slate-700 truncate text-right" :title="getFilename(activeMedia)">{{ getFilename(activeMedia) }}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400 shrink-0">文件大小</span><span class="font-mono text-slate-700">{{ activeMedia.size }}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400 shrink-0">采集设备</span><span class="font-mono text-sky-600">{{ activeMedia.device }}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400 shrink-0">开始时间</span><span class="font-mono text-slate-700">{{ activeMedia.startTime }}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400 shrink-0">结束时间</span><span class="font-mono text-slate-700">{{ activeMedia.endTime }}</span></div>
+                                    <div class="flex justify-between"><span class="text-slate-400 shrink-0">视频时长</span><span class="font-mono text-slate-700">{{ activeMedia.duration }}</span></div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- 底部通用操作 -->
+                        <div class="p-3 border-t border-slate-200 bg-white shrink-0 grid grid-cols-2 gap-2.5">
+                            <button @click="deleteSingle(activeMedia)" class="py-2 border border-slate-200 rounded-lg bg-white text-red-500 font-medium text-xs hover:bg-red-50 hover:border-red-200 transition flex items-center justify-center gap-1.5">
+                                <i class="fa-regular fa-trash-can"></i> 删除
+                            </button>
+                            <button class="py-2 bg-sky-600 text-white rounded-lg font-medium text-xs hover:bg-sky-700 transition flex items-center justify-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> 下载原件
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </transition>
+        </div>
+    </transition>
+
+</div>
+
+<script>
+    const { createApp, ref, computed, watch } = Vue;
+
+    createApp({
+        setup() {
+            // UI 状态
+            const viewMode = ref('card'); // 'card' | 'list'
+            const activeMedia = ref(null);
+            const selectedMedia = ref([]);
+            const videoPlayer = ref(null);
+            const activeEventIdx = ref(-1);
+
+            // 分页参数 (Req 7)
+            const currentPage = ref(1);
+            const pageSize = ref(10); // 为方便测试列表滚动等，可调整
+
+            // 模拟媒体数据库：所有均为任务产生的历史视频，含任务时间轴事件用于定位
+            const videoDeletionId = item => item.recordingId || `storage:${item.id}`;
+            const mediaData = ref([
+                {
+                    id: 1, recordingId: 'T01:R01', type: 'video', source: 'task_action', device: '四足机器狗-Dog01',
+                    saveTime: '2026-10-27 10:25:12', startTime: '2026-10-27 10:00:00', endTime: '2026-10-27 10:25:12',
+                    taskId: 'TASK-26001', taskName: '一号厂区综合安全巡检',
+                    duration: '00:25:12', size: '320 MB',
+                    thumb: 'https://images.unsplash.com/photo-1581092334651-ddf26d9a09d0?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '10:00:00', label: '充电房（起点）', type: 'point', status: 'success' },
+                        { offset: 312,  time: '10:05:10', label: 'A栋大门',       type: 'point', status: 'success' },
+                        { offset: 753,  time: '10:12:33', label: '生产车间异常',   type: 'alert', status: 'danger'  },
+                        { offset: 1125, time: '10:18:45', label: '消防通道',       type: 'point', status: 'warning' },
+                        { offset: 1330, time: '10:22:10', label: 'B栋出口（终点）', type: 'point', status: 'success' }
+                    ]
+                },
+                {
+                    id: 2, recordingId: 'T02:R301', type: 'video', source: 'task_action', device: '四足机器狗-Dog03',
+                    saveTime: '2026-10-27 12:15:30', startTime: '2026-10-27 12:00:00', endTime: '2026-10-27 12:15:30',
+                    taskId: 'TASK-26002', taskName: '外围周界防范巡逻',
+                    duration: '00:15:30', size: '210 MB',
+                    thumb: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '12:00:00', label: '充电房（起点）', type: 'point', status: 'success' },
+                        { offset: 330,  time: '12:05:30', label: '北侧围墙段',     type: 'point', status: 'success' },
+                        { offset: 922,  time: '12:15:22', label: '东侧围墙人员徘徊', type: 'alert', status: 'danger' }
+                    ]
+                },
+                {
+                    id: 3, type: 'video', source: 'task_action', device: '轮式巡检机器人',
+                    saveTime: '2026-05-19 09:48:20', startTime: '2026-05-19 09:30:00', endTime: '2026-05-19 09:48:20',
+                    taskId: 'TASK-26003', taskName: 'B栋车间走廊夜巡',
+                    duration: '00:18:20', size: '245 MB',
+                    thumb: 'https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '09:30:00', label: '出发点',         type: 'point', status: 'success' },
+                        { offset: 420,  time: '09:37:00', label: '配电室门口',     type: 'point', status: 'success' },
+                        { offset: 720,  time: '09:42:00', label: '温度异常点',     type: 'alert', status: 'warning' },
+                        { offset: 1100, time: '09:48:20', label: '终点（回桩）',   type: 'point', status: 'success' }
+                    ]
+                },
+                {
+                    id: 4, type: 'video', source: 'task_action', device: '室内挂轨机器人',
+                    saveTime: '2026-05-18 23:55:00', startTime: '2026-05-18 23:30:00', endTime: '2026-05-18 23:55:00',
+                    taskId: 'TASK-26004', taskName: '配电房夜间巡检',
+                    duration: '00:25:00', size: '330 MB',
+                    thumb: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '23:30:00', label: '挂轨起点',       type: 'point', status: 'success' },
+                        { offset: 600,  time: '23:40:00', label: '1号主变',        type: 'point', status: 'success' },
+                        { offset: 1200, time: '23:50:00', label: '2号主变',        type: 'point', status: 'success' },
+                        { offset: 1500, time: '23:55:00', label: '挂轨终点',       type: 'point', status: 'success' }
+                    ]
+                },
+                {
+                    id: 5, type: 'video', source: 'task_action', device: '四足机器狗-Dog01',
+                    saveTime: '2026-05-18 10:25:45', startTime: '2026-05-18 10:00:00', endTime: '2026-05-18 10:25:45',
+                    taskId: 'TASK-26005', taskName: '一号厂区综合安全巡检',
+                    duration: '00:25:45', size: '335 MB',
+                    thumb: 'https://images.unsplash.com/photo-1581090464777-f3220bbe1b8b?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '10:00:00', label: '充电房（起点）', type: 'point', status: 'success' },
+                        { offset: 1545, time: '10:25:45', label: 'B栋出口（终点）', type: 'point', status: 'success' }
+                    ]
+                },
+                {
+                    id: 6, type: 'video', source: 'task_action', device: '四足机器狗-Dog03',
+                    saveTime: '2026-05-17 14:10:00', startTime: '2026-05-17 14:00:00', endTime: '2026-05-17 14:10:00',
+                    taskId: 'TASK-26006', taskName: '外围周界防范巡逻',
+                    duration: '00:10:00', size: '138 MB',
+                    thumb: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '14:00:00', label: '充电房（起点）', type: 'point', status: 'success' },
+                        { offset: 600,  time: '14:10:00', label: '任务完成',       type: 'point', status: 'success' }
+                    ]
+                },
+                {
+                    id: 7, type: 'video', source: 'task_action', device: '轮式巡检机器人',
+                    saveTime: '2026-05-16 08:20:00', startTime: '2026-05-16 08:00:00', endTime: '2026-05-16 08:20:00',
+                    taskId: 'TASK-26007', taskName: '电解槽车间走廊',
+                    duration: '00:20:00', size: '270 MB',
+                    thumb: 'https://images.unsplash.com/photo-1563207153-f404bf702a0a?auto=format&fit=crop&q=80&w=800',
+                    events: [
+                        { offset: 0,    time: '08:00:00', label: '出发点',         type: 'point', status: 'success' },
+                        { offset: 600,  time: '08:10:00', label: '电解槽A段',      type: 'point', status: 'success' },
+                        { offset: 1200, time: '08:20:00', label: '电解槽B段',      type: 'point', status: 'success' }
+                    ]
+                }
+            ].filter(item => !TaskVideoDeletions.has(videoDeletionId(item))));
+
+            // 所有设备列表（用于可搜索下拉）
+            const allDevices = computed(() => {
+                const set = new Set(mediaData.value.map(m => m.device));
+                return Array.from(set);
+            });
+
+            // 双向绑定的表单数据
+            const filters = ref({
+                device: '',
+                keyword: '',
+                startDate: '',
+                endDate: ''
+            });
+
+            // 设备下拉状态
+            const deviceDropdownOpen = ref(false);
+            const filteredDeviceOptions = computed(() => {
+                const kw = (filters.value.device || '').toLowerCase().trim();
+                if (!kw) return allDevices.value;
+                return allDevices.value.filter(d => d.toLowerCase().includes(kw));
+            });
+            const onDeviceInput = () => { deviceDropdownOpen.value = true; };
+            const selectDevice = (dev) => {
+                filters.value.device = dev === 'all' ? '' : dev;
+                deviceDropdownOpen.value = false;
+                applyFilters();
+            };
+            // 点击外部关闭设备下拉
+            const deviceDropdownRef = ref(null);
+            document.addEventListener('click', (e) => {
+                const el = deviceDropdownRef.value;
+                if (el && !el.contains(e.target)) deviceDropdownOpen.value = false;
+            });
+
+            // ================= 视频存储周期 (15-90 天) =================
+            const RETENTION_MIN = 15;
+            const RETENTION_MAX = 90;
+            const retentionDays = ref(30);              // 已生效的周期
+            const retentionDraft = ref(30);             // 编辑中的草稿
+            const retentionDropdownOpen = ref(false);
+            const retentionDropdownRef = ref(null);
+
+            const clampRetention = (n) => {
+                if (!Number.isFinite(n)) return RETENTION_MIN;
+                return Math.min(RETENTION_MAX, Math.max(RETENTION_MIN, Math.round(n)));
+            };
+            const adjustRetentionDays = (delta) => {
+                retentionDraft.value = clampRetention((retentionDraft.value || 0) + delta);
+            };
+            const cancelRetentionEdit = () => {
+                retentionDraft.value = retentionDays.value;
+                retentionDropdownOpen.value = false;
+            };
+            const confirmRetentionDays = async () => {
+                const v = clampRetention(Number(retentionDraft.value));
+                if (v === retentionDays.value) {
+                    // 未变化,仅关闭
+                    retentionDropdownOpen.value = false;
+                    return;
+                }
+                // 缩短周期时,二次确认
+                if (v < retentionDays.value) {
+                    const dropCount = countMediaBeyondDays(retentionDays.value) - countMediaBeyondDays(v);
+                    const msg = `⚠️ 存储周期将从 ${retentionDays.value} 天缩短为 ${v} 天。\n\n` +
+                                `预计将有 ${dropCount} 条历史视频超出新的存储周期,被系统自动删除,且无法恢复。\n\n` +
+                                `是否确认缩短?`;
+                    if (!(await PatrolUI.confirm(msg))) {
+                        // 取消:不应用,保留草稿让用户继续编辑
+                        return;
+                    }
+                }
+                retentionDays.value = v;
+                retentionDraft.value = v;
+                retentionDropdownOpen.value = false;
+                alert(`✅ 存储周期已更新为 ${v} 天。\n超过 ${v} 天的历史视频将被自动清理。`);
+            };
+
+            // 估算超出给定天数的视频数(基于任务开始时间 startTime 与今天比较)
+            const countMediaBeyondDays = (days) => {
+                if (!days || !Number.isFinite(days)) return 0;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const cutoff = today.getTime() - days * 24 * 3600 * 1000;
+                return mediaData.value.filter(item => {
+                    const ts = item.startTime ? Date.parse(item.startTime.replace(' ', 'T')) : NaN;
+                    return Number.isFinite(ts) && ts < cutoff;
+                }).length;
+            };
+
+            // 点击外部关闭存储周期下拉
+            document.addEventListener('click', (e) => {
+                const el = retentionDropdownRef.value;
+                if (el && !el.contains(e.target)) {
+                    if (retentionDropdownOpen.value) {
+                        retentionDraft.value = retentionDays.value; // 取消未保存修改
+                        retentionDropdownOpen.value = false;
+                    }
+                }
+            });
+
+            // 点击搜索后生效的实际过滤参数 (实现非实时搜索)
+            const activeFilters = ref({ ...filters.value });
+
+            // 获取按命名规则生成的文件名：设备名-日期-任务ID.mp4
+            const getFilename = (item) => {
+                const dateStr = item.saveTime.split(' ')[0].replace(/-/g, '');
+                return `${item.device}-${dateStr}-${item.taskId}.mp4`;
+            };
+
+            // 应用搜索 (点击搜索按钮时触发)
+            const applyFilters = () => {
+                activeFilters.value = { ...filters.value };
+                currentPage.value = 1;
+                selectedMedia.value = [];
+            };
+
+            // 头尾联动：清空起始日时同步清空结束日，避免"悬空"的结束日
+            const clearStartDate = () => {
+                filters.value.startDate = '';
+                filters.value.endDate = '';
+            };
+            // 头尾联动：监听起始日变化，保证结束日始终 ≥ 起始日
+            watch(() => filters.value.startDate, (newStart) => {
+                if (!newStart) {
+                    // 起始日被清空 → 结束日也要清空
+                    filters.value.endDate = '';
+                    return;
+                }
+                // 如果结束日早于新的起始日，自动把结束日推到起始日
+                if (filters.value.endDate && filters.value.endDate < newStart) {
+                    filters.value.endDate = newStart;
+                }
+            });
+
+            // ================= 日期范围选择器 =================
+            const dateRangeOpen = ref(false);
+            const dateRangeRef = ref(null);
+            const rangePickerStart = ref(''); // 临时起始日（弹层内）
+            const rangePickerEnd = ref('');   // 临时结束日（弹层内）
+            // 当前双月面板的"起始月"（左边面板所在月份，格式 YYYY-MM-01）
+            const rangePickerBase = ref(formatYmd(new Date()) + '-01');
+
+            // 工具：格式化为 YYYY-MM-DD
+            function formatYmd(d) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+            // 工具：解析 YYYY-MM-DD 为 Date
+            function parseYmd(s) {
+                if (!s) return null;
+                const [y, m, d] = s.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            }
+            // 工具：月份偏移
+            function shiftMonth(yyyymm01, delta) {
+                const d = parseYmd(yyyymm01.slice(0, 7) + '-01');
+                d.setMonth(d.getMonth() + delta);
+                return formatYmd(d).slice(0, 7) + '-01';
+            }
+
+            // 计算双月面板的单元格（每周一行，含上下月日期填充）
+            function buildMonthCells(year, month) {
+                // month: 1-12
+                const firstDay = new Date(year, month - 1, 1);
+                const startWeekday = firstDay.getDay(); // 0=周日
+                const daysInMonth = new Date(year, month, 0).getDate();
+                const prevMonthLastDay = new Date(year, month - 1, 0).getDate();
+                const today = formatYmd(new Date());
+                const cells = [];
+                // 上月填充
+                for (let i = startWeekday - 1; i >= 0; i--) {
+                    const d = new Date(year, month - 2, prevMonthLastDay - i);
+                    cells.push(buildCell(d, false, today));
+                }
+                // 当月
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const dt = new Date(year, month - 1, d);
+                    cells.push(buildCell(dt, true, today));
+                }
+                // 下月填充，凑齐 6 行 = 42 格
+                let nxt = 1;
+                while (cells.length < 42) {
+                    const dt = new Date(year, month, nxt++);
+                    cells.push(buildCell(dt, false, today));
+                }
+                return cells;
+            }
+            function buildCell(dt, inMonth, today) {
+                const ds = formatYmd(dt);
+                const day = dt.getDate();
+                const classes = [
+                    'h-8 flex items-center justify-center text-xs rounded-md transition select-none',
+                    inMonth ? 'text-slate-700 cursor-pointer' : 'text-slate-300 cursor-pointer',
+                    ds === today ? 'font-bold ring-1 ring-sky-300' : ''
+                ];
+                const style = {};
+                // 范围高亮
+                if (rangePickerStart.value && rangePickerEnd.value) {
+                    if (ds > rangePickerStart.value && ds < rangePickerEnd.value) {
+                        style.background = '#e0f2fe'; // 范围内淡色
+                        classes.push('text-sky-700');
+                    }
+                    if (ds === rangePickerStart.value || ds === rangePickerEnd.value) {
+                        classes.push('!bg-sky-600', '!text-white', 'font-bold', 'shadow-sm');
+                    }
+                } else if (rangePickerStart.value && ds === rangePickerStart.value) {
+                    classes.push('!bg-sky-600', '!text-white', 'font-bold', 'shadow-sm');
+                }
+                return { dateStr: ds, day, inMonth, classes, style };
+            }
+
+            // 双月显示
+            const rangePickerMonths = computed(() => {
+                const base = parseYmd(rangePickerBase.value);
+                const m1 = { year: base.getFullYear(), month: base.getMonth() + 1 };
+                const m2Date = new Date(base); m2Date.setMonth(m2Date.getMonth() + 1);
+                const m2 = { year: m2Date.getFullYear(), month: m2Date.getMonth() + 1 };
+                return [
+                    { ...m1, key: `${m1.year}-${m1.month}`, cells: buildMonthCells(m1.year, m1.month) },
+                    { ...m2, key: `${m2.year}-${m2.month}`, cells: buildMonthCells(m2.year, m2.month) }
+                ];
+            });
+
+            // 提示文案
+            const rangePickerHint = computed(() => {
+                if (!rangePickerStart.value) return '请先选择起始日期';
+                if (!rangePickerEnd.value) return '请选择结束日期';
+                return '已选好日期范围，点击「确定」生效';
+            });
+
+            // 切换月份（仅切换左边面板的基准月，右边随之联动）
+            const shiftRangeMonth = (delta) => {
+                rangePickerBase.value = shiftMonth(rangePickerBase.value, delta);
+            };
+
+            // 选择日期：先选起始日，再点结束日；如果已有完整范围再点则重新开始
+            const pickRangeDate = (ds) => {
+                if (!rangePickerStart.value || (rangePickerStart.value && rangePickerEnd.value)) {
+                    rangePickerStart.value = ds;
+                    rangePickerEnd.value = '';
+                    return;
+                }
+                // 已有起始日，未选结束日
+                if (ds < rangePickerStart.value) {
+                    // 选的比起始日还早 → 把它当新的起始日
+                    rangePickerStart.value = ds;
+                    rangePickerEnd.value = '';
+                    return;
+                }
+                rangePickerEnd.value = ds;
+            };
+
+            // 确认范围：写回 filters
+            const confirmDateRange = () => {
+                if (!rangePickerStart.value) { dateRangeOpen.value = false; return; }
+                filters.value.startDate = rangePickerStart.value;
+                filters.value.endDate = rangePickerEnd.value || rangePickerStart.value;
+                dateRangeOpen.value = false;
+            };
+
+            // 清空
+            const clearDateRange = () => {
+                rangePickerStart.value = '';
+                rangePickerEnd.value = '';
+                filters.value.startDate = '';
+                filters.value.endDate = '';
+                dateRangeOpen.value = false;
+            };
+
+            // 快捷选项：今天 / 近 7 天 / 近 30 天 / 本月 / 上月
+            const rangeShortcuts = [
+                { label: '今天', get: () => [new Date(), new Date()] },
+                { label: '近 7 天', get: () => [new Date(Date.now() - 6*86400000), new Date()] },
+                { label: '近 30 天', get: () => [new Date(Date.now() - 29*86400000), new Date()] },
+                {
+                    label: '本月',
+                    get: () => {
+                        const now = new Date();
+                        return [new Date(now.getFullYear(), now.getMonth(), 1), now];
+                    }
+                },
+                {
+                    label: '上月',
+                    get: () => {
+                        const now = new Date();
+                        const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        const last = new Date(now.getFullYear(), now.getMonth(), 0);
+                        return [first, last];
+                    }
+                }
+            ];
+            const applyRangeShortcut = (opt) => {
+                const [s, e] = opt.get();
+                rangePickerStart.value = formatYmd(s);
+                rangePickerEnd.value = formatYmd(e);
+            };
+
+            // 打开弹层时同步临时选区，并定位到当前 filters 的起始月
+            watch(dateRangeOpen, (open) => {
+                if (open) {
+                    rangePickerStart.value = filters.value.startDate || '';
+                    rangePickerEnd.value = filters.value.endDate || '';
+                    const base = filters.value.startDate
+                        ? filters.value.startDate.slice(0, 7) + '-01'
+                        : formatYmd(new Date()).slice(0, 7) + '-01';
+                    rangePickerBase.value = base;
+                }
+            });
+
+            // 点击外部关闭弹层
+            document.addEventListener('click', (e) => {
+                const el = dateRangeRef.value;
+                if (el && !el.contains(e.target)) dateRangeOpen.value = false;
+            });
+
+            // 过滤逻辑 (基于 activeFilters)
+            const displayMedia = computed(() => {
+                return mediaData.value.filter(item => {
+                    const f = activeFilters.value;
+                    const matchDevice = !f.device || item.device === f.device;
+
+                    let matchKeyword = true;
+                    if (f.keyword && f.keyword.trim()) {
+                        const kw = f.keyword.toLowerCase();
+                        matchKeyword = (item.taskName && item.taskName.toLowerCase().includes(kw)) ||
+                                       (item.taskId && item.taskId.toLowerCase().includes(kw));
+                    }
+
+                    // 时间范围匹配：与视频存储时间（saveTime）比较
+                    let matchDate = true;
+                    const itemDate = item.saveTime.split(' ')[0]; // 'YYYY-MM-DD'
+                    if (f.startDate && f.endDate) {
+                        matchDate = itemDate >= f.startDate && itemDate <= f.endDate;
+                    } else if (f.startDate) {
+                        matchDate = itemDate >= f.startDate;
+                    } else if (f.endDate) {
+                        matchDate = itemDate <= f.endDate;
+                    }
+
+                    return matchDevice && matchKeyword && matchDate;
+                });
+            });
+
+            // 分页计算
+            const totalPages = computed(() => Math.ceil(displayMedia.value.length / pageSize.value));
+            const paginatedMedia = computed(() => {
+                const start = (currentPage.value - 1) * pageSize.value;
+                return displayMedia.value.slice(start, start + pageSize.value);
+            });
+
+            const resetFilters = () => {
+                filters.value = { device: '', keyword: '', startDate: '', endDate: '' };
+                applyFilters(); // 重置后立刻执行一次搜索
+            };
+
+            const openMediaModal = (item) => {
+                activeMedia.value = item;
+                activeEventIdx.value = -1;
+            };
+
+            const closeModal = () => {
+                // 主动暂停播放中的视频
+                if (videoPlayer.value) { try { videoPlayer.value.pause(); } catch(e){} }
+                activeMedia.value = null;
+                activeEventIdx.value = -1;
+            };
+
+            // 时间轴事件跳转定位
+            const seekToEvent = (ev) => {
+                if (!ev) return;
+                const idx = activeMedia.value ? activeMedia.value.events.findIndex(e => e === ev) : -1;
+                activeEventIdx.value = idx;
+                const player = videoPlayer.value;
+                if (player && typeof ev.offset === 'number') {
+                    player.currentTime = ev.offset;
+                    player.play().catch(() => {});
+                }
+            };
+
+            // ================= 列表操作相关 =================
+            const toggleSelectAll = (e) => {
+                if (e.target.checked) {
+                    selectedMedia.value = paginatedMedia.value.map(i => i.id);
+                } else {
+                    selectedMedia.value = [];
+                }
+            };
+
+            const toggleSelectRow = (id) => {
+                const idx = selectedMedia.value.indexOf(id);
+                if (idx === -1) selectedMedia.value.push(id);
+                else selectedMedia.value.splice(idx, 1);
+            };
+
+            // 下载单条
+            const downloadSingle = (item) => {
+                alert(`开始下载: ${getFilename(item)}`);
+            };
+
+            // 批量下载
+            const bulkDownload = () => {
+                alert(`开始批量打包下载 ${selectedMedia.value.length} 个文件`);
+                selectedMedia.value = [];
+            };
+
+            function removeVideos(items) {
+                try {
+                    TaskVideoDeletions.remove(items.map(videoDeletionId));
+                } catch (error) {
+                    alert('删除失败，请重试。');
+                    return;
+                }
+                const ids = new Set(items.map(item => item.id));
+                mediaData.value = mediaData.value.filter(item => !ids.has(item.id));
+                selectedMedia.value = selectedMedia.value.filter(id => !ids.has(id));
+                if (ids.has(activeMedia.value?.id)) closeModal();
+            }
+
+            // 单条删除
+            const deleteSingle = async item => {
+                if (await PatrolUI.confirm(`确定要永久删除文件：\n${getFilename(item)}\n此操作不可恢复！`)) {
+                    removeVideos([item]);
+                }
+            };
+
+            // 批量删除
+            const bulkDelete = async () => {
+                if (await PatrolUI.confirm(`确定要批量永久删除选中的 ${selectedMedia.value.length} 个文件吗？\n此操作不可恢复！`)) {
+                    removeVideos(mediaData.value.filter(item => selectedMedia.value.includes(item.id)));
+                }
+            };
+
+            return {
+                viewMode, filters, displayMedia, resetFilters, applyFilters,
+                clearStartDate,
+                // 日期范围选择器
+                dateRangeOpen, dateRangeRef,
+                rangePickerStart, rangePickerEnd, rangePickerMonths,
+                rangePickerHint, shiftRangeMonth, pickRangeDate,
+                confirmDateRange, clearDateRange, rangeShortcuts, applyRangeShortcut,
+                allDevices, deviceDropdownOpen, deviceDropdownRef,
+                filteredDeviceOptions, onDeviceInput, selectDevice,
+                // 存储周期
+                retentionDays, retentionDraft, retentionDropdownOpen, retentionDropdownRef,
+                adjustRetentionDays, cancelRetentionEdit, confirmRetentionDays,
+                activeMedia, openMediaModal, closeModal, getFilename,
+                currentPage, pageSize, totalPages, paginatedMedia,
+                selectedMedia, toggleSelectAll, toggleSelectRow,
+                downloadSingle, bulkDownload, deleteSingle, bulkDelete,
+                videoPlayer, activeEventIdx, seekToEvent
+            };
+        }
+    }).mount('#app');
+</script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

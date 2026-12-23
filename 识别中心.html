@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>识别中心 - 巡检智控平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+    <script src="recognition-export.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        body { background-color: #eef0f3; color: #111827; }
+
+        /* ====== 整体外壳 ====== */
+        .app-shell { max-width: 1600px; margin: 0 auto; padding: 20px; min-height: 100vh; display: flex; flex-direction: column; gap: 14px; }
+
+        /* ====== 顶部导航 ====== */
+        .top-nav { display: flex; align-items: center; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); padding: 8px 20px; gap: 24px; }
+        .logo { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: #111827; }
+        .logo i { font-size: 20px; color: #2563eb; }
+        .nav-menu { display: flex; gap: 24px; flex: 1; }
+        .nav-menu a { text-decoration: none; color: #4b5563; font-size: 14px; padding: 8px 0; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .nav-menu a:hover { color: #111827; }
+        .nav-menu a.active { color: #2563eb; border-bottom: 2px solid #2563eb; }
+        .nav-extra { display: flex; align-items: center; gap: 16px; color: #4b5563; cursor: pointer; }
+
+        /* ====== 子导航 (大分类) ====== */
+        .sub-nav-bar { display: flex; align-items: center; justify-content: space-between; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); padding: 6px; }
+        .sub-nav-tabs { display: inline-flex; background: #f3f4f6; border-radius: 6px; padding: 4px; gap: 2px; }
+        .sub-nav-btn { padding: 6px 16px; font-size: 13px; border-radius: 4px; cursor: pointer; border: none; background: transparent; color: #4b5563; font-weight: 500; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
+        .sub-nav-btn:hover { color: #111827; }
+        .sub-nav-btn.active { background: #fff; color: #111827; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .sub-nav-btn.active.task { color: #2563eb; }
+        .sub-nav-btn.active.device { color: #dc2626; }
+        .sub-nav-btn.active i { color: inherit; }
+        .view-toggle { display: flex; gap: 4px; padding: 4px; }
+        .view-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: #9ca3af; background: transparent; border: none; transition: all 0.15s; }
+        .view-btn:hover { background: #f3f4f6; color: #4b5563; }
+        .view-btn.active { background: #eff6ff; color: #2563eb; }
+
+        /* ====== 工具栏 ====== */
+        .toolbar { background: #fff; padding: 16px 20px; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+        .filter-item { display: flex; flex-direction: column; gap: 6px; }
+        .filter-item label { font-size: 12px; color: #6b7280; font-weight: 500; }
+        .filter-item input, .filter-item select { padding: 7px 12px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 13px; background: #fff; outline: none; min-width: 130px; }
+        .filter-item input:focus, .filter-item select:focus { border-color: #2563eb; }
+        .btn { padding: 7px 16px; border-radius: 4px; font-size: 13px; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; outline: none; transition: all 0.2s; }
+        .btn-default { background: #fff; color: #4b5563; border: 1px solid #d1d5db; }
+        .btn-default:hover { background: #f3f4f6; border-color: #9ca3af; }
+        .btn-primary { background: #2563eb; color: #fff; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-danger { background: #dc2626; color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-warning { background: #ea580c; color: #fff; }
+        .btn-warning:hover { background: #c2410c; }
+        .btn-success { background: #16a34a; color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-blue-soft { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .btn-blue-soft:hover { background: #dbeafe; border-color: #93c5fd; }
+        .btn:disabled { cursor: not-allowed; opacity: 0.5; }
+
+        /* ====== 标签 / 状态 ====== */
+        .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; white-space: nowrap; }
+        .tag-danger { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+        .tag-warning { background: #ffedd5; color: #ea580c; border-color: #fdba74; }
+        .tag-info { background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; }
+        .tag-success { background: #dcfce7; color: #15803d; border-color: #86efac; }
+        .tag-gray { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; }
+        /* .tag-converted 已移除:工单流转下线 */
+        .tag.status-pending { background: #ffedd5; color: #ea580c; border-color: #fdba74; }
+        .tag.status-confirmed { background: #dcfce7; color: #15803d; border-color: #86efac; }
+        .tag.status-false-closed { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; }
+        .tag.status-processing { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+        .tag.status-completed { background: #dcfce7; color: #15803d; border-color: #86efac; }
+        .tag.status-closed { background: #f3f4f6; color: #6b7280; border-color: #d1d5db; }
+        .tag.status-unable { background: #fef9c3; color: #a16207; border-color: #fde68a; }
+        .tag.status-overdue { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+
+        /* ====== 表格 ====== */
+        .content-container { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+        .data-panel { flex: 1; min-height: 0; overflow-y: auto; background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .recognition-data-table { min-width: 1135px; }
+        .data-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .data-table th, .data-table td { padding: 14px 16px; border-bottom: 1px solid #e5e7eb; font-size: 13px; vertical-align: middle; }
+        .data-table th { background: #f9fafb; color: #4b5563; font-weight: 500; position: sticky; top: 0; z-index: 5; }
+        .data-table tbody tr { transition: background 0.15s; }
+        .data-table tbody tr:hover { background: #f8fafc; }
+
+        .alert-thumb { width: 64px; height: 40px; border-radius: 4px; border: 1px solid #e5e7eb; overflow: hidden; cursor: pointer; transition: all 0.2s; display: inline-block; }
+        .alert-thumb:hover { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.2); }
+        .alert-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        /* 无图占位 (列表 thumb) */
+        .alert-thumb .no-thumb { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f3f4f6; color: #9ca3af; font-size: 9px; gap: 1px; }
+        .alert-thumb .no-thumb i { font-size: 13px; opacity: 0.7; }
+        /* 无图占位 (卡片) */
+        .card-img .no-image { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #f3f4f6, #e5e7eb); color: #9ca3af; gap: 4px; }
+        .card-img .no-image i { font-size: 28px; opacity: 0.6; }
+        .card-img .no-image span { font-size: 11px; }
+        /* 详情弹窗无图占位 */
+        .img-preview .no-image-large { width: 100%; height: 100%; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #f3f4f6, #e5e7eb); color: #9ca3af; gap: 8px; border-radius: 4px; }
+        .img-preview .no-image-large i { font-size: 56px; opacity: 0.4; }
+        .img-preview .no-image-large span { font-size: 13px; }
+
+        .op-cell { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; }
+        .op-btn { padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; border: 1px solid transparent; font-weight: 500; transition: all 0.15s; background: transparent; }
+        .op-btn-primary { background: #fee2e2; color: #dc2626; border-color: #fecaca; }
+        .op-btn-primary:hover { background: #fecaca; color: #b91c1c; }
+        .op-btn-default { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+        .op-btn-default:hover { background: #e5e7eb; }
+        .op-btn-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .op-btn-blue:hover { background: #dbeafe; border-color: #93c5fd; }
+        .op-btn-green { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .op-btn-green:hover { background: #d1fae5; border-color: #6ee7b7; }
+        .op-btn-icon { border: 1px solid #e5e7eb; background: #fff; color: #2563eb; width: 26px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+        .op-btn-icon:hover { background: #eff6ff; border-color: #93c5fd; }
+
+        /* ====== 卡片视图 ====== */
+        .card-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding: 16px; }
+        .card-item { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.04); transition: all 0.2s; display: flex; flex-direction: column; }
+        .card-item:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.08); border-color: #93c5fd; }
+        .card-img { height: 140px; width: 100%; position: relative; cursor: pointer; overflow: hidden; background: #111; }
+        .card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; opacity: 0.95; }
+        .card-item:hover .card-img img { transform: scale(1.04); opacity: 1; }
+        .card-img .level-tag { position: absolute; top: 8px; right: 8px; }
+        .card-body { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+        .card-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+        .card-title { font-weight: 600; color: #111827; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .card-meta { font-size: 12px; color: #6b7280; display: flex; align-items: center; gap: 4px; }
+        .card-meta.mono { font-family: ui-monospace, monospace; font-size: 11px; }
+        .card-bottom { padding: 10px 14px; border-top: 1px solid #f3f4f6; display: flex; gap: 6px; background: #fafafa; }
+        .card-bottom .op-btn { flex: 1; padding: 5px 8px; font-size: 12px; }
+
+        /* ====== 设备告警卡片 ====== */
+        .device-card { border-left: 4px solid #ccc; }
+        .device-card.level-critical { border-left-color: #dc2626; }
+        .device-card.level-warning { border-left-color: #ea580c; }
+        .device-card.level-info { border-left-color: #2563eb; }
+        .device-card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+        .device-card-head { display: flex; align-items: center; gap: 10px; }
+        .device-icon { width: 36px; height: 36px; border-radius: 6px; background: #f3f4f6; display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 16px; flex-shrink: 0; }
+        .device-card-body .error-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 8px 10px; }
+        .error-box .code { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 600; color: #dc2626; margin-bottom: 4px; }
+        .error-box .desc { font-size: 12px; color: #4b5563; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* ====== 弹窗 ====== */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(17, 24, 39, 0.6); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #fff; border-radius: 10px; max-width: 90%; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); animation: slideDown 0.2s ease-out; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; }
+        .modal.modal-wide { width: 1100px; }
+        .modal.modal-md { width: 480px; }
+        .modal.modal-lg { width: 540px; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .modal-header { padding: 16px 20px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .modal-header h3 { font-size: 15px; font-weight: 600; color: #111827; display: flex; align-items: center; gap: 8px; }
+        .modal-header .close { color: #6b7280; font-size: 18px; cursor: pointer; }
+        .modal-header .close:hover { color: #dc2626; }
+
+        .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-height: 0; flex: 1; overflow: hidden; }
+        .modal-body.scrollable { overflow-y: auto; }
+        .modal-footer { padding: 14px 20px; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; gap: 10px; background: #f9fafb; flex-shrink: 0; }
+
+        /* ====== 任务告警详情布局 ====== */
+        .detail-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; flex: 1; min-height: 0; }
+        .detail-col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+        .img-preview { width: 100%; height: 420px; background: #111; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; border: 1px solid #e5e7eb; }
+        .img-preview img { width: 100%; height: 100%; object-fit: contain; }
+        .img-preview .img-overlay { position: absolute; bottom: 12px; left: 12px; padding: 5px 10px; border-radius: 4px; background: rgba(0,0,0,0.6); color: #fff; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+
+        .info-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+        .info-card-title { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+        .info-card-title .extra { margin-left: auto; font-size: 11px; color: #9ca3af; font-weight: normal; }
+        .info-row { display: flex; gap: 10px; padding: 6px 0; font-size: 13px; line-height: 1.5; align-items: center; }
+        .info-row .lbl { color: #6b7280; min-width: 76px; flex-shrink: 0; font-size: 12px; }
+        .info-row .val { color: #111827; flex: 1; word-break: break-all; min-width: 0; }
+        .info-row .val.mono { font-family: ui-monospace, monospace; font-size: 12px; }
+
+        .alert-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .alert-header .type-name { font-size: 18px; font-weight: 600; color: #111827; }
+        .alert-header .header-tags { display: flex; gap: 6px; margin-left: auto; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+        .info-grid > div { font-size: 13px; }
+        .info-grid .lbl { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+        .info-grid .val { color: #111827; font-weight: 500; }
+
+        .remark-box { background: #fefce8; border: 1px solid #fde68a; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #713f12; margin-top: 8px; }
+        .remark-box .title { font-weight: 600; color: #a16207; margin-bottom: 4px; }
+
+        /* ====== 地图栅格 ====== */
+        .grid-map-bg {
+            background-color: #f8fafc;
+            background-image: linear-gradient(#e5e7eb 1px, transparent 1px), linear-gradient(90deg, #e5e7eb 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .map-pin { position: absolute; width: 18px; height: 18px; background: #dc2626; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(220,38,38,0.2), 0 0 12px rgba(220,38,38,0.6); display: flex; align-items: center; justify-content: center; animation: pinPulse 1.6s ease-in-out infinite; }
+        .map-pin::before { content: ''; width: 6px; height: 6px; background: #fff; border-radius: 50%; }
+        @keyframes pinPulse { 0%,100% { box-shadow: 0 0 0 4px rgba(220,38,38,0.2), 0 0 12px rgba(220,38,38,0.6); } 50% { box-shadow: 0 0 0 10px rgba(220,38,38,0.1), 0 0 16px rgba(220,38,38,0.7); } }
+
+        .empty-state { padding: 60px 20px; text-align: center; color: #9ca3af; }
+        .empty-state i { font-size: 48px; opacity: 0.4; margin-bottom: 12px; display: block; }
+        .empty-state p { font-size: 14px; }
+
+        /* ====== 分页 ====== */
+        .pagination-area {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; border-top: 1px solid #f1f5f9; background: #fafbfc;
+            font-size: 12px; color: #6b7280; gap: 12px;
+        }
+        /* 视图切换 (工具栏内嵌) */
+        .view-btn-inline {
+            width: 30px; height: 30px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 4px; background: transparent; border: none;
+            cursor: pointer; color: #9ca3af; transition: all 0.15s;
+        }
+        .view-btn-inline:hover { color: #4b5563; }
+        .view-btn-inline.active { background: #fff; color: #2563eb; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+        /* ====== 表单 ====== */
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group label { font-size: 13px; font-weight: 500; color: #374151; }
+        .form-group .required { color: #dc2626; }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 8px 12px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 13px; outline: none; font-family: inherit; background: #fff;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #2563eb; }
+        .form-group textarea { resize: vertical; min-height: 70px; }
+        .form-group .help { font-size: 11px; color: #9ca3af; }
+
+        .info-banner { background: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #1e40af; display: flex; align-items: flex-start; gap: 8px; line-height: 1.6; }
+        .info-banner.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+        /* ====== transition ====== */
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+        .scale-enter-active, .scale-leave-active { transition: all 0.2s ease; }
+        .scale-enter-from, .scale-leave-to { opacity: 0; transform: scale(0.95); }
+
+/* ====== 浮动批量操作栏 (选中后从屏幕底部弹出, 避免挤工具栏) ====== */
+.bulk-bar {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+    color: #fff;
+    border-radius: 12px;
+    padding: 8px 8px 8px 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 14px 36px rgba(37,99,235,0.38), 0 4px 12px rgba(0,0,0,0.12);
+    z-index: 900;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.bulk-bar > i.fa-check-square-o { font-size: 15px; opacity: 0.9; }
+.bulk-bar .count-num {
+    background: rgba(255,255,255,0.22);
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 11px;
+    font-size: 12px;
+    font-weight: 700;
+    margin: 0 4px 0 2px;
+    font-family: ui-monospace, monospace;
+}
+.bulk-bar .bulk-bar-divider {
+    width: 1px; height: 18px;
+    background: rgba(255,255,255,0.28);
+}
+.bulk-bar .btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.3);
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    transition: all 0.15s;
+    font-family: inherit;
+}
+.bulk-bar .btn:hover {
+    background: rgba(255,255,255,0.28);
+    border-color: rgba(255,255,255,0.55);
+}
+.bulk-bar .btn-primary {
+    background: #fff;
+    color: #1d4ed8;
+    border-color: #fff;
+    font-weight: 600;
+}
+.bulk-bar .btn-primary:hover {
+    background: #eff6ff;
+    color: #1e40af;
+}
+.bulk-bar .bb-close {
+    width: 28px; height: 28px;
+    border: 0; background: transparent;
+    color: rgba(255,255,255,0.7);
+    border-radius: 6px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0;
+    font-size: 13px;
+    margin-left: -2px;
+}
+.bulk-bar .bb-close:hover {
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+}
+.bulk-bar-enter-active, .bulk-bar-leave-active {
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+.bulk-bar-enter-from, .bulk-bar-leave-to {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+}
+
+        /* ====== 算法标签颜色 ====== */
+        .algo-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+        .algo-helmet  { background: #fef3c7; color: #92400e; border-color: #fde68a; }   /* 安全帽 */
+        .algo-uniform { background: #dbeafe; color: #1e3a8a; border-color: #bfdbfe; }   /* 反光衣 */
+        .algo-door    { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }   /* 卷帘门 */
+        .algo-gauge   { background: #dcfce7; color: #166534; border-color: #bbf7d0; }   /* 数字仪表 */
+        .algo-thermal { background: #fee2e2; color: #991b1b; border-color: #fecaca; }   /* 仪器温度 */
+        .algo-plate   { background: #e0f2fe; color: #075985; border-color: #bae6fd; }   /* 车牌识别 */
+        .algo-face    { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }   /* 人脸识别 */
+        .algo-success { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }   /* 识别记录-正常态 */
+
+        /* ====== 读数展示 (列表单元格) ====== */
+        .reading-cell { display: inline-flex; flex-direction: column; gap: 2px; font-size: 12px; line-height: 1.3; padding: 4px 6px; border-radius: 4px; background: #fef2f2; border: 1px solid #fecaca; min-width: 140px; }
+        .reading-cell .v { font-family: ui-monospace, monospace; font-weight: 700; color: #b91c1c; font-size: 13px; }
+        .reading-cell .meta { color: #6b7280; font-size: 11px; }
+        .reading-cell .meta b { color: #374151; font-weight: 600; }
+
+        /* ====== sparkline 趋势图 (CSS 容器, SVG 由 Vue 模板渲染以支持 hover) ====== */
+        .sparkline { display: block; width: 100%; height: 110px; background: #f9fafb; border: 1px solid #f1f5f9; border-radius: 4px; }
+
+        /* ====== 新增状态 tag 变体 ====== */
+        .tag-confirmed     { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .tag-false-closed  { background: #f3f4f6; color: #6b7280; border-color: #e5e7eb; text-decoration: line-through; text-decoration-color: #9ca3af; }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ====== ComboFilter (可输入下拉) ====== */
+        .combo-filter { position: relative; }
+        .combo-filter input { padding-right: 24px; cursor: pointer; }
+        .combo-filter .combo-caret { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); color: #9ca3af; pointer-events: none; font-size: 11px; }
+        .combo-filter .combo-panel { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-height: 220px; overflow-y: auto; z-index: 50; }
+        .combo-filter .combo-option { padding: 6px 10px; font-size: 13px; cursor: pointer; color: #374151; }
+        .combo-filter .combo-option:hover, .combo-filter .combo-option.active { background: #eff6ff; color: #2563eb; }
+        .combo-filter .combo-option.empty { color: #9ca3af; cursor: default; background: transparent; }
+
+        /* 错误码 chip (设备告警) */
+        .error-code-popover { display: none; } /* 旧 popover 残留, 已不再使用 */
+
+        /* 错误描述行内「展开更多描述」按钮 + 展开面板 */
+        .desc-expand-btn {
+            margin-top: 6px;
+            padding: 2px 8px;
+            font-size: 11px;
+            color: #2563eb;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .desc-expand-btn:hover { background: #dbeafe; }
+        .desc-expand-row td { border-top: 0; }
+        .desc-expand-panel {
+            padding: 10px 16px 14px 32px;
+            border-left: 3px solid #fee2e2;
+            background: #f9fafb;
+        }
+        .desc-expand-panel .dep-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #374151;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+        .desc-expand-panel .dep-list { padding-top: 6px; }
+        .desc-expand-panel .dep-item {
+            padding: 8px 0;
+            border-bottom: 1px dashed #f3f4f6;
+        }
+        .desc-expand-panel .dep-item:last-child { border-bottom: none; }
+        .desc-expand-panel .dep-desc {
+            font-size: 12px;
+            color: #374151;
+            line-height: 1.6;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="patrol-shell.css?v=20261130-3">
+    <style>
+        body.patrol-shell-page #app { height: 100%; min-height: 0; }
+        body.patrol-shell-page .app-shell { width: 100%; max-width: 1680px; height: 100%; min-height: 0; margin: 0 auto; padding: 20px 24px; gap: 16px; overflow: hidden; }
+        body.patrol-shell-page .filter-item { gap: 7px; }
+        body.patrol-shell-page .filter-item label { color: #646a73; font-size: 12px; font-weight: 500; line-height: 18px; }
+        body.patrol-shell-page .filter-item input,
+        body.patrol-shell-page .filter-item select,
+        body.patrol-shell-page .filter-input { height: 36px; padding: 0 12px; border-color: #dfe3e8; border-radius: 6px; color: #1f2329; font-size: 13px; line-height: 34px; box-shadow: none; }
+        body.patrol-shell-page select.filter-input,
+        body.patrol-shell-page .filter-item select { appearance: none; padding-right: 34px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238f959e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center; }
+        body.patrol-shell-page input[type="date"].filter-input,
+        body.patrol-shell-page .filter-item input[type="date"] { padding-right: 8px; }
+        body.patrol-shell-page .combo-filter .filter-input { padding-right: 34px; }
+        body.patrol-shell-page .combo-caret { right: 12px; color: #8f959e; }
+        body.patrol-shell-page .btn { height: 36px; padding: 0 16px; border-radius: 6px; font-size: 13px; }
+        body.patrol-shell-page .data-panel { min-height: 0; border: 1px solid #e5e6eb; border-radius: 12px; box-shadow: 0 2px 8px rgba(31,35,41,.04); overflow: hidden; display: flex; flex-direction: column; }
+        body.patrol-shell-page .data-panel-scroll { flex: 1; min-height: 0; overflow: auto; }
+        body.patrol-shell-page .data-table { table-layout: fixed; }
+        body.patrol-shell-page .data-table thead th { height: 42px; padding: 0 14px; color: #646a73; font-size: 12px; font-weight: 500; line-height: 42px; background: #f7f8fa; white-space: nowrap; }
+        body.patrol-shell-page .data-table tbody tr { height: 64px; }
+        body.patrol-shell-page .data-table tbody td { height: 64px; padding: 8px 14px; color: #1f2329; font-size: 13px; line-height: 20px; vertical-align: middle; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+        body.patrol-shell-page .data-table tbody tr.row-alert-strip > td:first-child { padding-left: 14px; }
+        body.patrol-shell-page .device-alert-table { min-width: 1120px; }
+        body.patrol-shell-page .device-error-code { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+        body.patrol-shell-page .device-raw-code { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#6b7280; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
+        body.patrol-shell-page .alert-thumb { width: 64px; height: 40px; border-radius: 6px; }
+        body.patrol-shell-page .op-cell { gap: 8px; justify-content: flex-start; }
+        body.patrol-shell-page .op-btn { height: 30px; padding: 0 10px; border-radius: 6px; font-size: 12px; line-height: 28px; white-space: nowrap; }
+        body.patrol-shell-page .recognition-data-table .op-cell { gap: 5px; }
+        body.patrol-shell-page .recognition-data-table .op-btn { padding-inline: 7px; }
+        .recognition-record-time { white-space: nowrap; }
+        body.patrol-shell-page .pagination-area { min-height: 53px; padding: 10px 24px; border-top-color: #e5e6eb; background: #fff; }
+        body.patrol-shell-page .card-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; padding:16px; }
+        body.patrol-shell-page .card-item { border-color:#e5e6eb; border-radius:10px; box-shadow:none; transform:none; }
+        body.patrol-shell-page .card-item:hover { transform:translateY(-2px); border-color:#bfdbfe; box-shadow:0 8px 22px rgba(30,64,175,.09); }
+        body.patrol-shell-page .data-panel.card-mode-panel { overflow:visible; border-color:transparent; background:transparent; box-shadow:none; }
+        body.patrol-shell-page .card-mode-panel .data-panel-scroll { overflow:auto; background:transparent; }
+        body.patrol-shell-page .card-mode-panel .card-grid { padding:0; }
+        body.patrol-shell-page .card-mode-panel .pagination-area { margin-top:16px; border:1px solid #e5e6eb; border-radius:12px; box-shadow:0 2px 8px rgba(31,35,41,.04); }
+        @media (max-width: 1366px) { body.patrol-shell-page .app-shell { padding: 16px 18px; } }
+    </style>
+    <script defer src="patrol-shell.js?v=20261130-2"></script>
+  <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
+  <script defer src="patrol-ui.js?v=20261016-1"></script>
+<link rel="stylesheet" href="alert-linkage-ui.css?v=shared-recognition-detail"><script src="alert-linkage-ui.js?v=shared-recognition-detail"></script>
+<script src="task-results-data.js?v=thermal-hotspot"></script>
+<link rel="stylesheet" href="patrol-filters.css?v=20261130-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-ui="true" data-patrol-ui="recognition" data-patrol-page="recognition" class="patrol-shell-page">
+<div id="app">
+    <div class="app-shell unified-page-content">
+
+        <!-- 工具栏: 筛选 (统一筛选栏, 内部按 alertSource 区分字段) + 视图切换 -->
+        <div class="toolbar unified-filter-card standard-filter recognition-filter-bar">
+            <!-- 设备名称 (task / normal / device 共用) -->
+            <div class="filter-item standard-filter-field">
+                <label class="form-label">设备名称</label>
+                <combo-filter v-if="alertSource === 'task'"
+                    v-model="filters.deviceName"
+                    :options="comboOptions('task','device')"
+                    combo-key="taskDevice"
+                    placeholder="全部设备"></combo-filter>
+                <combo-filter v-else-if="alertSource === 'normal'"
+                    v-model="filters.deviceName"
+                    :options="comboOptions('normal','device')"
+                    combo-key="normalDevice"
+                    placeholder="全部设备"></combo-filter>
+                <combo-filter v-else
+                    v-model="filters.deviceName"
+                    :options="comboOptions('device','device')"
+                    combo-key="deviceDevice"
+                    placeholder="全部设备"></combo-filter>
+            </div>
+            <!-- 算法类型 (task + normal 共用) -->
+            <div class="filter-item standard-filter-field" v-if="alertSource !== 'device'">
+                <label class="form-label">算法类型</label>
+                <combo-filter v-if="alertSource === 'task'"
+                    v-model="filters.alertType"
+                    :options="algoOptionsForTask"
+                    combo-key="taskAlgo"
+                    :label-fn="algoLabel"
+                    placeholder="全部算法"></combo-filter>
+                <combo-filter v-else
+                    v-model="filters.alertType"
+                    :options="comboOptions('normal','algo')"
+                    combo-key="normalAlgo"
+                    :label-fn="algoLabel"
+                    placeholder="全部算法"></combo-filter>
+            </div>
+            <!-- 告警级别 (task) / 识别结果 (normal) -->
+            <div class="filter-item standard-filter-field filter-compact" v-if="alertSource === 'task'">
+                <label class="form-label">告警级别</label>
+                <select v-model="filters.level" class="filter-input form-select">
+                    <option value="">全部</option>
+                    <option value="紧急">紧急</option>
+                    <option value="警告">警告</option>
+                    <option value="提示">提示</option>
+                </select>
+            </div>
+            <div class="filter-item standard-filter-field filter-compact" v-if="alertSource === 'normal'">
+                <label class="form-label">识别结果</label>
+                <select v-model="filters.result" class="filter-input form-select">
+                    <option value="">全部</option>
+                    <option value="正常">正常</option>
+                    <option value="异常">异常</option>
+                </select>
+            </div>
+            <!-- 告警状态 (仅 task): UI 文案简化 待处理 / 正报 / 误报 -->
+            <div class="filter-item standard-filter-field filter-compact" v-if="alertSource === 'task'">
+                <label class="form-label">告警状态</label>
+                <select v-model="filters.status" class="filter-input form-select">
+                    <option value="">全部</option>
+                    <option value="待处理">待处理</option>
+                    <option value="正报">正报</option>
+                    <option value="误报">误报</option>
+                </select>
+            </div>
+            <!-- 关联地图 (仅 task) -->
+            <div class="filter-item standard-filter-field" v-if="alertSource === 'task'">
+                <label class="form-label">关联地图</label>
+                <combo-filter v-model="filters.map"
+                    :options="comboOptions('task','map')"
+                    combo-key="taskMap"
+                    placeholder="全部地图"></combo-filter>
+            </div>
+            <!-- 任务名称 (仅 normal) -->
+            <div class="filter-item standard-filter-field" v-if="alertSource === 'normal'">
+                <label class="form-label">任务名称</label>
+                <combo-filter v-model="filters.taskName"
+                    :options="comboOptions('normal','task')"
+                    combo-key="normalTask"
+                    placeholder="全部任务"></combo-filter>
+            </div>
+            <div class="filter-item standard-filter-field filter-dates">
+                <label class="form-label" for="recognition-start-date">{{ alertSource === 'normal' ? '识别时间' : '告警时间' }}</label>
+                <div class="unified-date-range recognition-date-range" role="group" :aria-label="alertSource === 'normal' ? '识别时间范围' : '告警时间范围'">
+                    <input id="recognition-start-date" type="date" v-model="filters.startDate" aria-label="开始日期">
+                    <span class="text-slate-400" aria-hidden="true">至</span>
+                    <input type="date" v-model="filters.endDate" aria-label="结束日期">
+                </div>
+            </div>
+            <div class="standard-filter-actions">
+            <button class="filter-action filter-search btn btn-primary" @click="applyFilters"><i class="fa fa-search"></i> 查询</button>
+            <button class="filter-action filter-reset btn btn-default" @click="resetFilters"><i class="fa fa-refresh"></i> 重置</button>
+            </div>
+            <!-- 批量下载已迁移至底部浮动栏, 不再占用工具栏 -->
+            <!-- 视图切换, 推到筛选栏最右边 (设备告警仅表格, 不显示切换) -->
+            <div v-show="alertSource !== 'device'" class="unified-view-toggle">
+                <button :class="['unified-view-btn', { active: viewMode === 'list' }]" @click="viewMode = 'list'" title="列表视图">
+                    <i class="fa fa-list-ul"></i><span>列表</span>
+                </button>
+                <button :class="['unified-view-btn', { active: viewMode === 'card' }]" @click="viewMode = 'card'" title="卡片视图">
+                    <i class="fa fa-th-large"></i><span>卡片</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 数据展示区 -->
+        <div class="content-container">
+
+            <!-- AI 告警和识别记录共用表格 -->
+            <div v-show="alertSource !== 'device'" :class="['data-panel', { 'card-mode-panel': viewMode === 'card' }]">
+                <div class="data-panel-scroll">
+                <table v-if="viewMode === 'list'" class="data-table unified-data-table recognition-data-table">
+                    <thead>
+                        <tr>
+                            <th style="width:36px;"><input type="checkbox" :checked="allOnPageSelected" :indeterminate.prop="someOnPageSelected && !allOnPageSelected" @change="allOnPageSelected = $event.target.checked" title="全选/取消全选 当前页"></th>
+                            <th style="width:76px;">现场抓拍</th>
+                            <th style="width:99px;">识别算法</th>
+                            <th style="width:72px;">{{ alertSource === 'task' ? '告警级别' : '识别结果' }}</th>
+                            <th style="width:105px;">任务名称</th>
+                            <th style="width:93px;">关联点位</th>
+                            <th style="width:115px;">读数 / 阈值</th>
+                            <th style="width:65px;">状态</th>
+                            <th style="width:162px;">时间</th>
+                            <th style="width:106px;">设备名称</th>
+                            <th style="width:205px; text-align:center;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="alert in visibleRecords" :key="alert.id">
+                            <td><input type="checkbox" :checked="selectedIds.has(alert.id)" @change="toggleSelect(alert.id, $event.target.checked)"></td>
+                            <td>
+                                <div class="alert-thumb" @click="openTaskAlertDetails(alert)">
+                                    <img v-if="alert.img" :src="alert.img">
+                                    <div v-else class="no-thumb"><i class="fa fa-image"></i><span>无图</span></div>
+                                </div>
+                            </td>
+                            <td>
+                                <span :class="['algo-badge', 'algo-' + (alert.algorithm || 'gray')]">
+                                    {{ getAlgorithmMeta(alert.algorithm)?.name || alert.algorithm || '—' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span v-if="alertSource === 'task'" v-html="getLevelTag(alert.level)"></span>
+                                <span v-else :class="['tag', isAbnormal(alert) ? 'tag-danger' : 'tag-success']">{{ resultLabel(alert) }}</span>
+                            </td>
+                            <td>{{ alert.taskName || '—' }}</td>
+                            <td>{{ alert.pointName || '—' }}</td>
+                            <td>
+                                <span v-if="formatReading(alert)" v-html="formatReading(alert)"></span>
+                                <span v-else style="color:#9ca3af; font-size:12px;">—</span>
+                            </td>
+                            <td>
+                                <span v-html="getStatusTag(getAlertStatus(alert))"></span>
+                            </td>
+                            <td class="mono recognition-record-time" style="font-family:ui-monospace,monospace; font-size:12px; color:#6b7280;">{{ alert.time }}</td>
+                            <td style="color:#374151;">{{ alert.device }}</td>
+                            <td>
+                                <div class="op-cell">
+                                    <button v-if="canHandleAlert(alert)" @click="openConfirmRealModal(alert)" class="op-btn op-btn-green">正报</button>
+                                    <button v-if="canHandleAlert(alert)" @click="openFalseAlarmModal(alert)" class="op-btn op-btn-default">误报</button>
+                                    <button v-if="alert.source === 'task' && !canHandleAlert(alert)" class="op-btn op-btn-default" disabled style="opacity:0.5; cursor:not-allowed;">已关闭</button>
+                                    <button @click="openTaskAlertDetails(alert)" class="op-btn op-btn-default">查看</button>
+                                    <button v-if="alert.img || alert.originalImg" @click.stop="downloadImage(alert)" class="op-btn op-btn-blue" title="下载现场抓拍图片">下载</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr v-if="visibleRecords.length === 0">
+                            <td colspan="11">
+                                <div class="empty-state"><i class="fa fa-inbox"></i><p>{{ alertSource === 'task' ? '暂无符合条件的算法告警' : '暂无识别记录' }}</p></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div v-else-if="alertSource === 'task'" class="card-grid">
+                    <div v-for="alert in pagedTaskAlerts" :key="'c_'+alert.id" class="card-item">
+                        <div class="card-img" @click="openTaskAlertDetails(alert)">
+                            <img v-if="alert.img" :src="alert.img">
+                            <div v-else class="no-image"><i class="fa fa-image"></i><span>暂无图片</span></div>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-title-row">
+                                <span :class="['algo-badge', 'algo-' + (alert.algorithm || 'gray')]">
+                                    {{ getAlgorithmMeta(alert.algorithm)?.name || alert.algorithm || '—' }}
+                                </span>
+                                <span v-html="getStatusTag(getAlertStatus(alert))"></span>
+                            </div>
+                            <div v-if="formatReading(alert)" v-html="formatReading(alert)" style="margin-top:6px;"></div>
+                            <div v-if="alert.pointName" class="card-meta">关联点位　{{ alert.pointName }}</div>
+                            <div class="card-meta mono"><i class="fa fa-clock-o" style="color:#9ca3af;"></i> {{ alert.time }}</div>
+                            <div class="card-meta">{{ alert.device }}</div>
+                        </div>
+                        <div class="card-bottom">
+                            <button v-if="canHandleAlert(alert)" @click="openConfirmRealModal(alert)" class="op-btn op-btn-green">正报</button>
+                            <button v-if="canHandleAlert(alert)" @click="openFalseAlarmModal(alert)" class="op-btn op-btn-default">误报</button>
+                            <button v-if="!canHandleAlert(alert)" class="op-btn op-btn-default" disabled style="opacity:0.5; cursor:not-allowed;">已关闭</button>
+                            <button @click="openTaskAlertDetails(alert)" class="op-btn op-btn-default">查看</button>
+                            <button v-if="alert.img || alert.originalImg" @click.stop="downloadImage(alert)" class="op-btn op-btn-blue" title="下载现场抓拍图片">下载</button>
+                        </div>
+                    </div>
+                    <div v-if="pagedTaskAlerts.length === 0" class="empty-state" style="grid-column:1/-1;">
+                        <i class="fa fa-inbox"></i><p>暂无符合条件的算法告警</p>
+                    </div>
+                </div>
+
+                <div v-else class="card-grid">
+                    <div v-for="r in pagedNormalRecords" :key="'nc_'+r.id" class="card-item">
+                        <div class="card-img" @click="openTaskAlertDetails(r)">
+                            <img v-if="r.img" :src="r.img">
+                            <div v-else class="no-image"><i class="fa fa-image"></i><span>暂无图片</span></div>
+                            <span v-if="r.level && r.level !== '正常'" class="algo-badge algo-danger" style="position:absolute; top:8px; left:8px;"><i class="fa fa-exclamation-triangle"></i>异常</span>
+                            <span v-else class="algo-badge algo-success" style="position:absolute; top:8px; left:8px;"><i class="fa fa-check-circle"></i>正常</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-title-row">
+                                <!-- 识别算法: 仅算法名 -->
+                                <span :class="['algo-badge', 'algo-' + (r.algorithm || 'gray')]">
+                                    {{ getAlgorithmMeta(r.algorithm)?.name || r.algorithm || '—' }}
+                                </span>
+                                <span v-html="getStatusTag(getAlertStatus(r))"></span>
+                            </div>
+                            <div v-if="formatReading(r)" v-html="formatReading(r)" style="margin-top:6px;"></div>
+                            <div class="card-meta mono"><i class="fa fa-clock-o" style="color:#9ca3af;"></i> {{ r.time }}</div>
+                            <div class="card-meta">{{ r.device }}</div>
+                            <div class="card-meta">{{ r.taskName || '—' }}</div>
+                            <div class="card-meta">关联点位　{{ r.pointName || '—' }}</div>
+                        </div>
+                        <div class="card-bottom">
+                            <button v-if="canHandleAlert(r)" @click="openConfirmRealModal(r)" class="op-btn op-btn-green">正报</button>
+                            <button v-if="canHandleAlert(r)" @click="openFalseAlarmModal(r)" class="op-btn op-btn-default">误报</button>
+                            <button v-if="r.source === 'task' && !canHandleAlert(r)" class="op-btn op-btn-default" disabled>已关闭</button>
+                            <button @click="openTaskAlertDetails(r)" class="op-btn op-btn-default">查看</button>
+                            <button v-if="r.img || r.originalImg" @click.stop="downloadImage(r)" class="op-btn op-btn-blue" title="下载识别抓拍图片">下载</button>
+                        </div>
+                    </div>
+                    <div v-if="pagedNormalRecords.length === 0" class="empty-state" style="grid-column:1/-1;">
+                        <i class="fa fa-inbox"></i><p>暂无识别记录</p>
+                    </div>
+                </div>
+                </div>
+                <record-pagination :total="currentTotal" :page="currentPager.page"
+                    @page-change="changePage"></record-pagination>
+            </div>
+
+            <!-- 设备告警 表格 -->
+            <div v-show="alertSource === 'device'" class="data-panel">
+                <div class="data-panel-scroll">
+                <table class="data-table unified-data-table device-alert-table">
+                    <thead>
+                        <tr>
+                            <th style="width:15%;">设备名称</th>
+                            <th style="width:15%;">设备序列号</th>
+                            <th style="width:18%;">错误码</th>
+                            <th style="width:15%;">原始错误码</th>
+                            <th style="width:22%;">错误描述</th>
+                            <th style="width:15%;">上报时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template v-for="alert in pagedDeviceAlerts" :key="alert.id">
+                            <tr>
+                                <td><b style="color:#111827;">{{ alert.device }}</b></td>
+                                <td style="font-family:ui-monospace,monospace; font-size:12px; color:#6b7280;">{{ alert.serial }}</td>
+                                <td>
+                                    <span class="tag tag-danger device-error-code" :title="alert.errorCode">{{ alert.errorCode }}</span>
+                                </td>
+                                <td class="device-raw-code" :title="alert.rawErrorCode">{{ alert.rawErrorCode }}</td>
+                                <td style="font-size:12px; color:#374151; line-height:1.5; word-break:break-all; vertical-align:top;">
+                                    <div>{{ alert.desc }}</div>
+                                    <button v-if="siblingsByErrorCode(alert).length >= 2"
+                                        class="desc-expand-btn"
+                                        @click.stop="toggleDescExpand(alert)">
+                                        <i :class="['fa', isDescExpanded(alert) ? 'fa-chevron-up' : 'fa-chevron-down']"></i>
+                                        {{ isDescExpanded(alert) ? '收起' : '展开其余 ' + (siblingsByErrorCode(alert).length - 1) + ' 条描述' }}
+                                    </button>
+                                </td>
+                                <td class="mono" style="font-family:ui-monospace,monospace; font-size:12px; color:#6b7280;">{{ alert.time }}</td>
+                            </tr>
+                            <tr v-if="isDescExpanded(alert)" class="desc-expand-row">
+                                <td colspan="6" style="background:#f9fafb; padding:0;">
+                                    <div class="desc-expand-panel">
+                                        <div class="dep-head">
+                                            <i class="fa fa-list-ul" style="color:#6b7280;"></i>
+                                            <span>同一错误码 <b style="font-family:ui-monospace,monospace; color:#dc2626;">{{ alert.errorCode }}</b> 的其余描述</span>
+                                        </div>
+                                        <div class="dep-list">
+                                            <div v-for="sib in siblingsByErrorCode(alert).filter(x => x.id !== alert.id)" :key="sib.id" class="dep-item">
+                                                <div class="dep-desc">{{ sib.desc }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+                        <tr v-if="pagedDeviceAlerts.length === 0">
+                            <td colspan="6">
+                                <div class="empty-state"><i class="fa fa-inbox"></i><p>暂无符合条件的设备告警</p></div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                </div>
+
+                <!-- 分页 (设备告警) -->
+                <record-pagination :total="currentTotal" :page="currentPager.page"
+                    @page-change="changePage"></record-pagination>
+            </div>
+        </div>
+
+        <!-- ====== 浮动批量操作栏 ====== -->
+        <transition name="bulk-bar">
+            <div v-if="selectedIds.size > 0" class="bulk-bar">
+                <i class="fa fa-check-square-o"></i>
+                <span>已选 <span class="count-num">{{ selectedIds.size }}</span> 条</span>
+                <div class="bulk-bar-divider"></div>
+                <button v-if="alertSource !== 'device'" class="btn btn-primary" @click="bulkReviewSelected('real')" title="将所选待处理记录批量标记为正报">
+                    <i class="fa fa-check"></i> 批量正报
+                </button>
+                <button v-if="alertSource !== 'device'" class="btn btn-default" @click="bulkReviewSelected('false')" title="将所选待处理记录批量标记为误报">
+                    <i class="fa fa-ban"></i> 批量误报
+                </button>
+                <button class="btn btn-primary" @click="downloadSelected" title="下载当前过滤范围内所有已选且有图的记录">
+                    <i class="fa fa-download"></i> 批量下载
+                </button>
+                <button class="btn btn-primary" @click="exportSelected" title="将选中记录导出为 Excel 表格，包含无图片记录"><i class="fa fa-file-excel-o"></i> 导出表格</button>
+                <button class="bb-close" @click="clearSelection" title="取消选择">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+        </transition>
+
+    </div>
+
+    <!-- AI 告警和识别记录共用详情 -->
+    <div v-if="modals.taskDetails.isOpen" v-show="!modals.confirmReal.isOpen && !modals.falseAlarm.isOpen" class="al-alarm-overlay"
+        @click.self="modals.taskDetails.isOpen = false" @keydown.esc="modals.taskDetails.isOpen = false">
+        <div class="pui-detail-nav-stage">
+            <button type="button" class="pui-detail-nav-btn pui-detail-nav-prev"
+                :disabled="!canStepDetail(-1)" @click.stop="stepDetail(-1)"
+                title="上一条 (←)" aria-label="上一条">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div class="pui-detail-nav-main">
+                <div id="center-alarm-detail" class="al-alarm-dialog" role="dialog" aria-modal="true" aria-labelledby="al-alarm-title" tabindex="-1"
+                    v-html="renderAlarmDetail(modals.taskDetails.data)" @click="onAlarmAction"></div>
+                <div v-if="detailPosition.total > 1" class="pui-detail-nav-indicator">
+                    第 <strong>{{ detailPosition.index + 1 }}</strong> / {{ detailPosition.total }} 条（第 {{ currentPager.page }} 页）· 点击左右箭头或按 ← / → 跨页切换
+                </div>
+            </div>
+            <button type="button" class="pui-detail-nav-btn pui-detail-nav-next"
+                :disabled="!canStepDetail(1)" @click.stop="stepDetail(1)"
+                title="下一条 (→)" aria-label="下一条">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== 1.5 标为误报 弹窗 ========== -->
+    <transition name="fade">
+        <div v-if="modals.falseAlarm.isOpen" class="modal-overlay active">
+            <transition name="scale">
+                <div v-if="modals.falseAlarm.isOpen" class="modal modal-md">
+                    <div class="modal-header">
+                        <h3><i class="fa fa-exclamation-circle" style="color:#9ca3af;"></i> 标为误报</h3>
+                        <i class="fa fa-times close" @click="modals.falseAlarm.isOpen = false"></i>
+                    </div>
+                    <div class="modal-body">
+                        <div class="info-banner warn">
+                            <i class="fa fa-exclamation-triangle"></i>
+                            <span>该告警将被关闭, 不再产生工单。请确认是否为误报, 误报数据会作为 AI 模型的反馈样本。</span>
+                        </div>
+                        <div class="info-card" style="padding:10px 12px; margin-bottom: 0;">
+                            <div class="info-card-title" style="border-bottom:0; padding-bottom:0; margin-bottom: 6px;"><i class="fa fa-bell" style="color:#ea580c;"></i> 告警信息</div>
+                            <div class="info-grid">
+                                <div><div class="lbl">告警类型</div><div class="val">{{ modals.falseAlarm.data?.type }}</div></div>
+                                <div><div class="lbl">告警级别</div><div class="val">{{ modals.falseAlarm.data?.level }}</div></div>
+                                <div><div class="lbl">发现设备</div><div class="val">{{ modals.falseAlarm.data?.device }}</div></div>
+                                <div><div class="lbl">发生时间</div><div class="val mono" style="font-family:ui-monospace,monospace;">{{ modals.falseAlarm.data?.time }}</div></div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>误报原因 <span class="required">*</span></label>
+                            <select v-model="modals.falseAlarm.reason">
+                                <option value="">-- 请选择误报原因 --</option>
+                                <option value="反光误识别">反光误识别 (光斑 / 玻璃 / 水渍)</option>
+                                <option value="目标被遮挡">目标被遮挡 (姿态 / 角度问题)</option>
+                                <option value="误入识别区">目标误入识别区 (路过的非目标物体)</option>
+                                <option value="算法模型误判">算法模型误判 (待算法侧复盘)</option>
+                                <option value="其他">其他</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button @click="modals.falseAlarm.isOpen = false" class="btn btn-default">取消</button>
+                        <button @click="submitFalseAlarm" class="btn btn-warning"><i class="fa fa-check"></i> 确认关闭</button>
+                    </div>
+                </div>
+            </transition>
+        </div>
+    </transition>
+
+    <!-- ========== 1.6 确认正报 弹窗 ========== -->
+    <transition name="fade">
+        <div v-if="modals.confirmReal.isOpen" class="modal-overlay active">
+            <transition name="scale">
+                <div v-if="modals.confirmReal.isOpen" class="modal modal-md">
+                    <div class="modal-header">
+                        <h3><i class="fa fa-check-circle" style="color:#16a34a;"></i> 确认为正报</h3>
+                        <i class="fa fa-times close" @click="modals.confirmReal.isOpen = false"></i>
+                    </div>
+                    <div class="modal-body">
+                        <div class="info-banner" style="background:#ecfdf5; border-color:#a7f3d0; color:#065f46;">
+                            <i class="fa fa-info-circle"></i>
+                            <span>该告警将被标记为「<b>已确认</b>」,关闭本次处置流程。</span>
+                        </div>
+                        <div class="info-card" style="padding:10px 12px; margin-bottom: 0;">
+                            <div class="info-card-title" style="border-bottom:0; padding-bottom:0; margin-bottom: 6px;"><i class="fa fa-bell" style="color:#ea580c;"></i> 告警信息</div>
+                            <div class="info-grid">
+                                <div><div class="lbl">算法类型</div><div class="val">{{ getAlgorithmMeta(modals.confirmReal.data?.algorithm)?.name }} · {{ getSubTypeLabel(modals.confirmReal.data?.subType) }}</div></div>
+                                <div><div class="lbl">告警级别</div><div class="val">{{ modals.confirmReal.data?.level }}</div></div>
+                                <div><div class="lbl">发现设备</div><div class="val">{{ modals.confirmReal.data?.device }}</div></div>
+                                <div><div class="lbl">发生时间</div><div class="val mono" style="font-family:ui-monospace,monospace;">{{ modals.confirmReal.data?.time }}</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button @click="modals.confirmReal.isOpen = false" class="btn btn-default">取消</button>
+                        <button @click="submitConfirmReal" class="btn btn-success"><i class="fa fa-check"></i> 确认正报</button>
+                    </div>
+                </div>
+            </transition>
+        </div>
+    </transition>
+
+    </div>
+
+</div>
+
+<script>
+    const { createApp, ref, reactive, computed, watch } = Vue;
+
+    // 简单的 toast 提示
+    function showToast(msg, type) {
+        type = type || 'success';
+        const box = document.createElement('div');
+        box.textContent = msg;
+        const color = type === 'error' ? '#ef4444' : (type === 'warning' ? '#f59e0b' : '#10b981');
+        box.style.cssText = 'position:fixed; top:20px; left:50%; transform:translateX(-50%); background:#1f2937; color:#fff; padding:10px 20px; border-radius:6px; font-size:14px; z-index:99999; box-shadow:0 4px 12px rgba(0,0,0,0.15); border-left:4px solid ' + color;
+        document.body.appendChild(box);
+        setTimeout(() => box.remove(), 2500);
+    }
+
+    // ================= ComboFilter 组件 =================
+    // 可输入的下拉筛选: 输入框点击/聚焦展开, 输入文字过滤下拉, 选中回填 v-model
+    const ComboFilter = {
+        props: {
+            modelValue: { type: String, default: '' },
+            options:     { type: Array,  default: () => [] },
+            comboKey:    { type: String, required: true },
+            placeholder: { type: String, default: '' },
+            labelFn:     { type: Function, default: null }
+        },
+        emits: ['update:modelValue'],
+        setup(props, { emit }) {
+            const { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } = Vue;
+            const isOpen = ref(false);
+            const keyword = ref('');
+            const rootRef = ref(null);
+
+            // 父级重置 / 清空筛选值时, 同步清空本地输入
+            watch(() => props.modelValue, (v) => {
+                if (!v) {
+                    keyword.value = '';
+                    isOpen.value = false;
+                }
+            });
+
+            const displayLabel = computed(() => {
+                if (!props.modelValue) return '';
+                if (props.labelFn) return props.labelFn(props.modelValue);
+                return props.modelValue;
+            });
+
+            const filteredOptions = computed(() => {
+                const kw = keyword.value.trim().toLowerCase();
+                if (!kw) return props.options;
+                return props.options.filter(o => {
+                    const lbl = props.labelFn ? props.labelFn(o) : o;
+                    return String(o).toLowerCase().includes(kw) || String(lbl).toLowerCase().includes(kw);
+                });
+            });
+
+            const onFocus = () => { isOpen.value = true; keyword.value = ''; };
+            const onInput = (e) => {
+                // 触发 v-model 同步输入, 允许自由文本(暂存). 选中前不写到 modelValue
+                keyword.value = e.target.value;
+                isOpen.value = true;
+            };
+            const onBlur = () => {
+                // 延迟关闭, 允许点击 option 时 onClick 先触发
+                setTimeout(() => { isOpen.value = false; }, 150);
+            };
+            const onSelect = (val) => {
+                emit('update:modelValue', val);
+                isOpen.value = false;
+                keyword.value = '';
+            };
+            const onClear = () => {
+                emit('update:modelValue', '');
+                keyword.value = '';
+                isOpen.value = true;
+            };
+
+            // 全局点击: 外部点击关闭当前 combo
+            const onDocClick = (e) => {
+                if (!rootRef.value) return;
+                if (!rootRef.value.contains(e.target)) isOpen.value = false;
+            };
+            onMounted(() => { document.addEventListener('mousedown', onDocClick); });
+            onBeforeUnmount(() => { document.removeEventListener('mousedown', onDocClick); });
+
+            return { isOpen, keyword, rootRef, displayLabel, filteredOptions, onFocus, onInput, onBlur, onSelect, onClear };
+        },
+        template: `
+            <div class="combo-filter" ref="rootRef">
+                <input type="text"
+                    class="filter-input form-input"
+                    :placeholder="displayLabel || placeholder"
+                    :value="keyword || displayLabel"
+                    @focus="onFocus"
+                    @input="onInput"
+                    @blur="onBlur"
+                    style="width:100%;">
+                <i class="fa fa-caret-down combo-caret"></i>
+                <div v-if="isOpen" class="combo-panel">
+                    <div v-if="filteredOptions.length === 0" class="combo-option empty">无匹配选项</div>
+                    <div v-else>
+                        <div class="combo-option" @mousedown.prevent="onSelect('')">全部</div>
+                        <div v-for="opt in filteredOptions" :key="opt" class="combo-option" @mousedown.prevent="onSelect(opt)">
+                            {{ labelFn ? labelFn(opt) : opt }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `
+    };
+
+    const RECORD_PAGE_SIZE = 10;
+    const RecordPagination = {
+        props: { total:Number, page:Number },
+        emits: ['page-change'],
+        setup(props) {
+            const totalPages = computed(() => Math.max(1, Math.ceil(props.total / RECORD_PAGE_SIZE)));
+            const pages = computed(() => {
+                const lastPage = totalPages.value;
+                const visible = new Set([1, lastPage]);
+                for (let page = Math.max(2, props.page - 2); page <= Math.min(lastPage - 1, props.page + 2); page++) {
+                    visible.add(page);
+                }
+                return [...visible].sort((a, b) => a - b);
+            });
+            return {totalPages, pages};
+        },
+        template: `
+            <div class="pagination-area unified-pagination">
+                <div class="unified-pagination-summary">共 <strong>{{ total }}</strong> 条记录</div>
+                <div class="unified-pagination-controls">
+                    <button type="button" class="unified-page-btn" aria-label="上一页" :disabled="page <= 1" @click="$emit('page-change', page - 1)">‹</button>
+                    <template v-for="(number, index) in pages" :key="number">
+                        <span v-if="index > 0 && number > pages[index - 1] + 1" aria-hidden="true">…</span>
+                        <button type="button" class="unified-page-btn" :class="{active:number === page}" :aria-current="number === page ? 'page' : null" @click="$emit('page-change', number)">{{ number }}</button>
+                    </template>
+                    <button type="button" class="unified-page-btn" aria-label="下一页" :disabled="page >= totalPages" @click="$emit('page-change', page + 1)">›</button>
+                </div>
+            </div>`
+    };
+
+    createApp({
+        components: { ComboFilter, RecordPagination },
+        setup() {
+            // ================= 状态管理 =================
+            const activeMainTab = ref('task'); // 已废弃, 保留兼容,实际使用 alertSource
+            const requestedView = new URLSearchParams(window.location.search).get('view');
+            const alertSource = ref(['task', 'normal', 'device'].includes(requestedView) ? requestedView : 'task');
+            const viewMode = ref('list');
+
+            // 用户编辑中的筛选条件 (input 绑这个)
+            const pendingFilters = reactive({
+                deviceName: '',
+                alertType: '',
+                level: '',
+                status: '',
+                map: '',
+                taskName: '',
+                result: '',   // 识别记录 tab 识别结果: 正常 / 异常
+                startDate: '',
+                endDate: ''
+            });
+            // 已提交的筛选条件 (过滤逻辑用这个)
+            const appliedFilters = reactive({
+                deviceName: '',
+                alertType: '',
+                level: '',
+                status: '',
+                map: '',
+                taskName: '',
+                result: '',
+                startDate: '',
+                endDate: ''
+            });
+            // 兼容旧引用 (模板里仍用 filters.*), 改为指向 pendingFilters
+            const filters = pendingFilters;
+
+            // 分页状态 (AI告警 / 识别记录 / 设备告警 各一套)
+            const taskPager = reactive({ page: 1 });
+            const normalPager = reactive({ page: 1 });
+            const devicePager = reactive({ page: 1 });
+
+            // 点击「查询」: 把 pendingFilters 同步到 appliedFilters 并重置分页
+            const applyFilters = () => {
+                clearSelection();
+                Object.keys(appliedFilters).forEach(k => {
+                    appliedFilters[k] = pendingFilters[k];
+                });
+                taskPager.page = 1;
+                normalPager.page = 1;
+                devicePager.page = 1;
+            };
+            const resetFilters = () => {
+                clearSelection();
+                Object.keys(pendingFilters).forEach(k => pendingFilters[k] = '');
+                Object.keys(appliedFilters).forEach(k => appliedFilters[k] = '');
+                alertSource.value = 'task';
+                taskPager.page = 1;
+                normalPager.page = 1;
+                devicePager.page = 1;
+            };
+
+            // ================= ComboFilter 下拉状态 =================
+            // 6 个独立 combo (task: device/algo/map; normal: device/algo/task)
+            const filterCombos = reactive({
+                taskDevice: { open: false, keyword: '' },
+                taskAlgo:   { open: false, keyword: '' },
+                taskMap:    { open: false, keyword: '' },
+                normalDevice: { open: false, keyword: '' },
+                normalAlgo:   { open: false, keyword: '' },
+                normalTask:   { open: false, keyword: '' }
+            });
+            const belongsToView = (record, view) => record.source === view
+                || (view === 'normal' && record.source === 'task' && Boolean(record.pointName));
+            // 字典序排序的可选项数组; source = 'task' | 'normal' | 'device', field = 'device' | 'algo' | 'map' | 'task'
+            const comboOptions = (source, field) => {
+                const set = new Set();
+                alertsData.value.forEach(a => {
+                    if (!belongsToView(a, source)) return;
+                    let v = '';
+                    if (field === 'device') v = a.device || '';
+                    else if (field === 'algo') v = a.algorithm || '';
+                    else if (field === 'map') v = a.map || '';
+                    else if (field === 'task') v = a.taskName || '';
+                    if (v) set.add(v);
+                });
+                return [...set].sort((x, y) => x.localeCompare(y, 'zh-CN'));
+            };
+            const algoOptionsForTask = computed(() => ['helmet', 'uniform', 'door', 'gauge', 'thermal', 'plate', 'face']);
+            const algoLabel = (id) => {
+                const m = algorithmMeta[id];
+                return m ? m.name : id;
+            };
+            const openCombo = (key) => {
+                Object.keys(filterCombos).forEach(k => { if (k !== key) filterCombos[k].open = false; });
+                filterCombos[key].open = true;
+            };
+            const closeCombo = (key) => { filterCombos[key].open = false; };
+            const selectCombo = (key, fieldKey, val) => {
+                filters[fieldKey] = val;
+                filterCombos[key].open = false;
+                filterCombos[key].keyword = '';
+            };
+
+            // ================= 处理人/角色字典 (与配置中心 - 工单指派配置 对齐) =================
+            const users = [
+                { id: 'u_admin', name: '张志强', role: '超管' },
+                { id: 'u_li',    name: '李建国', role: '运维工程师' },
+                { id: 'u_wang',  name: '王淑芬', role: '安保人员' },
+                { id: 'u_zhao',  name: '赵大壮', role: '安保人员' },
+                { id: 'u_qian',  name: '钱志强', role: '消防应急' },
+                { id: 'u_sun',   name: '孙丽华', role: '运维工程师' }
+            ];
+            const roles = [
+                { id: 'role_security', name: '安保人员' },
+                { id: 'role_fire',     name: '消防应急' },
+                { id: 'role_ops',      name: '运维工程师' },
+                { id: 'role_admin',    name: '超管' }
+            ];
+
+            // ================= 算法元数据 =================
+            const algorithmMeta = {
+                plate: {id:'plate', name:'车牌识别', icon:'fa-car', color:'#2563eb', type:'detection', defaultLevel:'警告'},
+                face: {id:'face', name:'人脸识别', icon:'fa-user', color:'#6b21a8', type:'detection', defaultLevel:'警告'},
+                helmet:  { id: 'helmet',  name: '安全帽识别',     icon: 'fa-hard-hat',         color: '#2563eb', type: 'detection', defaultLevel: '提示' },
+                uniform: { id: 'uniform', name: '反光衣识别',     icon: 'fa-vest',             color: '#0284c7', type: 'detection', defaultLevel: '提示' },
+                door:    { id: 'door',    name: '卷帘门识别',     icon: 'fa-door',             color: '#ea580c', type: 'detection', defaultLevel: '警告' },
+                gauge:   { id: 'gauge',   name: '仪表读数',       icon: 'fa-tachometer',       color: '#16a34a', type: 'reading',   defaultLevel: '警告' },
+                thermal: { id: 'thermal', name: '温度上报',   icon: 'fa-thermometer-half', color: '#b91c1c', type: 'reading',   defaultLevel: '紧急' }
+            };
+            const subTypeLabels = {
+                plate_unregistered: '车牌识别',
+                face_stranger: '陌生人识别',
+                helmet_missing: '未佩戴', helmet_wrong: '佩戴不规范', helmet_on: '已佩戴',
+                uniform_missing: '未穿反光衣', uniform_damage: '破损反光衣', uniform_on: '已穿反光衣',
+                door_open: '未关闭', door_closed: '已关闭',
+                pressure_high: '压力过高', pressure_low: '压力过低', pressure_normal: '压力正常',
+                flow_low: '流量不足', flow_normal: '流量正常', level_high: '液位过高',
+                temp_high: '温度过高', temp_low: '温度过低', temp_diff: '温差异常', temp_normal: '温度正常'
+            };
+
+            // ================= 模拟数据 (统一告警列表) =================
+            // 任务告警字段:
+            //   source:        'task' | 'device'
+            //   algorithm:     算法标识，见 algorithmMeta
+            //   subType:       子类(见 subTypeLabels)
+            //   type / level:  显示名 / 告警级别
+            //   status:        待处理 | 已确认 | 误报关闭
+            //   closedReason:  'false_alarm' (仅 误报关闭)
+            //   confirmedAt / confirmedBy: 仅 已确认
+            //   falseAlarmReason: 仅 误报关闭
+            //   reading:       { value, unit, thresholdMin, thresholdMax, overage, overageDir ('high'|'low'|'none'), history } 仅 reading 类
+            // 设备告警字段: 不变
+            const project = decodeURIComponent(location.pathname).includes('/卧龙工厂巡检平台项目/') ? 'wolong' : 'baseline';
+            const dispositionKey = 'patrol-alarm-dispositions:' + project;
+            function readDispositions() {
+                try {
+                    return JSON.parse(localStorage.getItem(dispositionKey)) || {};
+                } catch {
+                    return {};
+                }
+            }
+            const savedDispositions = readDispositions();
+            const alertsData = ref([
+                { id: 'DEMO-TEMP-REPORT-001', source: 'task', algorithm: 'thermal', subType: 'temp_high', type: '温度上报',
+                    level: '紧急', status: '待处理', time: '2026-12-21 16:45:12',
+                    device: '四足机器狗-Dog01', taskName: '配电室红外测温巡检', pointName: '1号配电柜母排测温点', map: '一号厂区总平图',
+                    grid: { x: 62, y: 44 },
+                    img: 'thermal-ir-real.jpg', originalImg: 'thermal-ir-real.jpg',
+                    irImg: 'thermal-ir-real.jpg', visibleImg: 'thermal-visible-real.jpg',
+                    maxTemp: 89.6,
+                    reading: { value: 89.6, maxTemp: 89.6, unit: '°C', hotspot: { x: 0.19, y: 0.28, value: 89.6 }, thresholdMin: 0, thresholdMax: 70, overage: 19.6, overageDir: 'high', history: [64.2, 68.5, 73.1, 79.4, 84.8, 89.6] } },
+                ...window.taskLinkageDemoAlerts,
+                {id: 'DEMO-PLATE-001', source:'task', algorithm:'plate', subType:'plate_unregistered', type:'车牌识别',
+                    plateNumber:'浙B·X5678', level:'警告', status:'待处理', time:'2026-11-30 09:18:24',
+                    device:'四足机器狗-Dog01', taskName:'园区出入口巡检', pointName:'园区北门', map:'一号厂区总平图',
+                    grid:{x:54,y:42}, img:'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600&h=400&fit=crop',
+                    originalImg:'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200&h=800&fit=crop'},
+                {id:'DEMO-FACE-001', source:'task', algorithm:'face', subType:'face_stranger', type:'陌生人识别',
+                    level:'警告', status:'待处理', time:'2026-12-03 09:42:18',
+                    device:'四足机器狗-Dog01', taskName:'园区出入口巡检', map:'一号厂区总平图',
+                    img:'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=600&h=400',
+                    originalImg:'https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=1200&h=800'},
+                // ===== 任务告警 =====
+                // 1. 安全帽 - 待处理
+                { id: 1, source: 'task', algorithm: 'helmet', subType: 'helmet_missing', type: '未佩戴安全帽', level: '提示', status: '待处理', time: '2026-09-12 10:12:33', device: '四足机器狗-Dog01', taskName: '一号厂区晨间巡检', map: '一号厂区总平图', img: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?w=1200&h=800&fit=crop' },
+                // 2. 安全帽 - 已确认
+                { id: 2, source: 'task', algorithm: 'helmet', subType: 'helmet_missing', type: '未佩戴安全帽', level: '提示', status: '已确认', confirmedAt: '2026-09-12 11:05:00', confirmedBy: '张志强', time: '2026-09-12 10:08:21', device: '巡检狗-C2', taskName: '仓储区夜间巡检', map: '成品仓储区', img: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=1200&h=800&fit=crop' },
+                // 3. 反光衣 - 待处理
+                { id: 3, source: 'task', algorithm: 'uniform', subType: 'uniform_missing', type: '未穿反光衣', level: '提示', status: '待处理', time: '2026-09-12 14:22:10', device: '巡检狗-C1', taskName: '总部停车场巡检', map: '总部大楼停车场', img: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1200&h=800&fit=crop' },
+                // 4. 反光衣 - 已确认
+                { id: 4, source: 'task', algorithm: 'uniform', subType: 'uniform_missing', type: '未穿反光衣', level: '提示', status: '已确认', confirmedAt: '2026-09-12 14:50:18', confirmedBy: '张志强', time: '2026-09-12 14:18:01', device: '室内挂轨机器人', taskName: 'A栋车间巡检', map: 'A栋生产车间', img: 'https://images.unsplash.com/photo-1551033406-611cf9a28f67?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1551033406-611cf9a28f67?w=1200&h=800&fit=crop' },
+                // 5. 卷帘门 - 待处理 (未关)
+                { id: 5, source: 'task', algorithm: 'door', subType: 'door_open', type: '卷帘门未关闭', level: '警告', status: '待处理', time: '2026-09-12 16:05:42', device: '安防车-A', taskName: '仓储区夜间巡检', map: '成品仓储区', img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=800&fit=crop' },
+                // 6. 卷帘门 - 已确认
+                { id: 6, source: 'task', algorithm: 'door', subType: 'door_open', type: '卷帘门未关闭', level: '警告', status: '已确认', confirmedAt: '2026-09-12 17:00:00', confirmedBy: '张志强', time: '2026-09-12 16:30:00', device: '安防车-B', taskName: '二号厂区巡检', map: '二号厂区', img: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=1200&h=800&fit=crop' },
+                // 7. 卷帘门 - 误报关闭
+                { id: 7, source: 'task', algorithm: 'door', subType: 'door_open', type: '卷帘门未关闭', level: '警告', status: '误报关闭', closedReason: 'false_alarm', falseAlarmReason: '目标被遮挡', time: '2026-09-10 22:15:00', device: '安防车-C', taskName: '总部夜间巡检', map: '总部大楼入口', img: 'https://images.unsplash.com/photo-1496247749665-49cf5b1022e9?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1496247749665-49cf5b1022e9?w=1200&h=800&fit=crop' },
+                // 8. 安全帽 - 误报关闭
+                { id: 8, source: 'task', algorithm: 'helmet', subType: 'helmet_missing', type: '未佩戴安全帽', level: '提示', status: '误报关闭', closedReason: 'false_alarm', falseAlarmReason: '反光误识别', time: '2026-09-11 09:32:00', device: '巡检狗-B1', taskName: '二号厂区巡检', map: '二号厂区', img: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=1200&h=800&fit=crop' },
+                // 9. 数字仪表 reading - 压力过高 - 待处理
+                { id: 9, source: 'task', algorithm: 'gauge', subType: 'pressure_high', type: '数字仪表读数异常', level: '警告', status: '待处理', time: '2026-09-12 18:11:00', device: '室内挂轨机器人', taskName: 'A栋车间巡检', map: 'A栋生产车间', img: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=1200&h=800&fit=crop', reading: { value: 12.8, unit: 'MPa', thresholdMin: 5, thresholdMax: 10, overage: 2.8, overageDir: 'high', history: [9.5, 9.8, 10.2, 10.9, 11.4, 12.1, 12.8] } },
+                // 10. 数字仪表 reading - 流量不足 - 已确认
+                { id: 10, source: 'task', algorithm: 'gauge', subType: 'flow_low', type: '数字仪表读数异常', level: '警告', status: '已确认', confirmedAt: '2026-09-11 09:30:00', confirmedBy: '张志强', time: '2026-09-11 08:45:00', device: '巡检狗-A1', taskName: '一号厂区晨间巡检', map: '一号厂区总平图', img: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=1200&h=800&fit=crop', reading: { value: 0.4, unit: 'm³/h', thresholdMin: 0.5, thresholdMax: 5, overage: 0.1, overageDir: 'low', history: [1.2, 1.1, 0.9, 0.7, 0.6, 0.5, 0.4] } },
+                // 11. 仪器温度 reading - 温度过高 - 待处理
+                { id: 11, source: 'task', algorithm: 'thermal', subType: 'temp_high', type: '温度上报', level: '紧急', status: '待处理', time: '2026-09-12 20:05:11', device: '四足机器狗-Dog03', taskName: '周界夜间巡检', map: '厂区外围周界', img: 'thermal-ir-real.jpg', originalImg: 'thermal-ir-real.jpg', irImg: 'thermal-ir-real.jpg', visibleImg: 'thermal-visible-real.jpg', maxTemp: 85.2, reading: { value: 85.2, maxTemp: 85.2, unit: '°C', hotspot: { x: 0.28, y: 0.38, value: 85.2 }, thresholdMin: 0, thresholdMax: 70, overage: 15.2, overageDir: 'high', history: [62.0, 65.4, 70.1, 75.8, 79.0, 82.5, 85.2] } },
+                // 12. 仪器温度 reading - 误报关闭
+                { id: 12, source: 'task', algorithm: 'thermal', subType: 'temp_high', type: '温度上报', level: '紧急', status: '误报关闭', closedReason: 'false_alarm', falseAlarmReason: '反光误识别', time: '2026-09-09 13:30:00', device: '巡检狗-C2', taskName: '仓储区夜间巡检', map: '成品仓储区', img: 'thermal-ir-real.jpg', originalImg: 'thermal-ir-real.jpg', irImg: 'thermal-ir-real.jpg', visibleImg: 'thermal-visible-real.jpg', maxTemp: 78.6, reading: { value: 78.6, maxTemp: 78.6, unit: '°C', hotspot: { x: 0.28, y: 0.38, value: 78.6 }, thresholdMin: 0, thresholdMax: 70, overage: 8.6, overageDir: 'high', history: [68.0, 70.2, 73.0, 75.5, 76.8, 77.5, 78.6] } },
+                // ===== 点位识别示例，告警记录同时进入 AI 告警 =====
+                // 卷帘门识别 (door): 读数结果 = 开启/关闭 (无阈值)
+                { id: 'DEMO-RECOGNITION-203', source: 'normal', pointName:'1 号卷帘门', algorithm: 'door', subType: 'door_closed', type: '卷帘门已关闭', level: '正常', status: '正常', time: '2026-09-12 12:18:30', device: '安防车-A', taskName: '仓储区夜间巡检', map: '成品仓储区', img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=800&fit=crop', reading: { value: '关闭', unit: '' } },
+                { id: 'DEMO-RECOGNITION-206', source: 'normal', pointName:'2 号卷帘门', algorithm: 'door', subType: 'door_closed', type: '卷帘门已关闭', level: '正常', status: '正常', time: '2026-09-12 12:25:11', device: '巡检狗-C1', taskName: '仓储区夜间巡检', map: '成品仓储区', reading: { value: '关闭', unit: '' } },
+                { id: 'DEMO-RECOGNITION-214', source: 'normal', pointName:'仓储出入口卷帘门', algorithm: 'door', subType: 'door_open', type: '卷帘门已开启', level: '正常', status: '正常', time: '2026-09-12 13:42:18', device: '安防车-A', taskName: '仓储区日常巡检', map: '成品仓储区', img: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1565008447742-97f6f38c985c?w=1200&h=800&fit=crop', reading: { value: '开启', unit: '' } },
+                // 数字仪表 (gauge) - 正常
+                { id: 'DEMO-RECOGNITION-204', source: 'normal', pointName:'A 栋液压站', algorithm: 'gauge', subType: 'pressure_normal', type: '数字仪表读数正常', level: '正常', status: '正常', time: '2026-09-12 14:30:00', device: '室内挂轨机器人', taskName: 'A栋车间巡检', map: 'A栋生产车间', img: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=1200&h=800&fit=crop', reading: { value: 8.6, unit: 'MPa', thresholdMin: 5, thresholdMax: 10, overage: 0, overageDir: 'none', history: [8.2, 8.4, 8.5, 8.5, 8.6, 8.6, 8.6] } },
+                // 数字仪表 - 点位告警
+                { id: 'DEMO-RECOGNITION-207', source: 'task', pointName:'A 栋液压站', algorithm: 'gauge', subType: 'pressure_high', type: '数字仪表读数异常', level: '警告', status: '已确认', confirmedAt: '2026-09-12 15:02:00', confirmedBy: '张志强', time: '2026-09-12 15:00:00', device: '室内挂轨机器人', taskName: 'A栋车间巡检', map: 'A栋生产车间', img: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=600&h=400&fit=crop', originalImg: 'https://images.unsplash.com/photo-1564865878688-9a244444042a?w=1200&h=800&fit=crop', reading: { value: 11.2, unit: 'MPa', thresholdMin: 5, thresholdMax: 10, overage: 1.2, overageDir: 'high', history: [9.0, 9.5, 10.1, 10.5, 10.8, 11.0, 11.2] } },
+                // 仪器温度 (thermal) - 正常（温度上报）
+                { id: 'DEMO-RECOGNITION-205', source: 'normal', pointName:'周界配电箱', algorithm: 'thermal', subType: 'temp_normal', type: '温度上报', level: '正常', status: '正常', time: '2026-09-12 16:50:18', device: '四足机器狗-Dog03', taskName: '周界夜间巡检', map: '厂区外围周界', img: 'thermal-ir-real.jpg', originalImg: 'thermal-ir-real.jpg', irImg: 'thermal-ir-real.jpg', visibleImg: 'thermal-visible-real.jpg', maxTemp: 52.3, reading: { value: 52.3, maxTemp: 52.3, unit: '°C', hotspot: { x: 0.28, y: 0.38, value: 52.3 }, thresholdMin: 0, thresholdMax: 70, overage: 0, overageDir: 'none', history: [50.5, 51.2, 51.8, 52.0, 52.1, 52.2, 52.3] } },
+                // 仪器温度 - 异常 (无图场景)
+                { id: 'DEMO-RECOGNITION-208', source: 'task', pointName:'仓储区配电柜', algorithm: 'thermal', subType: 'temp_high', type: '仪器温度异常', level: '紧急', status: '误报关闭', closedReason: 'false_alarm', falseAlarmReason: '反光误识别', time: '2026-09-12 19:30:00', device: '巡检狗-C2', taskName: '仓储区夜间巡检', map: '成品仓储区', reading: { value: 78.6, unit: '°C', thresholdMin: 0, thresholdMax: 70, overage: 8.6, overageDir: 'high', history: [68.0, 70.2, 73.0, 75.5, 76.8, 77.5, 78.6] } },
+                // ===== 设备告警 =====
+                { id: 103, source: 'device', type: '设备本体故障', errorCode: 'ERR_CAM_DISCONNECT', rawErrorCode: '0x4D54-0x0103', desc: '云台主干热成像相机数据流丢失，连接超时。', time: '2026-05-14 18:40:00', level: '警告', device: '四足机器狗-Dog03', serial: 'SN-2025-0003', map: '厂区外围周界', online: true, coord: { x: 10, y: 90 } },
+                { id: 104, source: 'device', type: '设备本体故障', errorCode: 'INFO_NETWORK_FLUTTER', rawErrorCode: '0x4D54-0x0207', desc: '无线网络信号波动引发短暂丢包，已自动重连恢复。', time: '2026-05-14 09:12:00', level: '提示', device: '室内挂轨机器人', serial: 'SN-2025-0006', map: 'A栋生产车间', online: true, coord: { x: 50, y: 50 } },
+                { id: 106, source: 'device', type: '设备本体故障', errorCode: 'ERR_OBSTACLE_STUCK', rawErrorCode: '0x4D54-0x0044', desc: '超声波雷达持续检测到近距离障碍物, 设备已自动停下。', time: '2026-05-13 10:11:00', level: '警告', device: '巡检狗-C2', serial: 'SN-2025-0006', map: '成品仓储区', online: true, coord: { x: 60, y: 40 } },
+                { id: 107, source: 'device', type: '设备本体故障', errorCode: 'ERR_GPS_LOST', rawErrorCode: '0x4D54-0x0305', desc: 'GPS 模块信号丢失超过 30 秒, 当前依赖惯性导航。', time: '2026-05-12 18:45:00', level: '提示', device: '安防车-A', serial: 'SN-2025-0007', map: '总部大楼停车场', online: true, coord: { x: 90, y: 50 } },
+                { id: 108, source: 'device', type: '设备本体故障', errorCode: 'ERR_FW_VERSION', rawErrorCode: '0x4D54-0x0F01', desc: '固件版本与平台基线不一致, 建议升级。', time: '2026-05-12 09:00:00', level: '提示', device: '巡检狗-A1', serial: 'SN-2025-0001', map: '一号厂区总平图', online: true, coord: { x: 20, y: 30 } },
+                { id: 109, source: 'device', type: '设备本体故障', errorCode: 'ERR_IMU_FAIL', rawErrorCode: '0x4D54-0x0402', desc: 'IMU 传感器自检失败, 姿态数据异常。', time: '2026-05-11 22:15:00', level: '紧急', device: '巡检狗-B1', serial: 'SN-2025-0004', map: '二号厂区', online: false, coord: { x: 50, y: 80 } },
+                { id: 110, source: 'device', type: '设备本体故障', errorCode: 'WARN_STORAGE_LOW', rawErrorCode: '0x4D54-0x0A05', desc: '本地存储剩余空间不足 5%, 建议清理。', time: '2026-05-11 15:30:00', level: '警告', device: '安防车-C', serial: 'SN-2025-0010', map: '成品仓储区', online: true, coord: { x: 70, y: 60 } },
+                { id: 111, source: 'device', type: '设备本体故障', errorCode: 'ERR_TEMP_HIGH', rawErrorCode: '0x4D54-0x0021', desc: '主控板温度持续高于 75℃, 已触发降频保护。', time: '2026-05-10 13:00:00', level: '警告', device: '巡检狗-B2', serial: 'SN-2025-0005', map: '二号厂区', online: true, coord: { x: 40, y: 50 } },
+                { id: 112, source: 'device', type: '设备本体故障', errorCode: 'ERR_BATTERY_FAULT', rawErrorCode: '0x4D54-0x00B8', desc: '电池异常膨胀, 立即停止充电并断电。', time: '2026-05-10 08:00:00', level: '紧急', device: '安防车-B', serial: 'SN-2025-0009', map: '二号厂区', online: false, coord: { x: 30, y: 70 } },
+
+                // ----- 重复错误码示例 1: ERR_MOTOR_TEMP (电机温度高) 共 3 条 -----
+                { id: 201, source: 'device', type: '设备本体故障', errorCode: 'ERR_MOTOR_TEMP', rawErrorCode: '0x4D54-0x0021', desc: '左前腿关节电机温度超限(达到85℃)，已触发硬件过热保护迫停。', time: '2026-05-15 11:20:05', level: '紧急', device: '四足机器狗-Dog01', serial: 'SN-2025-0001', map: '一号厂区总平图', online: false, coord: { x: 45, y: 60 } },
+                { id: 202, source: 'device', type: '设备本体故障', errorCode: 'ERR_MOTOR_TEMP', rawErrorCode: '0x4D54-0x0022', desc: '右后腿髋关节驱动电机温度持续 5 分钟高于 80℃, 已启动降速保护。', time: '2026-05-14 16:42:18', level: '警告', device: '巡检狗-B1', serial: 'SN-2025-0004', map: '二号厂区', online: true, coord: { x: 50, y: 80 } },
+                { id: 203, source: 'device', type: '设备本体故障', errorCode: 'ERR_MOTOR_TEMP', rawErrorCode: '0x4D54-0x0023', desc: '云台水平电机绕组温度异常(78℃), 短期内可继续运行但需关注。', time: '2026-05-13 09:15:42', level: '警告', device: '室内挂轨机器人', serial: 'SN-2025-0006', map: 'A栋生产车间', online: true, coord: { x: 50, y: 50 } },
+
+                // ----- 重复错误码示例 2: WARN_BATT_LOW (电池电量低) 共 3 条 -----
+                { id: 204, source: 'device', type: '设备本体故障', errorCode: 'WARN_BATT_LOW', rawErrorCode: '0x4D54-0x00B2', desc: '电池电量低于15%，且未能成功寻找到充电桩信号。', time: '2026-05-15 08:05:12', level: '警告', device: '轮式巡检车-V2', serial: 'SN-2025-0008', map: '成品仓储区', online: true, coord: { x: 80, y: 20 } },
+                { id: 205, source: 'device', type: '设备本体故障', errorCode: 'WARN_BATT_LOW', rawErrorCode: '0x4D54-0x00B3', desc: '电池电量低于 20%, 已下发返航指令, 设备正在返回充电桩途中。', time: '2026-05-14 19:28:50', level: '提示', device: '安防车-A', serial: 'SN-2025-0007', map: '总部大楼停车场', online: true, coord: { x: 90, y: 50 } },
+                { id: 206, source: 'device', type: '设备本体故障', errorCode: 'WARN_BATT_LOW', rawErrorCode: '0x4D54-0x00B4', desc: '电池剩余 12%, 且红外寻桩失败, 建议人工介入充电。', time: '2026-05-12 21:45:00', level: '警告', device: '巡检狗-C2', serial: 'SN-2025-0006', map: '成品仓储区', online: true, coord: { x: 60, y: 40 } },
+
+                // ----- 重复错误码示例 3: ERR_LOCATOR_OFFLINE (定位离线) 共 2 条 -----
+                { id: 207, source: 'device', type: '设备本体故障', errorCode: 'ERR_LOCATOR_OFFLINE', rawErrorCode: '0x4D54-0x0301', desc: '定位模块连续 5 分钟无信号, 设备位置已无法追踪。', time: '2026-05-13 14:28:00', level: '紧急', device: '安防车-B', serial: 'SN-2025-0009', map: '二号厂区', online: false, coord: { x: 30, y: 70 } },
+                { id: 208, source: 'device', type: '设备本体故障', errorCode: 'ERR_LOCATOR_OFFLINE', rawErrorCode: '0x4D54-0x0302', desc: 'GPS + RTK 双模定位均离线, 已切换惯性导航但精度受限。', time: '2026-05-11 03:22:18', level: '警告', device: '巡检狗-A1', serial: 'SN-2025-0001', map: '一号厂区总平图', online: true, coord: { x: 20, y: 30 } }
+            ].map(record => record.source === 'task'
+                ? { ...record, ...savedDispositions[record.id] }
+                : record));
+
+            // ================= 样式辅助函数 =================
+            const getLevelTag = (level) => {
+                const map = { '紧急': 'tag-danger', '警告': 'tag-warning', '提示': 'tag-info' };
+                return `<span class="tag ${map[level] || 'tag-gray'}">${level}</span>`;
+            };
+            // UI 显示的三种状态: 待处理 / 正报 / 误报 (与筛选下拉一致)
+            // 后端 status 字符串: 待处理 | 已确认 | 误报关闭
+            const STATUS_UI_MAP = {
+                '待处理':   { label: '待处理', cls: 'tag-warning status-pending' },
+                '已确认':   { label: '正报',   cls: 'tag-success status-confirmed' },
+                '误报关闭': { label: '误报',   cls: 'tag-gray status-false-closed' }
+            };
+            const getStatusTag = (status) => {
+                const m = STATUS_UI_MAP[status] || { label: status, cls: 'tag-gray' };
+                return `<span class="tag ${m.cls}">${m.label}</span>`;
+            };
+            // 告警状态计算: 误报关闭 > 已确认 > 待处理 (返回底层 status 字符串, 由 getStatusTag 渲染)
+            const canHandleAlert = record => record.source === 'task' && !record.closedReason && !record.confirmedAt;
+            const getAlertStatus = (a) => {
+                if (a.source === 'normal') return '无需处理';
+                if (a.closedReason === 'false_alarm') return '误报关闭';
+                if (a.confirmedAt) return '已确认';
+                return '待处理';
+            };
+
+            // 算法元数据查表
+            const getAlgorithmMeta = (algoId) => algorithmMeta[algoId] || null;
+            const getSubTypeLabel = (subType) => subTypeLabels[subType] || subType || '—';
+            // 算法 chip (统一只显示算法名, 无 icon)
+            const getAlgorithmBadge = (a) => {
+                const m = getAlgorithmMeta(a.algorithm);
+                if (!m) return '';
+                const cls = `algo-${m.id}`;
+                return `<span class="algo-badge ${cls}">${m.name}</span>`;
+            };
+            // 卡片上的简化 chip (同 badge, 保留作为别名)
+            const getAlgorithmBadgeChip = (a) => getAlgorithmBadge(a);
+            // 读数 / 阈值 cell (用于列表): door 无读数/阈值, gauge/thermal 显示读数+阈值
+            const formatReading = (a) => {
+                if (!a.reading) return '';
+                // door 类: 无读数 / 阈值 (列里显示 —)
+                if (a.algorithm === 'door') return '';
+                const r = a.reading;
+                const range = `[${r.thresholdMin ?? '—'} ~ ${r.thresholdMax ?? '—'}] ${r.unit ?? ''}`;
+                return `<div class="reading-cell">
+                    <span class="v">${r.value} ${r.unit ?? ''}</span>
+                    <span class="meta">阈值 <b>${range}</b></span>
+                </div>`;
+            };
+
+            const alertLevelKey = (l) => l === '紧急' ? 'critical' : (l === '警告' ? 'warning' : 'info');
+
+            // 识别结果二分 (列表 / 卡片 / 详情弹窗共用)
+            const isAbnormal = (r) => !!(r && r.level && r.level !== '正常');
+            const resultLabel = (r) => isAbnormal(r) ? '异常' : '正常';
+
+            // ================= 过滤逻辑 (按 source 分流) =================
+            // 计算当前 source 下被过滤后的数据 (用于分页)
+            const filteredBySource = computed(() => {
+                return alertsData.value.filter(a => {
+                    // 来源过滤
+                    if (!belongsToView(a, alertSource.value)) return false;
+                    // 设备名称 (匹配设备名或序列号)
+                    const dn = (appliedFilters.deviceName || '').trim().toLowerCase();
+                    if (dn) {
+                        const haystack = `${a.device || ''} ${a.serial || ''}`.toLowerCase();
+                        if (!haystack.includes(dn)) return false;
+                    }
+                    // 算法类型 (task + normal 共用) - 按 algorithm 枚举匹配
+                    if ((alertSource.value === 'task' || alertSource.value === 'normal') && appliedFilters.alertType) {
+                        if (a.algorithm !== appliedFilters.alertType) return false;
+                    }
+                    // 关联地图 (仅 task)
+                    if (alertSource.value === 'task' && appliedFilters.map && a.map !== appliedFilters.map) return false;
+                    // 告警级别 (task + normal 共用)
+                    if ((alertSource.value === 'task' || alertSource.value === 'normal') && appliedFilters.level && a.level !== appliedFilters.level) return false;
+                    // 告警状态 (仅 task): UI 显示 待处理/正报/误报, 映射到底层状态
+                    if (alertSource.value === 'task' && appliedFilters.status) {
+                        const curStatus = getAlertStatus(a);
+                        let wantStatus = appliedFilters.status;
+                        if (wantStatus === '正报') wantStatus = '已确认';
+                        if (wantStatus === '误报') wantStatus = '误报关闭';
+                        if (curStatus !== wantStatus) return false;
+                    }
+                    // 任务名称 (仅 normal)
+                    if (alertSource.value === 'normal' && appliedFilters.taskName && a.taskName !== appliedFilters.taskName) return false;
+                    // 识别结果 (仅 normal): 正常 / 异常
+                    if (alertSource.value === 'normal' && appliedFilters.result) {
+                        const wantAbnormal = appliedFilters.result === '异常';
+                        if (isAbnormal(a) !== wantAbnormal) return false;
+                    }
+                    // 时间过滤
+                    const d = a.time.split(' ')[0];
+                    if (appliedFilters.startDate && d < appliedFilters.startDate) return false;
+                    if (appliedFilters.endDate && d > appliedFilters.endDate) return false;
+                    return true;
+                }).sort((a, b) => new Date(b.time) - new Date(a.time));
+            });
+
+            // 封顶分页 (数据源变化时重置 page)
+            watch(filteredBySource, () => {
+                if (alertSource.value === 'task') taskPager.page = 1;
+                else if (alertSource.value === 'normal') normalPager.page = 1;
+                else devicePager.page = 1;
+            });
+
+            // 当前源下的分页切片
+            const pagedTaskAlerts = computed(() => {
+                const list = filteredBySource.value.filter(a => a.source === 'task');
+                const start = (taskPager.page - 1) * RECORD_PAGE_SIZE;
+                return list.slice(start, start + RECORD_PAGE_SIZE);
+            });
+            const pagedNormalRecords = computed(() => {
+                const list = filteredBySource.value.filter(a => belongsToView(a, 'normal'));
+                const start = (normalPager.page - 1) * RECORD_PAGE_SIZE;
+                return list.slice(start, start + RECORD_PAGE_SIZE);
+            });
+            const visibleRecords = computed(() => alertSource.value === 'task' ? pagedTaskAlerts.value : pagedNormalRecords.value);
+            const pagedDeviceAlerts = computed(() => {
+                const list = filteredBySource.value.filter(a => a.source === 'device');
+                const start = (devicePager.page - 1) * RECORD_PAGE_SIZE;
+                return list.slice(start, start + RECORD_PAGE_SIZE);
+            });
+            // 设备告警: 按 errorCode 分组, 给每个 chip 提供「同码全部条目」+「重复次数」
+            const deviceErrorGroups = computed(() => {
+                const list = filteredBySource.value.filter(a => a.source === 'device');
+                const m = {};
+                list.forEach(a => {
+                    const code = a.errorCode || '(未知)';
+                    if (!m[code]) m[code] = [];
+                    m[code].push(a);
+                });
+                return m;
+            });
+            // 工具: 拿某条告警所在错误码组的全部条目
+            const siblingsByErrorCode = (alert) => {
+                if (!alert || alert.source !== 'device') return [];
+                return deviceErrorGroups.value[alert.errorCode || '(未知)'] || [];
+            };
+            // 切换某行的「更多描述」展开状态
+            const toggleDescExpand = (alert) => {
+                if (expandedDescAlerts.has(alert.id)) expandedDescAlerts.delete(alert.id);
+                else expandedDescAlerts.add(alert.id);
+            };
+            const isDescExpanded = (alert) => expandedDescAlerts.has(alert.id);
+
+            // 顶栏计数 (不受当前过滤影响, 仅按 source 全量)
+            const counts = computed(() => ({
+                task: alertsData.value.filter(a => a.source === 'task').length,
+                normal: alertsData.value.filter(a => belongsToView(a, 'normal')).length,
+                device: alertsData.value.filter(a => a.source === 'device').length
+            }));
+
+            // 识别记录 tab 任务名下拉选项 (去重 + 按字典序)
+            const normalTaskOptions = computed(() => {
+                const set = new Set();
+                alertsData.value.forEach(a => {
+                    if (belongsToView(a, 'normal') && a.taskName) set.add(a.taskName);
+                });
+                return [...set].sort((x, y) => x.localeCompare(y, 'zh-CN'));
+            });
+
+            const currentPager = computed(() => ({task:taskPager, normal:normalPager, device:devicePager}[alertSource.value]));
+            const changePage = page => { currentPager.value.page = page; };
+
+            // ================= 多选 / 批量下载 =================
+            // 选中 id 集合：跨页保留；搜索、重置或切换栏目清空
+            const selectedIds = ref(new Set());
+
+            const clearSelection = () => { selectedIds.value = new Set(); };
+
+            const toggleSelect = (id, checked) => {
+                if (checked) selectedIds.value.add(id);
+                else selectedIds.value.delete(id);
+                // 触发响应式 (Set 是可变对象, Vue 不自动追踪其内部变化)
+                selectedIds.value = new Set(selectedIds.value);
+            };
+
+            // 当前 tab 当前页 是否「全选」 / 「部分选」 (用于表头复选框)
+            const allOnPageSelected = computed({
+                get() {
+                    const list = alertSource.value === 'task' ? pagedTaskAlerts.value : pagedNormalRecords.value;
+                    return list.length > 0 && list.every(a => selectedIds.value.has(a.id));
+                },
+                set(v) {
+                    const list = alertSource.value === 'task' ? pagedTaskAlerts.value : pagedNormalRecords.value;
+                    const next = new Set(selectedIds.value);
+                    list.forEach(a => v ? next.add(a.id) : next.delete(a.id));
+                    selectedIds.value = next;
+                }
+            });
+            const someOnPageSelected = computed(() => {
+                const list = alertSource.value === 'task' ? pagedTaskAlerts.value : pagedNormalRecords.value;
+                return list.some(a => selectedIds.value.has(a.id));
+            });
+
+            // 切换 tab 时清空选择, 避免跨源 (task/normal) 选错
+            watch(alertSource, () => clearSelection());
+
+            const exportSelected = async () => {
+                const items = filteredBySource.value.filter(r => selectedIds.value.has(r.id));
+                if (!items.length) return showToast('请先选择需要导出的记录', 'warning');
+                const isAlert = alertSource.value === 'task';
+                const { headers, rows, images } = await RecognitionExport.buildWithImages(items, isAlert, {
+                    algorithmName: id => algorithmMeta[id]?.name || id || '',
+                    resultLabel,
+                    statusLabel: getAlertStatus
+                });
+                RecognitionExport.download(headers, rows, isAlert ? 'AI告警' : '识别记录', images);
+                showToast(`已导出 ${items.length} 条${isAlert ? 'AI告警' : '识别记录'}（含内嵌图片）`);
+            };
+
+            // 下载单张图片: 优先 originalImg (高清), fetch → blob → <a download>; 跨域失败时新窗口打开
+            const downloadImage = async (alert) => {
+                const url = alert.originalImg || alert.img;
+                if (!url) return false;
+                const ts = (alert.time || '').replace(/[\s:]/g, '-');
+                const safeName = (alert.device || 'alert').replace(/[\\/:*?"<>|]/g, '_');
+                const ext = (url.match(/\.(jpg|jpeg|png|gif|webp)(\?|$)/i) || [, 'jpg'])[1];
+                const fname = `${safeName}_${ts}_${alert.id}.${ext}`;
+                try {
+                    const res = await fetch(url, { mode: 'cors' });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const blob = await res.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = fname;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+                    return true;
+                } catch (e) {
+                    showToast(`「${safeName}」自动下载受限, 已新窗口打开, 请右键保存`, 'warning');
+                    window.open(url, '_blank');
+                    return false;
+                }
+            };
+
+            // 批量下载: 取当前过滤范围内所有已选且有图的记录, 顺序触发避免浏览器拦截
+            const downloadSelected = async () => {
+                const items = filteredBySource.value
+                    .filter(a => selectedIds.value.has(a.id) && (a.img || a.originalImg));
+                if (items.length === 0) return showToast('所选记录中没有可下载的图片', 'warning');
+                showToast(`开始下载 ${items.length} 张图片...`);
+                let ok = 0;
+                for (const a of items) {
+                    if (await downloadImage(a)) ok++;
+                    await new Promise(r => setTimeout(r, 350));
+                }
+                showToast(`已下载 ${ok}/${items.length} 张图片`);
+            };
+
+            // 顶栏计数: 按当前 source 显示
+            const currentTotal = computed(() => filteredBySource.value.length);
+
+            // ================= 弹窗 =================
+            const modals = reactive({
+                taskDetails: { isOpen: false, data: null },
+                falseAlarm: { isOpen: false, data: null, reason: '' },
+                confirmReal: { isOpen: false, data: null }
+            });
+            // 设备告警表格里被展开「更多错误描述」的行 id 集合
+            const expandedDescAlerts = reactive(new Set());
+
+            const openTaskAlertDetails = (alert) => {
+                modals.taskDetails.data = alert;
+                modals.taskDetails.isOpen = true;
+                Vue.nextTick(() => document.getElementById('center-alarm-detail')?.focus());
+            };
+            const renderAlarmDetail = alert => window.AlertLinkageUI.alarmDetail(alert, {
+                algorithmName: getAlgorithmMeta(alert.algorithm)?.name,
+                recognition: alert.source === 'normal',
+                canHandle: canHandleAlert(alert)
+            });
+            const onAlarmAction = event => {
+                const action = event.target.closest('[data-alarm-action]')?.dataset.alarmAction;
+                const alert = modals.taskDetails.data;
+                if (action === 'close') modals.taskDetails.isOpen = false;
+                if (action === 'download') downloadImage(alert);
+                if (action === 'confirm') openConfirmRealModal(alert);
+                if (action === 'false') openFalseAlarmModal(alert);
+            };
+            function saveDisposition(record, changes) {
+                try {
+                    const dispositions = readDispositions();
+                    dispositions[record.id] = changes;
+                    localStorage.setItem(dispositionKey, JSON.stringify(dispositions));
+                } catch {
+                    showToast('处置结果保存失败，请重试', 'error');
+                    return false;
+                }
+                Object.assign(record, changes);
+                return true;
+            }
+            // 打开「标为误报」弹窗
+            const openFalseAlarmModal = (alert) => {
+                modals.falseAlarm.data = alert;
+                modals.falseAlarm.reason = '';
+                modals.falseAlarm.isOpen = true;
+            };
+            // 提交「标为误报」: 标记 closedReason, 状态自动变 误报关闭
+            const submitFalseAlarm = () => {
+                if (!modals.falseAlarm.data) return;
+                const reason = modals.falseAlarm.reason;
+                if (!reason) return alert('请选择误报原因');
+                const a = modals.falseAlarm.data;
+                if (!saveDisposition(a, {
+                    closedReason: 'false_alarm', falseAlarmReason: reason,
+                    closedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
+                    status: '误报关闭'
+                })) return;
+                modals.falseAlarm.isOpen = false;
+                modals.taskDetails.isOpen = false;
+                showToast('已标记为误报并关闭告警', 'success');
+            };
+            // 打开「确认为正报」弹窗
+            const openConfirmRealModal = (alert) => {
+                modals.confirmReal.data = alert;
+                modals.confirmReal.isOpen = true;
+            };
+            // 提交「确认为正报」
+            const submitConfirmReal = () => {
+                if (!modals.confirmReal.data) return;
+                const a = modals.confirmReal.data;
+                if (!saveDisposition(a, {
+                    status: '已确认', confirmedBy: '张志强',
+                    confirmedAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+                })) return;
+                window.PatrolStore?.setAlarmReview(a.id, '已确认');
+                modals.confirmReal.isOpen = false;
+                modals.taskDetails.isOpen = false;
+                showToast('已确认为正报，告警已归档', 'success');
+            };
+            // 批量审核（批量正报 / 批量误报）
+            const bulkReviewSelected = async (mode) => {
+                const targets = filteredBySource.value.filter(r => selectedIds.value.has(r.id) && canHandleAlert(r));
+                if (!targets.length) {
+                    showToast('所选记录中没有可审核的待处理告警', 'info');
+                    return;
+                }
+                const label = mode === 'real' ? '正报' : '误报';
+                const ok = await window.PatrolUI.confirm(`确定将选中的 ${targets.length} 条待处理告警批量标记为「${label}」吗？`);
+                if (!ok) return;
+                const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 19);
+                targets.forEach(a => {
+                    if (mode === 'real') {
+                        saveDisposition(a, { status: '已确认', confirmedBy: '张志强', confirmedAt: nowStr });
+                        window.PatrolStore?.setAlarmReview(a.id, '已确认');
+                    } else {
+                        saveDisposition(a, { closedReason: 'false_alarm', falseAlarmReason: '批量审核误报', closedAt: nowStr, status: '误报关闭' });
+                        window.PatrolStore?.setAlarmReview(a.id, '误报关闭');
+                    }
+                });
+                clearSelection();
+                showToast(`已批量标记 ${targets.length} 条告警为${label}`, 'success');
+            };
+            // 详情弹窗上一条 / 下一条跨页切换（遍历全部筛选结果并自动同步表格页码）
+            const allDetailRecords = computed(() => {
+                if (alertSource.value === 'task') return filteredBySource.value.filter(a => a.source === 'task');
+                return filteredBySource.value.filter(a => belongsToView(a, 'normal'));
+            });
+            const detailPosition = computed(() => {
+                const list = allDetailRecords.value || [];
+                const cur = modals.taskDetails.data;
+                const index = cur ? list.findIndex(r => r.id === cur.id) : -1;
+                return { index, total: list.length };
+            });
+            const canStepDetail = (delta) => {
+                const { index, total } = detailPosition.value;
+                return index >= 0 && index + delta >= 0 && index + delta < total;
+            };
+            const stepDetail = (delta) => {
+                const list = allDetailRecords.value || [];
+                const { index } = detailPosition.value;
+                const nextIdx = index + delta;
+                if (nextIdx >= 0 && nextIdx < list.length) {
+                    const pageSize = currentPager.value?.pageSize || 10;
+                    const targetPage = Math.floor(nextIdx / pageSize) + 1;
+                    if (targetPage !== currentPager.value.page) {
+                        changePage(targetPage);
+                    }
+                    openTaskAlertDetails(list[nextIdx]);
+                }
+            };
+            // 详情弹窗快捷键：← / → 切换上一条/下一条，A 正报，D 误报，Esc 关闭
+            window.addEventListener('keydown', (ev) => {
+                if (!modals.taskDetails.isOpen || modals.confirmReal.isOpen || modals.falseAlarm.isOpen) return;
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+                const cur = modals.taskDetails.data;
+                if (ev.key === 'ArrowRight' && canStepDetail(1)) {
+                    ev.preventDefault();
+                    stepDetail(1);
+                } else if (ev.key === 'ArrowLeft' && canStepDetail(-1)) {
+                    ev.preventDefault();
+                    stepDetail(-1);
+                } else if ((ev.key === 'a' || ev.key === 'A') && cur && canHandleAlert(cur)) {
+                    ev.preventDefault();
+                    openConfirmRealModal(cur);
+                } else if ((ev.key === 'd' || ev.key === 'D') && cur && canHandleAlert(cur)) {
+                    ev.preventDefault();
+                    openFalseAlarmModal(cur);
+                }
+            });
+            // 统一查看入口: 仅 task / normal 走详情弹窗, 设备告警不再有详情
+            const openAlertDetails = (alert) => {
+                if (alert.source !== 'device') openTaskAlertDetails(alert);
+            };
+
+            return {
+                alertSource, viewMode, filters, applyFilters, resetFilters,
+                currentTotal, counts, normalTaskOptions,
+                pagedTaskAlerts, pagedNormalRecords, pagedDeviceAlerts, visibleRecords,
+                deviceErrorGroups, siblingsByErrorCode,
+                toggleDescExpand, isDescExpanded,
+                taskPager, normalPager, devicePager,
+                currentPager, changePage,
+                // 5 类算法 + 辅助
+                algorithmMeta, subTypeLabels,
+                getAlgorithmMeta, getSubTypeLabel,
+                getAlgorithmBadge, getAlgorithmBadgeChip,
+                formatReading,
+                // 样式/状态
+                getLevelTag, getStatusTag, getAlertStatus, alertLevelKey, canHandleAlert,
+                // ComboFilter 下拉
+                filterCombos, comboOptions, algoOptionsForTask, algoLabel,
+                openCombo, closeCombo, selectCombo,
+                // 识别结果二分
+                isAbnormal, resultLabel,
+                // 多选 / 批量下载
+                selectedIds, allOnPageSelected, someOnPageSelected,
+                toggleSelect, clearSelection,
+                downloadImage, downloadSelected, exportSelected, bulkReviewSelected,
+                // 弹窗 + 操作
+                modals, openTaskAlertDetails, openAlertDetails, renderAlarmDetail, onAlarmAction,
+                detailPosition, canStepDetail, stepDetail,
+                openFalseAlarmModal, submitFalseAlarm,
+                openConfirmRealModal, submitConfirmReal,
+                showToast
+            };
+        }
+    }).mount('#app');
+</script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

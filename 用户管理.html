@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - 巡检智控平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="user-permissions.css">
+    <script src="user-permissions.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        success: '#52C41A',
+                        warning: '#FAAD14',
+                        danger: '#FF4D4F',
+                        dark: '#1D2939',
+                        'dark-2': '#4E5969',
+                        'light-1': '#F2F3F5',
+                        'light-2': '#E5E6EB',
+                        'light-3': '#C9CDD4'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            body { @apply font-inter bg-light-1 text-dark overflow-hidden; }
+            .glass-panel { @apply bg-white border border-light-2 rounded-xl shadow-sm; }
+
+            /* 自定义滚动条 */
+            ::-webkit-scrollbar { width: 6px; height: 6px; }
+            ::-webkit-scrollbar-track { @apply bg-transparent; }
+            ::-webkit-scrollbar-thumb { @apply bg-light-3 rounded-full; }
+            ::-webkit-scrollbar-thumb:hover { @apply bg-dark-2; }
+
+            .input-std { @apply w-full px-3 py-2 border border-light-2 rounded-lg text-sm focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-all bg-white text-dark disabled:bg-light-1 disabled:text-light-3 disabled:cursor-not-allowed; }
+
+            .btn { @apply transition-all duration-200 inline-flex items-center justify-center gap-2 font-medium rounded-lg whitespace-nowrap outline-none; }
+            .btn-primary { @apply bg-primary text-white border border-transparent shadow-sm hover:bg-primary/90 active:scale-95; }
+            .btn-outline { @apply bg-white text-dark-2 border border-light-2 hover:border-primary hover:text-primary hover:bg-primary/5 active:scale-95; }
+            .btn-danger { @apply bg-danger text-white border border-transparent hover:bg-danger/90 active:scale-95; }
+
+            .tab-item { @apply cursor-pointer border-b-2 border-transparent px-6 py-3 font-bold text-dark-2 transition-all; }
+            .tab-item:hover { @apply text-primary; }
+            .tab-item.active { @apply text-primary border-primary bg-primary/5; }
+
+            .role-card { @apply transition-all duration-300 border border-light-2 border-l-4 hover:shadow-md hover:border-l-primary; }
+            .role-card.system { @apply border-l-warning hover:border-l-yellow-600; }
+
+            .custom-checkbox { @apply w-4 h-4 text-primary border-light-3 rounded focus:ring-primary/20 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50; }
+            .custom-radio { @apply w-4 h-4 text-primary border-light-3 focus:ring-primary/20 transition-colors cursor-pointer; }
+            
+            .fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
+            .fade-enter-from, .fade-leave-to { opacity: 0; }
+
+            .tree-node-active { @apply bg-primary/10 text-primary border-r-2 border-primary font-bold; }
+
+            /* ===== 飞书推送测试按钮 + 结果弹窗 ===== */
+            .feishu-test-btn { @apply px-2.5 py-1.5 text-[11px] font-bold rounded-md border transition-all inline-flex items-center gap-1.5 whitespace-nowrap; }
+            .feishu-test-btn:not(:disabled) { @apply bg-white border-primary/40 text-primary hover:bg-primary hover:text-white hover:border-primary shadow-sm; }
+            .feishu-test-btn:disabled { @apply bg-light-1 border-light-2 text-light-3 cursor-not-allowed; }
+
+            .feishu-result-icon-wrap { @apply mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-3; }
+            .feishu-result-icon-success { @apply bg-success/15 text-success; }
+            .feishu-result-icon-fail    { @apply bg-danger/15 text-danger; }
+
+            .feishu-kv-row { @apply flex items-baseline justify-between py-1 text-[12px]; }
+            .feishu-kv-row .k { @apply text-dark-2; }
+            .feishu-kv-row .v { @apply text-dark font-mono font-bold ml-2 break-all text-right; }
+
+            .feishu-msg-preview { @apply bg-light-1 border border-light-2 rounded-md p-2.5 text-[11px] text-dark-2 leading-relaxed whitespace-pre-wrap font-mono; }
+            .feishu-fail-reason  { @apply bg-danger/5 border border-danger/30 text-danger rounded-md p-2.5 text-[12px]; }
+            .feishu-fail-suggestion { @apply bg-amber-50 border border-amber-200 text-amber-800 rounded-md p-2.5 text-[11px]; }
+        }
+    </style>
+    <link rel="stylesheet" href="patrol-shell.css?v=20261130-3">
+    <style>
+        body.patrol-shell-page #app { width:100%; height:calc(100vh - var(--patrol-topbar)) !important; min-height:0; background:#f3f6fa; }
+        body.patrol-shell-page #app > header:first-child { display:none !important; }
+        .user-view-switch { height:36px; display:inline-flex; align-items:center; gap:2px; padding:3px; border:1px solid #e5e6eb; border-radius:7px; background:#f2f3f5; }
+        .user-view-btn { height:28px; display:inline-flex; align-items:center; gap:6px; padding:0 12px; border:0; border-radius:5px; color:#646a73; background:transparent; font-size:12px; font-weight:500; cursor:pointer; transition:.16s ease; }
+        .user-view-btn:hover { color:#165dff; }
+        .user-view-btn.active { color:#165dff; background:#fff; box-shadow:0 1px 3px rgba(31,35,41,.12); font-weight:600; }
+        body.patrol-shell-page #app > main { width:100%; max-width:1680px; min-height:0; margin:0 auto; padding:20px 24px; }
+        body.patrol-shell-page #app > main > .glass-panel { border:0; border-radius:0; box-shadow:none; background:transparent; overflow:visible; }
+        .user-module-tabs { width:max-content; min-height:40px; display:flex; align-items:flex-end; gap:4px; margin-bottom:16px; padding:0 4px; border:1px solid #e5e6eb; border-radius:10px; background:#fff; box-shadow:0 2px 8px rgba(31,35,41,.04); overflow:hidden; }
+        .user-module-tabs .tab-item { height:40px; display:flex; align-items:center; padding:0 16px; border-bottom:2px solid transparent; color:#646a73; background:transparent; font-size:13px; font-weight:500; }
+        .user-module-tabs .tab-item.active { color:#165dff; border-bottom-color:#165dff; background:#f8fbff; font-weight:600; }
+        .user-page-panel { min-height:0; gap:16px; border:0; border-radius:0; background:transparent !important; box-shadow:none; overflow:hidden; }
+        .user-filter-card { min-height:86px; padding:16px 20px !important; align-items:flex-end !important; gap:16px; border:1px solid #e5e6eb !important; border-radius:12px; background:#fff !important; box-shadow:0 2px 8px rgba(31,35,41,.04); }
+        .user-filter-card label { min-height:18px; color:#4e5969; font-size:12px !important; font-weight:600; line-height:18px; }
+        .user-filter-card .input-std { height:36px !important; min-height:36px; padding-top:0 !important; padding-bottom:0 !important; border:1px solid #e5e6eb; border-radius:6px; color:#1d2129; background-color:#fff; font-size:13px !important; line-height:34px; }
+        .user-filter-card .relative > i { z-index:2; width:14px; color:#9ca3af; text-align:center; pointer-events:none; }
+        .user-filter-card .relative > i + .input-std { padding-left:36px !important; padding-right:12px !important; }
+        .user-filter-card select.input-std { padding-left:12px !important; padding-right:30px !important; }
+        .user-filter-card .btn { height:36px !important; min-height:36px; display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:6px !important; padding:0 16px !important; border-radius:6px !important; font-size:13px !important; font-weight:600; line-height:1; white-space:nowrap; }
+        .user-filter-card .btn i { width:13px; flex:none; margin:0 !important; font-size:13px; text-align:center; }
+        .user-table-wrap { padding:0 !important; border:1px solid #e5e6eb; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(31,35,41,.04); overflow:auto !important; }
+        .user-data-table { width:100%; table-layout:fixed; border:0 !important; border-collapse:collapse; border-radius:0 !important; font-variant-numeric:tabular-nums; }
+        .user-data-table thead { background:#f7f8fa !important; }
+        .user-data-table thead tr { height:42px; }
+        .user-data-table th { height:42px; padding:0 16px !important; border-bottom:1px solid #e5e6eb; color:#4e5969; background:#f7f8fa; font-size:12px; font-weight:600 !important; }
+        .user-data-table tbody tr { height:64px; }
+        .user-data-table td { height:64px; padding:10px 16px !important; border-bottom:1px solid #e5e6eb; color:#1d2129; font-size:13px; vertical-align:middle; }
+        .user-data-table tbody tr:hover { background:#f7f8fa; }
+        .user-data-table tbody tr:last-child td { border-bottom:0; }
+        .user-data-table td.font-mono,.user-data-table .font-mono { font-family:inherit !important; font-variant-numeric:tabular-nums; }
+        .user-table-actions { gap:6px !important; }
+        .user-table-actions button { width:30px !important; height:30px !important; display:inline-grid !important; place-items:center; padding:0 !important; border:1px solid transparent; border-radius:6px !important; color:#64748b !important; background:transparent !important; font-size:13px; }
+        .user-table-actions button:hover { color:#165dff !important; border-color:#dbeafe; background:#eff6ff !important; }
+        .user-table-actions button.text-danger:hover { color:#ef4444 !important; border-color:#fee2e2; background:#fef2f2 !important; }
+        .user-pagination { min-height:53px; display:flex; align-items:center; justify-content:space-between; flex:none; padding:10px 20px; border:1px solid #e5e6eb; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(31,35,41,.04); color:#4e5969; font-size:13px; }
+        .user-pagination strong { color:#165dff; font-weight:600; }
+        .user-pagination-controls { display:flex; align-items:center; gap:4px; }
+        .user-page-button { width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; padding:0; border:1px solid #e5e6eb; border-radius:6px; color:#4e5969; background:#fff; font-size:12px; cursor:pointer; }
+        .user-page-button.active { color:#fff; border-color:#165dff; background:#165dff; }
+        .user-page-button:disabled { color:#c9cdd4; background:#f7f8fa; cursor:not-allowed; }
+        body.patrol-shell-page #app > .fixed.inset-0 { z-index:1400 !important; padding:20px !important; overflow:auto; }
+        body.patrol-shell-page #app > .fixed.inset-0 > div { max-height:min(90vh, calc(100vh - 40px)) !important; }
+        body.patrol-shell-page #app > .fixed.inset-0 > div:not([class*="flex-col"]) { overflow:auto; }
+        body.patrol-shell-page #app > .fixed.inset-0 > div[class*="flex-col"] { min-height:0; overflow:hidden; }
+        body.patrol-shell-page #app > .fixed.inset-0 > div[class*="flex-col"] > div[class*="overflow-y-auto"] { min-height:0; }
+        body.patrol-shell-page .fixed.inset-0 > div[class*="rounded-2xl"],body.patrol-shell-page .fixed.inset-0 > div[class*="rounded-xl"] { border-radius:12px !important; }
+        .platform-user-dialog { min-height:0; max-height:min(90vh, calc(100dvh - 40px)); }
+        .platform-user-dialog-body { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+        .platform-user-dialog-body > * { flex-shrink:0; }
+        @media (max-width:1366px) { body.patrol-shell-page #app > main { padding:16px 18px; } .user-view-btn { padding:0 9px; } }
+    </style>
+    <script defer src="patrol-shell.js?v=20261130-2"></script>
+  <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
+  <script defer src="patrol-ui.js?v=20261016-1"></script>
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-ui="true" data-patrol-ui="user" data-patrol-page="user" class="patrol-shell-page">
+<div id="app" class="h-screen flex flex-col overflow-hidden bg-light-1">
+    
+    <!-- 全局 Header -->
+    <header class="bg-white border-b border-light-2 shadow-sm flex-shrink-0 h-14 z-50 flex items-center justify-between px-6">
+        <div class="flex items-center gap-4">
+            <div class="w-7 h-7 bg-gradient-to-br from-primary to-blue-400 text-white rounded flex items-center justify-center shadow-md">
+                <i class="fa-solid fa-cube text-sm"></i>
+            </div>
+            <h1 class="font-bold text-base tracking-wide text-dark">智能巡检中枢</h1>
+            <div class="h-4 w-[1px] bg-light-3 mx-1"></div>
+            <!-- 动态显示当前管理的组织层级 -->
+            <span class="text-sm font-bold" :class="isSuperAdmin ? 'text-danger' : 'text-primary'">
+                {{ isSuperAdmin ? '平台上帝视角 (全租户管理)' : currentTenant.name + ' - 组织管理' }}
+            </span>
+        </div>
+        
+        <div class="flex items-center gap-4 relative">
+            <div class="user-view-switch" role="tablist" aria-label="用户管理视角切换">
+                <button class="user-view-btn" :class="{active:isSuperAdmin}" @click="switchView('super')"><i class="fa-solid fa-globe"></i>平台超管</button>
+                <button class="user-view-btn" :class="{active:!isSuperAdmin}" @click="switchView('tenant', currentTenantId || tenantsList[0]?.id)"><i class="fa-solid fa-building-user"></i>租户管理员</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="flex-1 flex flex-col p-5 overflow-hidden relative z-10" @click="showViewSelector = false">
+        
+        <div class="glass-panel flex-1 flex flex-col overflow-hidden bg-white">
+            
+            <!-- ================= 上帝视角：租户管理 ================= -->
+            <div v-if="isSuperAdmin && activeTab === 'tenants'" class="user-page-panel flex-1 flex flex-col overflow-hidden">
+                <div class="user-filter-card p-4 border-b border-light-2 bg-white flex justify-between items-end shrink-0">
+                    <div class="flex items-end gap-2">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-semibold text-dark-2">租户名称</label>
+                            <div class="relative w-60"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-light-3 text-xs"></i><input v-model="tenantFilters.query" @keyup.enter="applyTenantFilters" class="input-std pl-9" placeholder="搜索租户名称或租户 ID"></div>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-semibold text-dark-2">系统状态</label>
+                            <select v-model="tenantFilters.status" class="input-std w-32"><option value="">全部状态</option><option value="active">正常运行</option><option value="disabled">已停用</option></select>
+                        </div>
+                        <button @click="applyTenantFilters" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i>搜索</button>
+                        <button @click="resetTenantFilters" class="btn btn-outline"><i class="fa-solid fa-rotate-left"></i>重置</button>
+                    </div>
+                    <button @click="openTenantModal()" class="btn btn-primary px-4 py-2 text-sm">
+                        <i class="fa-solid fa-plus"></i> 开通新企业/租户
+                    </button>
+                </div>
+                <div class="user-table-wrap flex-1 overflow-auto bg-white p-4">
+                    <table class="user-data-table w-full text-left text-sm whitespace-nowrap border border-light-2 rounded-lg overflow-hidden">
+                        <thead class="bg-gray-50 text-dark-2 border-b border-light-2">
+                            <tr>
+                                <th class="px-6 py-3 font-bold">租户ID</th>
+                                <th class="px-6 py-3 font-bold">企业/客户名称</th>
+                                <th class="px-6 py-3 font-bold">登录专属后缀 (Sublogin)</th>
+                                <th class="px-6 py-3 font-bold">超管账号</th>
+                                <th class="px-6 py-3 font-bold">部门数</th>
+                                <th class="px-6 py-3 font-bold">员工数</th>
+                                <th class="px-6 py-3 font-bold text-center">系统状态</th>
+                                <th class="px-6 py-3 font-bold text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-light-1">
+                            <tr v-for="tenant in pagedTenants" :key="tenant.id" class="hover:bg-gray-50" :class="{'opacity-60': tenant.status === 'disabled'}">
+                                <td class="px-6 py-4 font-mono text-xs text-light-3">{{ tenant.id }}</td>
+                                <td class="px-6 py-4 font-bold text-primary"><i class="fa-solid fa-building mr-2 text-primary/50"></i>{{ tenant.name }}</td>
+                                <td class="px-6 py-4 font-mono text-dark">
+                                    <span class="bg-light-1 border border-light-2 px-2 py-0.5 rounded text-xs">?sublogin=<b class="text-primary">{{ tenant.sublogin }}</b></span>
+                                </td>
+                                <td class="px-6 py-4 font-bold text-dark">{{ getTenantAdminUsername(tenant.id) }}</td>
+                                <td class="px-6 py-4">{{ getDeptCount(tenant.id) }}</td>
+                                <td class="px-6 py-4">{{ getUserCount(tenant.id) }}</td>
+                                <td class="px-6 py-4 text-center">
+                                    <span v-if="tenant.status === 'active'" class="text-success text-xs font-bold px-2 py-1 bg-success/10 rounded border border-success/20">正常运行</span>
+                                    <span v-else class="text-danger text-xs font-bold px-2 py-1 bg-danger/10 rounded border border-danger/20">已停用</span>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="user-table-actions flex items-center justify-center gap-2">
+                                        <button @click="openTenantModal(tenant)" class="text-primary hover:bg-primary/10 transition w-8 h-8 rounded flex items-center justify-center" title="编辑租户信息与权限池"><i class="fa-solid fa-pen-to-square"></i></button>
+                                        <button @click="openTenantAdminResetPwd(tenant)" class="text-warning hover:bg-warning/10 transition w-8 h-8 rounded flex items-center justify-center" title="重置租户超管密码"><i class="fa-solid fa-key"></i></button>
+                                        <button v-if="tenant.status === 'active'" @click="toggleTenantStatus(tenant)" class="text-danger hover:bg-danger/10 transition w-8 h-8 rounded flex items-center justify-center" title="停用该租户"><i class="fa-solid fa-ban"></i></button>
+                                        <button v-else @click="toggleTenantStatus(tenant)" class="text-success hover:bg-success/10 transition w-8 h-8 rounded flex items-center justify-center" title="激活该租户"><i class="fa-solid fa-circle-play"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="user-pagination"><span>共 <strong>{{ filteredTenants.length }}</strong> 条记录</span><div class="user-pagination-controls"><button class="user-page-button" :disabled="userPagination.tenants===1" @click="changeUserPage('tenants',userPagination.tenants-1,filteredTenants)">‹</button><button class="user-page-button active">{{ userPagination.tenants }}</button><button class="user-page-button" :disabled="userPagination.tenants>=userPageCount(filteredTenants)" @click="changeUserPage('tenants',userPagination.tenants+1,filteredTenants)">›</button></div></div>
+            </div>
+
+            <!-- ================= 上帝视角：平台用户管理 (超管自己租户下的用户) ================= -->
+            <div v-if="isSuperAdmin && activeTab === 'platformUsers'" class="user-page-panel flex-1 flex flex-col overflow-hidden bg-gray-50/30">
+                <!-- 顶部提示 (明确告知用户在哪里订阅推送算法) -->
+                <!-- 工具栏: 录入 + 搜索/筛选/查询/重置 强制一行 -->
+                <div class="user-filter-card px-4 py-2.5 border-b border-light-2 bg-white flex items-end justify-between gap-3 shrink-0 overflow-x-auto">
+                    <div class="flex items-end gap-2 shrink-0">
+                        <!-- 搜索框 -->
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-semibold text-dark-2">用户信息</label>
+                            <div class="relative w-60"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-light-3 text-xs"></i><input type="text" v-model="platformUserFilters.query" @keyup.enter="applyPlatformUserFilters" placeholder="用户名、姓名或联系方式" class="input-std pl-9 pr-3 py-1.5 text-xs"></div>
+                        </div>
+                        <!-- 状态下拉 -->
+                        <div class="flex flex-col gap-1.5"><label class="text-xs font-semibold text-dark-2">用户状态</label><select v-model="platformUserFilters.status" class="input-std py-1.5 text-xs w-28"><option value="">全部状态</option><option value="active">正常</option><option value="disabled">停用</option></select></div>
+                        <!-- 查询按钮 -->
+                        <button @click="applyPlatformUserFilters" class="btn btn-primary px-3 py-1.5 text-xs shadow-sm inline-flex items-center gap-1" style="height: 30px;">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <span>搜索</span>
+                        </button>
+                        <!-- 重置按钮 -->
+                        <button @click="resetPlatformUserFilters" class="btn btn-outline px-3 py-1.5 text-xs inline-flex items-center gap-1" style="height: 30px;">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>重置</span>
+                        </button>
+                    </div>
+                    <!-- 右侧主操作 (flex-shrink-0 防止被挤换行) -->
+                    <div class="flex items-end gap-2 shrink-0">
+                        <span class="text-xs text-light-3">
+                            共 <b class="text-primary">{{ filteredPlatformUsers.length }}</b> 条
+                        </span>
+                        <button @click="openPlatformUserModal()" class="btn btn-primary px-3 py-1.5 text-sm shadow-sm inline-flex items-center gap-1.5" style="height: 30px; white-space: nowrap;">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>录入平台用户</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 表格 -->
+                <div class="user-table-wrap flex-1 overflow-auto bg-white p-4">
+                    <table class="user-data-table w-full text-left text-sm whitespace-nowrap border border-light-2 rounded-lg overflow-hidden">
+                        <thead class="bg-gray-50 text-dark-2 border-b border-light-2">
+                            <tr>
+                                <th class="px-6 py-3 font-bold">登录账号</th>
+                                <th class="px-6 py-3 font-bold">真实姓名</th>
+                                <th class="px-6 py-3 font-bold">联系方式</th>
+                                <th class="px-6 py-3 font-bold text-center">推送算法订阅</th>
+                                <th class="px-6 py-3 font-bold text-center">状态</th>
+                                <th class="px-6 py-3 font-bold text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-light-1">
+                            <tr v-for="user in pagedPlatformUsers" :key="user.id" class="hover:bg-gray-50" :class="{'opacity-60': user.status === 'disabled'}">
+                                <td class="px-6 py-4">
+                                    <div class="font-bold text-dark font-mono text-xs">{{ user.username }}</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-dark">{{ user.name }}</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="text-xs text-dark-2 flex flex-col gap-0.5">
+                                        <span v-if="user.phone"><i class="fa-solid fa-phone w-3 text-center text-light-3 mr-1"></i>{{ user.phone }}</span>
+                                        <span v-if="user.email"><i class="fa-solid fa-envelope w-3 text-center text-light-3 mr-1"></i>{{ user.email }}</span>
+                                        <span v-if="!user.phone && !user.email" class="text-light-3 italic">未填写</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-bold cursor-pointer transition-colors"
+                                         :class="(user.algorithmIds && user.algorithmIds.length > 0) ? 'bg-primary/5 border-primary/20 text-primary hover:bg-primary/10' : 'bg-gray-50 border-light-2 text-light-3 hover:bg-light-1'"
+                                         :title="getAlgorithmNames(user.algorithmIds)"
+                                         @click="openPlatformUserAlgorithmModal(user)">
+                                        <i class="fa-solid fa-microchip text-xs"></i>
+                                        <span>{{ (user.algorithmIds && user.algorithmIds.length) || 0 }}</span>
+                                        <span class="text-light-3 font-normal">/ {{ algorithmLibrary.length }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <span v-if="user.status === 'active'" class="text-success text-xs font-bold"><i class="fa-solid fa-circle text-[8px] align-middle mr-1"></i>正常</span>
+                                    <span v-else class="text-light-3 text-xs font-bold"><i class="fa-solid fa-circle text-[8px] align-middle mr-1"></i>停用</span>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <div class="user-table-actions flex items-center justify-center gap-2">
+                                        <button @click="openPlatformUserModal(user)" class="text-primary hover:bg-primary/10 transition w-7 h-7 rounded flex items-center justify-center" title="编辑"><i class="fa-solid fa-pen-to-square"></i></button>
+                                        <button @click="openPlatformUserDeviceModal(user)" class="text-success hover:bg-success/10 transition w-7 h-7 rounded flex items-center justify-center" title="设备分配"><i class="fa-solid fa-microchip"></i></button>
+                                        <button @click="openPlatformUserResetPwd(user)" class="text-warning hover:bg-warning/10 transition w-7 h-7 rounded flex items-center justify-center" title="重置密码"><i class="fa-solid fa-key"></i></button>
+                                        <button @click="deletePlatformUser(user)" class="text-danger hover:bg-danger/10 transition w-7 h-7 rounded flex items-center justify-center" title="删除"><i class="fa-solid fa-trash-can"></i></button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr v-if="filteredPlatformUsers.length === 0"><td colspan="6" class="px-6 py-12 text-center text-light-3 text-sm">暂无平台用户数据</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="user-pagination"><span>共 <strong>{{ filteredPlatformUsers.length }}</strong> 条记录</span><div class="user-pagination-controls"><button class="user-page-button" :disabled="userPagination.platformUsers===1" @click="changeUserPage('platformUsers',userPagination.platformUsers-1,filteredPlatformUsers)">‹</button><button class="user-page-button active">{{ userPagination.platformUsers }}</button><button class="user-page-button" :disabled="userPagination.platformUsers>=userPageCount(filteredPlatformUsers)" @click="changeUserPage('platformUsers',userPagination.platformUsers+1,filteredPlatformUsers)">›</button></div></div>
+            </div>
+
+            <!-- ================= 租户视角：组织架构与员工 ================= -->
+            <div v-if="!isSuperAdmin && activeTab === 'org'" class="user-page-panel flex-1 flex overflow-hidden bg-gray-50/50">
+                <!-- 左侧部门树 -->
+                <div class="w-72 bg-white border-r border-light-2 flex flex-col shrink-0">
+                    <div class="p-4 border-b border-light-2 flex justify-between items-center bg-gray-50">
+                        <span class="font-bold text-dark text-sm"><i class="fa-solid fa-sitemap text-primary mr-1"></i> 企业组织目录</span>
+                        <button @click="openDeptModal(null)" class="text-primary hover:bg-primary/10 w-7 h-7 rounded flex items-center justify-center transition" title="添加顶级部门">
+                            <i class="fa-solid fa-folder-plus"></i>
+                        </button>
+                    </div>
+                    <div class="flex-1 overflow-y-auto p-2">
+                        <div @click="selectDept('all')" class="flex items-center gap-2 py-2.5 px-3 mb-2 rounded-lg cursor-pointer transition-colors" :class="selectedDept === 'all' ? 'bg-primary/10 text-primary font-bold border border-primary/20' : 'hover:bg-gray-100 text-dark-2'">
+                            <i class="fa-solid fa-users"></i>
+                            <span class="text-sm select-none">全部员工</span>
+                        </div>
+                        
+                        <div v-for="dept in currentFlattenDepts" :key="dept.id" @click="selectDept(dept)"
+                             class="flex items-center justify-between py-2 pr-3 mb-1 rounded-lg cursor-pointer transition-colors group"
+                             :style="{'padding-left': (dept.depth * 1.5 + 0.5) + 'rem'}"
+                             :class="(selectedDept !== 'all' && selectedDept?.id === dept.id) ? 'tree-node-active' : 'hover:bg-gray-100 text-dark-2'">
+                            <div class="flex items-center gap-2 truncate">
+                                <i class="fa-solid fa-folder-closed text-light-3 group-hover:text-primary transition-colors" :class="{'text-primary': selectedDept !== 'all' && selectedDept?.id === dept.id}"></i>
+                                <span class="text-sm truncate select-none">{{ dept.name }}</span>
+                            </div>
+                            <div class="hidden group-hover:flex items-center gap-1">
+                                <button @click.stop="openDeptModal(dept.id)" class="text-light-3 hover:text-primary w-6 h-6 rounded flex items-center justify-center" title="添加子部门"><i class="fa-solid fa-plus text-xs"></i></button>
+                            </div>
+                        </div>
+                        <div v-if="currentFlattenDepts.length === 0" class="text-center p-6 text-light-3 text-sm">暂无组织架构，请添加</div>
+                    </div>
+                </div>
+                
+                <!-- 右侧详细信息与员工列表 -->
+                <div class="flex-1 flex flex-col overflow-hidden bg-white">
+                    <div class="user-filter-card p-4 border-b border-light-2 flex items-center justify-between shrink-0 flex-wrap gap-y-3">
+                        <div class="flex items-end gap-2">
+                            <div class="flex flex-col gap-1.5"><label class="text-xs font-semibold text-dark-2">员工信息</label><div class="relative w-60"><i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-light-3 text-sm"></i><input type="text" v-model="userFilters.query" @keyup.enter="applyUserFilters" placeholder="搜索账号或姓名" class="input-std pl-9 py-1.5 text-xs"></div></div>
+                            <div class="flex flex-col gap-1.5"><label class="text-xs font-semibold text-dark-2">员工角色</label><select v-model="userFilters.role" class="input-std py-1.5 w-32 text-xs"><option value="">全部角色</option><option v-for="r in currentRoles" :key="r.id" :value="r.id">{{ r.name }}</option></select></div>
+                            <div class="flex flex-col gap-1.5"><label class="text-xs font-semibold text-dark-2">员工状态</label><select v-model="userFilters.status" class="input-std py-1.5 w-28 text-xs"><option value="">全部状态</option><option value="active">正常启用</option><option value="disabled">已停用</option></select></div>
+
+                            <button @click="applyUserFilters" class="btn btn-primary px-4 py-1.5 text-xs ml-1 shadow-sm"><i class="fa-solid fa-magnifying-glass"></i>搜索</button>
+                            <button @click="resetUserFilters" class="btn btn-outline px-4 py-1.5 text-xs"><i class="fa-solid fa-rotate-left"></i>重置</button>
+                        </div>
+                        <button @click="openUserModal()" class="btn btn-primary px-4 py-1.5 text-sm">
+                            <i class="fa-solid fa-user-plus"></i> 录入新员工
+                        </button>
+                    </div>
+
+                    <div v-if="selectedDept !== 'all' && selectedDept" class="p-4 border-b border-light-2 bg-gradient-to-r from-gray-50 to-white flex justify-between items-center shrink-0">
+                        <div>
+                            <h2 class="font-bold text-lg text-dark flex items-center gap-2">
+                                <i class="fa-solid fa-folder-open text-primary"></i> {{ selectedDept.name }}
+                            </h2>
+                            <p class="text-[11px] text-dark-2 mt-1 ml-6">部门员工将自动继承该部门被赋予的功能与数据管辖权限。</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="editDeptBasic(selectedDept)" class="btn btn-outline py-1 px-3 text-xs"><i class="fa-solid fa-pen"></i> 编辑信息</button>
+                            <button @click="openPermModal(selectedDept, 'dept')" class="btn btn-outline py-1 px-3 text-xs text-primary border-primary/30 hover:bg-primary/5"><i class="fa-solid fa-sliders"></i> 配置权限</button>
+                            <button @click="deleteDept(selectedDept)" class="btn btn-outline py-1 px-3 text-xs text-danger border-danger/30 hover:bg-danger/5" title="删除部门"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div v-else-if="selectedDept === 'all'" class="p-2 border-b border-light-2 bg-gray-50 shrink-0 text-sm font-bold text-dark flex items-center gap-2 pl-4">
+                        <i class="fa-solid fa-users text-primary"></i> 全公司员工总览
+                    </div>
+
+                    <div class="flex-1 overflow-auto">
+                        <table class="user-data-table w-full text-left text-sm whitespace-nowrap">
+                            <thead class="sticky top-0 z-10 bg-gray-50 text-dark-2 border-b border-light-2 shadow-sm">
+                                <tr>
+                                    <th class="px-6 py-3 font-bold">登录账号 / 姓名 / 联系方式</th>
+                                    <th class="px-6 py-3 font-bold">所属部门</th>
+                                    <th class="px-6 py-3 font-bold">授予角色</th>
+                                    <th class="px-6 py-3 font-bold text-center">推送算法订阅</th>
+                                    <th class="px-6 py-3 font-bold text-center">状态</th>
+                                    <th class="px-6 py-3 font-bold text-center">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-light-1">
+                                <tr v-for="user in pagedUsers" :key="user.id" class="hover:bg-primary/5 transition-colors" :class="{'opacity-70': user.status === 'disabled'}">
+                                    <td class="px-6 py-3">
+                                        <div class="font-bold text-dark flex items-center gap-2">
+                                            {{ user.username }}
+                                            <span v-if="user.isTenantAdmin" class="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded border border-warning/20 font-normal">租户主管理员</span>
+                                        </div>
+                                        <div class="text-xs text-dark-2 mt-0.5">{{ user.name }}</div>
+                                        <div class="text-[11px] text-light-3 mt-1.5 flex flex-col gap-0.5">
+                                            <span v-if="user.phone"><i class="fa-solid fa-phone w-3 text-center"></i> {{ user.phone }}</span>
+                                            <span v-if="user.email"><i class="fa-solid fa-envelope w-3 text-center"></i> {{ user.email }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-3">
+                                        <template v-if="user.isTenantAdmin"><span class="text-xs text-light-3 italic">全局拥有</span></template>
+                                        <template v-else-if="!user.deptId"><span class="text-xs text-light-3 italic">未分配部门</span></template>
+                                        <span v-else class="px-2 py-0.5 bg-gray-100 text-dark-2 border border-light-2 rounded text-[11px] truncate max-w-[100px]" :title="getDeptName(user.deptId)">
+                                            {{ getDeptName(user.deptId) }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-3">
+                                        <div class="flex flex-wrap gap-1 max-w-[200px]">
+                                            <template v-if="user.isTenantAdmin"><span class="text-xs text-light-3 italic">内置全部角色</span></template>
+                                            <template v-else-if="user.roleIds.length === 0"><span class="text-xs text-light-3 italic">无附加角色</span></template>
+                                            <span v-else v-for="rid in user.roleIds" :key="rid" class="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[11px] font-bold truncate max-w-[100px]" :title="getRoleName(rid)">
+                                                {{ getRoleName(rid) }}
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-3 text-center">
+                                        <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border text-[11px] font-bold cursor-default transition-colors"
+                                             :class="(user.algorithmIds && user.algorithmIds.length > 0) ? 'bg-primary/5 border-primary/20 text-primary' : 'bg-gray-50 border-light-2 text-light-3'"
+                                             :title="getAlgorithmNames(user.algorithmIds)">
+                                            <i class="fa-solid fa-microchip text-xs"></i>
+                                            <span>{{ (user.algorithmIds && user.algorithmIds.length) || 0 }}</span>
+                                            <span class="text-light-3 font-normal">/ {{ algorithmLibrary.length }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-3 text-center">
+                                        <span v-if="user.status === 'active'" class="text-success text-xs font-bold"><i class="fa-solid fa-circle text-[8px] align-middle mr-1"></i>正常</span>
+                                        <span v-else class="text-light-3 text-xs font-bold"><i class="fa-solid fa-circle text-[8px] align-middle mr-1"></i>停用</span>
+                                    </td>
+                                    <td class="px-6 py-3 text-center">
+                                        <div class="user-table-actions flex items-center justify-center gap-2">
+                                            <button @click="openUserModal(user)" class="text-primary hover:bg-primary/10 transition w-7 h-7 rounded flex items-center justify-center" title="编辑信息"><i class="fa-solid fa-pen-to-square"></i></button>
+                                            <button @click="openResetPwdModal(user)" class="text-warning hover:bg-warning/10 transition w-7 h-7 rounded flex items-center justify-center" title="重置密码"><i class="fa-solid fa-key"></i></button>
+                                            <button v-if="!user.isTenantAdmin" @click="deleteUser(user)" class="text-danger hover:bg-danger/10 transition w-7 h-7 rounded flex items-center justify-center" title="删除账号"><i class="fa-solid fa-trash-can"></i></button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr v-if="currentFilteredUsers.length === 0"><td colspan="6" class="px-6 py-12 text-center text-light-3 text-sm">当前分类/搜索条件下暂无员工</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="user-pagination"><span>共 <strong>{{ currentFilteredUsers.length }}</strong> 条记录</span><div class="user-pagination-controls"><button class="user-page-button" :disabled="userPagination.org===1" @click="changeUserPage('org',userPagination.org-1,currentFilteredUsers)">‹</button><button class="user-page-button active">{{ userPagination.org }}</button><button class="user-page-button" :disabled="userPagination.org>=userPageCount(currentFilteredUsers)" @click="changeUserPage('org',userPagination.org+1,currentFilteredUsers)">›</button></div></div>
+                </div>
+            </div>
+
+            <!-- ================= 租户视角：角色管理 ================= -->
+            <div v-if="!isSuperAdmin && activeTab === 'roles'" class="user-page-panel flex-1 flex flex-col overflow-hidden bg-gray-50/30">
+                <div class="p-4 border-b border-light-2 bg-white flex items-center justify-between shrink-0">
+                    <div class="text-sm text-dark-2 flex items-center bg-primary/5 px-3 py-1.5 rounded-lg border border-primary/10">
+                        <i class="fa-solid fa-circle-info text-primary mr-2"></i> 角色用于跨部门赋权。员工最终功能权限 =（部门权限 ∪ 角色权限）∩ 租户授权边界。
+                    </div>
+                    <button @click="openRoleModal()" class="btn btn-primary px-4 py-2 text-sm">
+                        <i class="fa-solid fa-shield-plus"></i> 创建职能角色
+                    </button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                        <div v-for="role in pagedRoles" :key="role.id" class="role-card bg-white rounded-xl p-5 flex flex-col relative" :class="{'system': role.isSystem}">
+                            <div class="flex justify-between items-start mb-3">
+                                <h3 class="font-bold text-dark text-base">{{ role.name }}</h3>
+                                <div class="flex flex-col items-end gap-1">
+                                    <span v-if="role.isSystem" class="px-2 py-0.5 bg-warning/10 text-warning border border-warning/20 rounded text-[10px] font-bold">租户超管专属</span>
+                                </div>
+                            </div>
+                            <p class="text-xs text-dark-2 mb-5 h-10 line-clamp-2 leading-relaxed">{{ role.desc }}</p>
+                            
+                            <div class="mt-auto flex items-center gap-2 pt-4 border-t border-light-1">
+                                <button @click="openPermModal(role, 'role')" class="flex-1 btn btn-outline py-2 text-xs text-primary border-primary/30 hover:bg-primary/5 font-bold">
+                                    <i class="fa-solid fa-sliders"></i> 配置权限
+                                </button>
+                                <button v-if="!role.isSystem" @click="openRoleModal(role)" class="w-9 h-9 flex items-center justify-center rounded-lg border border-light-2 text-dark-2 hover:text-primary hover:border-primary transition bg-white" title="编辑角色"><i class="fa-solid fa-pen"></i></button>
+                                <button v-if="!role.isSystem" @click="deleteRole(role)" class="w-9 h-9 flex items-center justify-center rounded-lg border border-light-2 text-dark-2 hover:text-danger hover:border-danger hover:bg-danger/5 transition bg-white" title="删除角色"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="user-pagination"><span>共 <strong>{{ currentRoles.length }}</strong> 条记录</span><div class="user-pagination-controls"><button class="user-page-button" :disabled="userPagination.roles===1" @click="changeUserPage('roles',userPagination.roles-1,currentRoles)">‹</button><button class="user-page-button active">{{ userPagination.roles }}</button><button class="user-page-button" :disabled="userPagination.roles>=userPageCount(currentRoles)" @click="changeUserPage('roles',userPagination.roles+1,currentRoles)">›</button></div></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ================== 弹窗区 ================== -->
+
+    <!-- 1. 新增/编辑企业租户弹窗 (上帝专属：支持权限池配置) -->
+    <transition name="fade">
+        <div v-if="tenantModal.isOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <div class="px-6 py-4 border-b border-light-2 bg-gray-50 flex justify-between items-center shrink-0">
+                    <h3 class="font-bold text-dark flex items-center gap-2 text-base">
+                        <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><i class="fa-solid fa-building-flag"></i></span>
+                        {{ tenantModal.isEdit ? '编辑企业客户信息与权限' : '开通新企业客户' }}
+                    </h3>
+                    <button @click="tenantModal.isOpen = false" class="text-light-3 hover:text-danger w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto p-6 flex gap-6">
+                    <!-- 左侧：基础信息 -->
+                    <div class="w-[35%] space-y-4 border-r border-light-2 pr-6 shrink-0">
+                        <h4 class="text-sm font-bold text-dark border-b border-light-2 pb-2 mb-4"><i class="fa-solid fa-circle-info text-primary mr-1"></i>基础运行参数</h4>
+                        
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">企业/组织名称 <span class="text-danger">*</span></label>
+                            <input type="text" v-model="tenantForm.name" class="input-std" placeholder="例如：北方重工集团">
+                        </div>
+                        
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">登录专属后缀 (Sublogin) <span class="text-danger">*</span></label>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs text-light-3 bg-light-1 border border-light-2 px-3 py-2 rounded-lg font-mono">domain.com/?sublogin=</span>
+                                <input type="text" v-model="tenantForm.sublogin" class="input-std flex-1 font-mono text-primary font-bold" placeholder="例如: beifang">
+                            </div>
+                        </div>
+
+                        <div v-if="tenantModal.isEdit" class="flex flex-col gap-2 pt-2 border-t border-light-1">
+                            <label class="text-xs font-bold text-dark-2">租户系统状态</label>
+                            <div class="flex flex-col gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer text-sm text-dark font-medium"><input type="radio" v-model="tenantForm.status" value="active" class="custom-radio"> 正常运行</label>
+                                <label class="flex items-center gap-2 cursor-pointer text-sm text-dark font-medium"><input type="radio" v-model="tenantForm.status" value="disabled" class="custom-radio text-danger"> 强制停用</label>
+                            </div>
+                        </div>
+
+                        <div v-if="!tenantModal.isEdit" class="p-4 bg-gray-50 border border-light-2 rounded-lg space-y-4 mt-4">
+                            <p class="text-xs font-bold text-primary border-b border-light-2 pb-2">初始化该企业的管理员账号</p>
+                            <div class="flex flex-col gap-1.5">
+                                <label class="text-xs font-bold text-dark-2">超管登录账号 <span class="text-danger">*</span></label>
+                                <input type="text" v-model="tenantForm.adminUsername" class="input-std" placeholder="建议使用 admin_企业拼音">
+                            </div>
+                            <div class="flex flex-col gap-1.5">
+                                <label class="text-xs font-bold text-dark-2">超管初始密码 <span class="text-danger">*</span></label>
+                                <input type="text" v-model="tenantForm.adminPassword" class="input-std" placeholder="至少6位数">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧：平台级功能授权 -->
+                    <div class="flex-1 flex flex-col">
+                        <h4 class="text-sm font-bold text-dark border-b border-light-2 pb-2 mb-3 flex items-center justify-between">
+                            <span><i class="fa-solid fa-layer-group text-warning mr-1"></i>平台功能模块授权边界</span>
+                        </h4>
+                        
+                        <permission-editor :modules="permissionModules" v-model="tenantForm.allowedPerms" :show-defaults="true"></permission-editor>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 border-t border-light-2 bg-gray-50 flex justify-end gap-3 shrink-0">
+                    <button @click="tenantModal.isOpen = false" class="btn btn-outline px-6 py-2 text-sm">取消</button>
+                    <button @click="saveTenant" class="btn btn-primary px-6 py-2 text-sm">{{ tenantModal.isEdit ? '保存修改' : '确认开通' }}</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- 重置密码弹窗 -->
+    <transition name="fade">
+        <div v-if="resetPwdModal.isOpen" class="fixed inset-0 z-[110] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-light-2 bg-gray-50 flex justify-between items-center">
+                    <h3 class="font-bold text-dark flex items-center gap-2 text-base">重置密码</h3>
+                    <button @click="resetPwdModal.isOpen = false" class="text-light-3 hover:text-danger w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <p class="text-sm text-dark-2">正在为用户 <span class="font-bold text-primary">{{ resetPwdModal.userName }}</span> 重置密码：</p>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-dark-2">输入新密码 <span class="text-danger">*</span></label>
+                        <input type="password" v-model="resetPwdModal.newPassword" class="input-std" placeholder="新设定的密码">
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-light-2 bg-gray-50 flex justify-end gap-3">
+                    <button @click="resetPwdModal.isOpen = false" class="btn btn-outline px-6 py-2 text-sm">取消</button>
+                    <button @click="confirmResetPwd" class="btn btn-danger px-6 py-2 text-sm">强制重置</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- 2. 新增/编辑员工弹窗 -->
+    <transition name="fade">
+        <div v-if="userModal.isOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <div class="px-6 py-4 border-b border-light-2 bg-gray-50 flex justify-between items-center shrink-0">
+                    <h3 class="font-bold text-dark flex items-center gap-2 text-base">
+                        <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><i class="fa-solid fa-user-pen"></i></span>
+                        {{ userModal.isEdit ? '编辑员工信息与权限' : '录入新员工' }}
+                    </h3>
+                    <button @click="userModal.isOpen = false" class="text-light-3 hover:text-danger w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="flex-1 overflow-y-auto p-6 flex gap-6">
+                    <div class="w-1/3 space-y-4 border-r border-light-2 pr-6">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">登录账号 <span class="text-danger">*</span></label>
+                            <input type="text" v-model="userForm.username" :disabled="userModal.isEdit" class="input-std">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">真实姓名 <span class="text-danger">*</span></label>
+                            <input type="text" v-model="userForm.name" class="input-std">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">手机号</label>
+                            <input type="tel" v-model="userForm.phone" class="input-std" placeholder="选填">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">邮箱</label>
+                            <input type="email" v-model="userForm.email" class="input-std" placeholder="选填">
+                        </div>
+                        <div v-if="!userModal.isEdit" class="flex flex-col gap-1.5">
+                            <label class="text-xs font-bold text-dark-2">初始密码 <span class="text-danger">*</span></label>
+                            <input type="password" v-model="userForm.password" class="input-std">
+                        </div>
+
+                        <div class="flex flex-col gap-2 pt-2 border-t border-light-1" v-if="!userForm.isTenantAdmin">
+                            <label class="text-xs font-bold text-dark-2">账号运行状态</label>
+                            <div class="flex flex-col gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer text-sm text-dark font-medium"><input type="radio" v-model="userForm.status" value="active" class="custom-radio"> 正常启用</label>
+                                <label class="flex items-center gap-2 cursor-pointer text-sm text-dark font-medium"><input type="radio" v-model="userForm.status" value="disabled" class="custom-radio"> 暂时停用</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="w-2/3 flex flex-col gap-6">
+                        <div class="flex flex-col gap-2" :class="{'opacity-50 pointer-events-none': userForm.isTenantAdmin}">
+                            <label class="text-sm font-bold text-dark-2 border-b border-light-2 pb-2"><i class="fa-solid fa-sitemap text-primary mr-1"></i> 归属部门分配 (单选)</label>
+                            <div class="bg-gray-50 border border-light-2 rounded-lg p-3 max-h-48 overflow-y-auto">
+                                <div class="flex items-center py-1.5 hover:bg-white rounded transition px-2">
+                                     <label class="flex items-center gap-2 cursor-pointer text-sm w-full text-light-3 italic">
+                                         <input type="radio" :value="null" v-model="userForm.deptId" class="custom-radio">
+                                         暂不分配部门
+                                     </label>
+                                </div>
+                                <div v-for="dept in currentFlattenDepts" :key="dept.id" 
+                                     class="flex items-center py-1.5 hover:bg-white rounded transition px-2"
+                                     :style="{'padding-left': (dept.depth * 1.2 + 0.5) + 'rem'}">
+                                     <label class="flex items-center gap-2 cursor-pointer text-sm w-full">
+                                         <input type="radio" :value="dept.id" v-model="userForm.deptId" class="custom-radio">
+                                         <i class="fa-solid fa-folder-closed text-light-3 text-xs"></i> {{ dept.name }}
+                                     </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col gap-2" :class="{'opacity-50 pointer-events-none': userForm.isTenantAdmin}">
+                            <label class="text-sm font-bold text-dark-2 border-b border-light-2 pb-2"><i class="fa-solid fa-user-shield text-warning mr-1"></i> 职能角色附加 (支持多选)</label>
+                            <div class="bg-gray-50 border border-light-2 rounded-lg p-3 max-h-40 overflow-y-auto grid grid-cols-2 gap-2">
+                                <label v-for="role in assignableRoles" :key="role.id" class="flex items-center gap-2 cursor-pointer text-sm hover:bg-white p-2 rounded border border-transparent hover:border-light-2 transition">
+                                    <input type="checkbox" :value="role.id" v-model="userForm.roleIds" class="custom-checkbox">
+                                    {{ role.name }}
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 推送设置 -->
+                        <div class="border border-primary/30 rounded-lg p-3 bg-primary/5">
+
+                            <!-- 推送算法订阅 -->
+                            <div class="bg-white border border-light-2 rounded-lg p-2.5">
+                                <div class="text-[11px] text-dark-2 font-bold flex items-center justify-between mb-1.5">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <i class="fa-solid fa-microchip text-success"></i>
+                                        推送算法订阅
+                                    </span>
+                                    <span class="text-[10px] text-light-3 font-normal">已选 {{ userForm.algorithmIds.length }} 项</span>
+                                </div>
+                                <!-- 算法搜索框 -->
+                                <div class="relative mb-1.5">
+                                    <i class="fa-solid fa-search absolute left-2 top-1/2 -translate-y-1/2 text-light-3 text-[10px]"></i>
+                                    <input type="text" v-model="userForm.algorithmSearch" placeholder="搜索算法名称或分类" class="w-full pl-7 pr-2 py-1 border border-light-2 rounded text-[11px] focus:ring-1 focus:ring-primary focus:border-primary outline-none bg-white text-dark">
+                                </div>
+                                <div class="max-h-40 overflow-y-auto grid grid-cols-2 gap-1.5">
+                                    <label v-for="alg in filteredUserAlgorithms" :key="alg.id"
+                                           class="flex items-start gap-1.5 px-2 py-1.5 border rounded cursor-pointer transition-colors text-[11px]"
+                                           :class="userForm.algorithmIds.includes(alg.id) ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-transparent hover:bg-light-1'">
+                                        <input type="checkbox" :value="alg.id" v-model="userForm.algorithmIds" class="custom-checkbox mt-0.5 w-3.5 h-3.5">
+                                        <i :class="alg.icon" class="text-primary text-[10px] mt-0.5"></i>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="font-bold text-dark truncate">{{ alg.name }}</div>
+                                            <div class="text-[9px] text-light-3 truncate">{{ alg.category }} · {{ alg.id }}</div>
+                                        </div>
+                                    </label>
+                                    <div v-if="filteredUserAlgorithms.length === 0" class="col-span-2 text-center text-[11px] text-light-3 italic py-3">
+                                        未找到匹配的算法
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 推送方式 -->
+                            <div class="mt-2.5 bg-white border border-light-2 rounded-lg p-2.5">
+                                <div class="text-[11px] text-dark-2 font-bold flex items-center gap-1.5 mb-1.5">
+                                    <i class="fa-solid fa-bell text-primary"></i>
+                                    推送方式
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label v-for="m in PUSH_METHODS" :key="m.id"
+                                           class="flex items-center gap-2.5 px-3 py-2 border rounded cursor-pointer transition-colors"
+                                           :class="(userForm.pushMethods || []).includes(m.id) ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-transparent hover:bg-light-1'">
+                                        <input type="checkbox" :value="m.id" v-model="userForm.pushMethods" class="custom-checkbox">
+                                        <i :class="m.icon" class="text-sm"></i>
+                                        <span class="text-xs text-dark font-medium">{{ m.name }}</span>
+                                    </label>
+                                </div>
+
+                                <!-- 飞书接收人ID (仅勾选飞书时显示) -->
+                                <div v-if="(userForm.pushMethods || []).includes('feishu')"
+                                     class="mt-2.5 p-2.5 bg-blue-50/50 border border-blue-200 rounded-lg">
+                                    <div class="text-[11px] text-blue-700 font-bold flex items-center gap-1.5 mb-1.5">
+                                        <i class="fa-brands fa-slack"></i>
+                                        飞书接收人ID <span class="text-danger">*</span>
+                                        <span class="text-dark-2 font-normal text-[10px] ml-auto">三选一,告警将推送至此接收人</span>
+                                    </div>
+                                    <div class="grid grid-cols-[110px_1fr] gap-2">
+                                        <select v-model="userForm.feishuIdType" class="input-std py-1.5 text-xs">
+                                            <option value="open_id">OpenID</option>
+                                            <option value="user_id">User ID</option>
+                                            <option value="email">邮箱</option>
+                                        </select>
+                                        <input type="text" v-model="userForm.feishuId"
+                                               :placeholder="feishuIdPlaceholder(userForm.feishuIdType)"
+                                               class="input-std py-1.5 text-xs font-mono">
+                                    </div>
+                                    <div class="mt-2 flex items-center justify-between gap-2">
+                                        <span class="text-[10px] text-dark-2 leading-tight flex-1">
+                                            <i class="fa-solid fa-circle-info text-primary mr-0.5"></i>
+                                            建议先发送一条测试消息确认通道通畅,失败时弹窗会给出原因与解决建议
+                                        </span>
+                                        <button type="button" @click="sendFeishuTestMessage(userForm, userForm.name)"
+                                                :disabled="feishuTesting"
+                                                class="feishu-test-btn">
+                                            <i :class="feishuTesting ? 'fa-spinner fa-spin' : 'fa-paper-plane'" class="fa-solid"></i>
+                                            {{ feishuTesting ? '发送中...' : '发送测试信息' }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-light-2 bg-gray-50 flex justify-end gap-3 shrink-0">
+                    <button @click="userModal.isOpen = false" class="btn btn-outline px-6 py-2 text-sm">取消</button>
+                    <button @click="saveUser" class="btn btn-primary px-6 py-2 text-sm">保存员工数据</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- 3. 新增/编辑部门基础信息 -->
+    <transition name="fade">
+        <div v-if="deptModal.isOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-light-2 bg-gray-50 flex justify-between items-center">
+                    <h3 class="font-bold text-dark flex items-center gap-2 text-base">
+                        <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><i class="fa-solid fa-folder"></i></span>
+                        {{ deptModal.isEdit ? '修改部门基本信息' : '新建子部门' }}
+                    </h3>
+                    <button @click="deptModal.isOpen = false" class="text-light-3 hover:text-danger w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div v-if="!deptModal.isEdit && deptModal.parentName" class="text-xs text-dark-2 bg-gray-50 p-2 rounded border border-light-2">
+                        将在 <b>{{ deptModal.parentName }}</b> 下创建：
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-dark-2">部门名称 <span class="text-danger">*</span></label>
+                        <input type="text" v-model="deptForm.name" class="input-std" placeholder="例如：安监处">
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-light-2 bg-gray-50 flex justify-end gap-3">
+                    <button @click="deptModal.isOpen = false" class="btn btn-outline px-6 py-2 text-sm">取消</button>
+                    <button @click="saveDept" class="btn btn-primary px-6 py-2 text-sm">保存设置</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- 4. 创建角色弹窗 -->
+    <transition name="fade">
+        <div v-if="roleModal.isOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-light-2 bg-gray-50 flex justify-between items-center">
+                    <h3 class="font-bold text-dark flex items-center gap-2 text-base">
+                        <span class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><i class="fa-solid fa-id-badge"></i></span>
+                        {{ roleModal.isEdit ? '修改角色信息' : '创建自定义角色' }}
+                    </h3>
+                    <button @click="roleModal.isOpen = false" class="text-light-3 hover:text-danger w-8 h-8 rounded-full flex items-center justify-center"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-6 space-y-5">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-dark-2">角色名称 <span class="text-danger">*</span></label>
+                        <input type="text" v-model="roleForm.name" class="input-std" placeholder="例如：外包检修员">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-bold text-dark-2">角色职能描述</label>
+                        <textarea v-model="roleForm.desc" rows="3" class="input-std resize-none" placeholder="简要说明该角色的职责与能力范围..."></textarea>
+                    </div>
+                </div>
+                <div class="px-6 py-4 border-t border-light-2 bg-gray-50 flex justify-end gap-3">
+                    <button @click="roleModal.isOpen = false" class="btn btn-outline px-6 py-2 text-sm">取消</button>
+                    <button @click="saveRole" class="btn btn-primary px-6 py-2 text-sm">保存角色</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- 5. 权限分配弹窗 (严格控制上下级边界) -->
+    <transition name="fade">
+        <div v-if="permModal.isOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-dark/60 backdrop-blur-sm">
+            <div class="bg-white w-full max-w-5xl h-[85vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-light-2 bg-gray-50 flex justify-between items-center shrink-0">
+                    <div>
+                        <h3 class="font-bold text-dark flex items-center gap-2 text-base">
+                            <span class="w-8 h-8 rounded-lg text-white flex items-center justify-center" :class="permModal.targetType === 'role' ? 'bg-warning' : 'bg-primary'">
+                                <i class="fa-solid" :class="permModal.targetType === 'role' ? 'fa-shield-halved' : 'fa-sitemap'"></i>
+                            </span>
+                            {{ permModal.targetType === 'role' ? '配置角色专属权限' : '配置部门基础权限' }}
+                        </h3>
+                        <p class="text-xs text-dark-2 mt-1 ml-10">当前配置主体：<span class="font-bold" :class="permModal.targetType === 'role' ? 'text-warning' : 'text-primary'">{{ permModal.targetName }}</span></p>
+                    </div>
+                    <button @click="permModal.isOpen = false" class="text-light-3 hover:text-danger w-8 h-8 rounded-full flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+
+                <div class="flex border-b border-light-2 bg-white shrink-0 px-6 pt-2 gap-4">
+                    <div @click="permModal.activeTab = 'func'" class="cursor-pointer pb-3 px-2 font-bold text-sm transition-colors border-b-2" :class="permModal.activeTab === 'func' ? 'border-primary text-primary' : 'border-transparent text-dark-2 hover:text-primary'">
+                        <i class="fa-solid fa-layer-group mr-1.5"></i>功能操作权限
+                    </div>
+                    <div @click="permModal.activeTab = 'data'" class="cursor-pointer pb-3 px-2 font-bold text-sm transition-colors border-b-2" :class="permModal.activeTab === 'data' ? 'border-primary text-primary' : 'border-transparent text-dark-2 hover:text-primary'">
+                        <i class="fa-solid fa-robot mr-1.5"></i>设备与分组管辖权
+                    </div>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto bg-gray-50/50 relative">
+                    <!-- 1. 功能操作权限 Tab -->
+                    <div v-show="permModal.activeTab === 'func'" class="p-6">
+                        <div class="flex flex-col gap-4">
+                            <p v-if="tenantPermissionModules.length === 0" class="permission-boundary-note">当前租户未开通功能，以下权限均不可分配。请由平台管理员调整租户授权。</p>
+                            <permission-editor :modules="permissionModules" v-model="tempPerms" :allowed="permModal.availablePerms" :boundary="permModal.boundaryLabel"></permission-editor>
+                        </div>
+                    </div>
+
+                    <!-- 2. 设备与分组管辖权 Tab -->
+                    <div v-show="permModal.activeTab === 'data'" class="p-6">
+                        <div class="bg-white border border-light-2 rounded-xl overflow-hidden shadow-sm p-6 space-y-6">
+                            <label class="font-bold text-dark text-sm flex items-center gap-2.5 cursor-pointer pb-4 border-b border-light-2">
+                                <input type="checkbox" class="custom-checkbox rounded-sm" :checked="tempDevicePerms.includes('all')" @change="toggleDeviceAll">
+                                <span class="text-warning"><i class="fa-solid fa-globe mr-1"></i> 授权管辖全量设备 (无限制)</span>
+                            </label>
+                            
+                            <div class="space-y-4" :class="{'opacity-50 pointer-events-none': tempDevicePerms.includes('all')}">
+                                <div v-for="group in deviceGroups" :key="group.id" class="border border-light-2 rounded-lg p-4 bg-gray-50/50">
+                                    <label class="flex items-center gap-2.5 text-sm cursor-pointer font-bold text-dark mb-3">
+                                        <input type="checkbox" class="custom-checkbox w-4 h-4" :value="group.id" v-model="tempDevicePerms">
+                                        <i class="fa-solid fa-layer-group text-primary opacity-80"></i> {{ group.name }} 
+                                        <span class="text-xs font-normal text-light-3 ml-2">(选中整组将自动包含其下所有设备)</span>
+                                    </label>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pl-7" :class="{'opacity-50 pointer-events-none': tempDevicePerms.includes(group.id)}">
+                                        <label v-for="dev in group.devices" :key="dev.id"
+                                               class="flex items-center gap-2 text-xs cursor-pointer transition px-3 py-2.5 rounded-md select-none border shadow-sm"
+                                               :class="tempDevicePerms.includes(dev.id) || tempDevicePerms.includes(group.id) ? 'text-primary font-bold bg-primary/10 border-primary/30' : 'text-dark-2 hover:bg-white border-light-2 bg-white'">
+                                            <input type="checkbox" class="custom-checkbox w-3.5 h-3.5" :value="dev.id" v-model="tempDevicePerms" :checked="tempDevicePerms.includes(group.id)">
+                                            <i class="fa-solid fa-robot opacity-50"></i> {{ dev.name }}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 border-t border-light-2 bg-gray-50 flex justify-end gap-3 shrink-0">
+                    <button @click="permModal.isOpen = false" class="btn btn-outline px-6 py-2 text-sm">取消配置</button>
+                    <button @click="savePermissions" class="btn btn-primary px-8 py-2 text-sm font-bold shadow-md">确认保存赋权</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- ===== 平台用户管理：编辑/新增 modal ===== -->
+    <transition name="fade">
+        <div v-if="platformUserModal.isOpen" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="platform-user-dialog bg-white rounded-xl shadow-2xl w-[640px] max-w-[90vw] flex flex-col overflow-hidden">
+                <div class="p-5 border-b border-light-2 flex justify-between items-center shrink-0">
+                    <h3 class="font-bold text-base text-dark">
+                        <i class="fa-solid fa-user-gear text-primary mr-1"></i>
+                        {{ platformUserModal.isEdit ? '编辑平台用户' : '录入平台用户' }}
+                    </h3>
+                    <button @click="platformUserModal.isOpen = false" class="text-light-3 hover:text-dark"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="platform-user-dialog-body p-5 flex flex-col gap-3">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-xs text-dark-2 font-bold">登录账号 <span class="text-danger">*</span></label>
+                        <input type="text" v-model="platformUserForm.username" :disabled="platformUserModal.isEdit" placeholder="平台账号,如 ops_li" class="input-std">
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-xs text-dark-2 font-bold">真实姓名 <span class="text-danger">*</span></label>
+                        <input type="text" v-model="platformUserForm.name" placeholder="真实姓名" class="input-std">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-xs text-dark-2 font-bold">手机号</label>
+                            <input type="text" v-model="platformUserForm.phone" placeholder="11位手机号" class="input-std">
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-xs text-dark-2 font-bold">邮箱</label>
+                            <input type="email" v-model="platformUserForm.email" placeholder="name@platform.com" class="input-std">
+                        </div>
+                    </div>
+
+                    <!-- 推送设置 -->
+                    <div class="border border-primary/30 rounded-lg p-3 bg-primary/5">
+                        <div class="text-xs text-primary font-bold mb-2 flex items-center gap-1">
+                            <i class="fa-solid fa-paper-plane"></i> 推送设置
+                        </div>
+
+                        <!-- 推送算法订阅 -->
+                        <div class="bg-white border border-light-2 rounded-lg p-2.5">
+                            <div class="text-[11px] text-dark-2 font-bold flex items-center justify-between mb-1.5">
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-microchip text-success"></i>
+                                    推送算法订阅
+                                </span>
+                                <span class="text-[10px] text-light-3 font-normal">已选 {{ (platformUserForm.algorithmIds || []).length }} 项</span>
+                            </div>
+                            <!-- 算法搜索框 -->
+                            <div class="relative mb-1.5">
+                                <i class="fa-solid fa-search absolute left-2 top-1/2 -translate-y-1/2 text-light-3 text-[10px]"></i>
+                                <input type="text" v-model="platformUserForm.algorithmSearch" placeholder="搜索算法名称或分类" class="w-full pl-7 pr-2 py-1 border border-light-2 rounded text-[11px] focus:ring-1 focus:ring-primary focus:border-primary outline-none bg-white text-dark">
+                            </div>
+                            <div class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
+                                <label v-for="alg in filteredPlatformUserAlgorithms" :key="'pualg-' + alg.id" class="flex items-start gap-1.5 px-2 py-1.5 border rounded cursor-pointer transition-colors text-[11px]" :class="(platformUserForm.algorithmIds || []).includes(alg.id) ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-transparent hover:bg-light-1'">
+                                    <input type="checkbox" :value="alg.id" v-model="platformUserForm.algorithmIds" class="custom-checkbox mt-0.5 w-3.5 h-3.5">
+                                    <i :class="alg.icon" class="text-primary text-[10px] mt-0.5"></i>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="font-bold text-dark truncate">{{ alg.name }}</div>
+                                        <div class="text-[9px] text-light-3 truncate">{{ alg.category }} · {{ alg.id }}</div>
+                                    </div>
+                                </label>
+                                <div v-if="filteredPlatformUserAlgorithms.length === 0" class="col-span-2 text-center text-[11px] text-light-3 italic py-3">
+                                    未找到匹配的算法
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 推送方式 -->
+                        <div class="mt-2.5 bg-white border border-light-2 rounded-lg p-2.5">
+                            <div class="text-[11px] text-dark-2 font-bold flex items-center gap-1.5 mb-1.5">
+                                <i class="fa-solid fa-bell text-primary"></i>
+                                推送方式
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label v-for="m in PUSH_METHODS" :key="'pum-' + m.id" class="flex items-center gap-2 px-2.5 py-2 border rounded-lg cursor-pointer transition-colors" :class="(platformUserForm.pushMethods || []).includes(m.id) ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-transparent hover:bg-light-1'">
+                                    <input type="checkbox" :value="m.id" v-model="platformUserForm.pushMethods" class="custom-checkbox">
+                                    <i :class="m.icon" class="text-sm"></i>
+                                    <span class="text-xs text-dark">{{ m.name }}</span>
+                                </label>
+                            </div>
+
+                            <!-- 飞书接收人ID (仅勾选飞书时显示) -->
+                            <div v-if="(platformUserForm.pushMethods || []).includes('feishu')"
+                                 class="mt-2.5 p-2.5 bg-blue-50/50 border border-blue-200 rounded-lg">
+                                <div class="text-[11px] text-blue-700 font-bold flex items-center gap-1.5 mb-1.5">
+                                    <i class="fa-brands fa-slack"></i>
+                                    飞书接收人ID <span class="text-danger">*</span>
+                                    <span class="text-dark-2 font-normal text-[10px] ml-auto">三选一,告警将推送至此接收人</span>
+                                </div>
+                                <div class="grid grid-cols-[110px_1fr] gap-2">
+                                    <select v-model="platformUserForm.feishuIdType" class="input-std py-1.5 text-xs">
+                                        <option value="open_id">OpenID</option>
+                                        <option value="user_id">User ID</option>
+                                        <option value="email">邮箱</option>
+                                    </select>
+                                    <input type="text" v-model="platformUserForm.feishuId"
+                                           :placeholder="feishuIdPlaceholder(platformUserForm.feishuIdType)"
+                                           class="input-std py-1.5 text-xs font-mono">
+                                </div>
+                                <div class="mt-2 flex items-center justify-between gap-2">
+                                    <span class="text-[10px] text-dark-2 leading-tight flex-1">
+                                        <i class="fa-solid fa-circle-info text-primary mr-0.5"></i>
+                                        建议先发送一条测试消息确认通道通畅,失败时弹窗会给出原因与解决建议
+                                    </span>
+                                    <button type="button" @click="sendFeishuTestMessage(platformUserForm, platformUserForm.name)"
+                                            :disabled="feishuTesting"
+                                            class="feishu-test-btn">
+                                        <i :class="feishuTesting ? 'fa-spinner fa-spin' : 'fa-paper-plane'" class="fa-solid"></i>
+                                        {{ feishuTesting ? '发送中...' : '发送测试信息' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-1">
+                        <label class="text-xs text-dark-2 font-bold">账号状态</label>
+                        <select v-model="platformUserForm.status" class="input-std">
+                            <option value="active">正常启用</option>
+                            <option value="disabled">停用</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-light-2 bg-light-1 flex justify-end gap-2 shrink-0">
+                    <button @click="platformUserModal.isOpen = false" class="btn btn-outline px-4 py-2 text-sm">取消</button>
+                    <button @click="savePlatformUser" class="btn btn-primary px-6 py-2 text-sm">保存</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- ===== 平台用户：设备分配 modal ===== -->
+    <transition name="fade">
+        <div v-if="platformUserDeviceModal.isOpen" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-xl shadow-2xl w-[640px] max-w-[90vw] flex flex-col overflow-hidden">
+                <div class="p-5 border-b border-light-2 flex justify-between items-center">
+                    <h3 class="font-bold text-base text-dark">
+                        <i class="fa-solid fa-microchip text-success mr-1"></i>
+                        设备分配 - {{ platformUserDeviceModal.userName }}
+                    </h3>
+                    <button @click="platformUserDeviceModal.isOpen = false" class="text-light-3 hover:text-dark"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-5">
+                    <div class="text-xs text-dark-2 mb-3 bg-success/10 p-2.5 rounded border border-success/20 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-success"></i>
+                        勾选允许该平台用户访问的设备,设备数量: <b class="text-success">{{ platformUserDeviceModal.devices.length }}</b>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 max-h-80 overflow-y-auto">
+                        <label v-for="dev in allDevicesForAssignment" :key="dev.id" class="flex items-center gap-2 p-2 border border-light-2 rounded cursor-pointer hover:bg-success/5 transition-colors" :class="{'bg-success/10 border-success/30': platformUserDeviceModal.devices.includes(dev.id)}">
+                            <input type="checkbox" :checked="platformUserDeviceModal.devices.includes(dev.id)" @change="togglePlatformUserDevice(dev.id)" class="custom-checkbox">
+                            <span class="text-xs text-dark truncate">{{ dev.name }}</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-light-2 bg-light-1 flex justify-end gap-2">
+                    <button @click="platformUserDeviceModal.isOpen = false" class="btn btn-outline px-4 py-2 text-sm">取消</button>
+                    <button @click="savePlatformUserDevices" class="btn btn-primary px-6 py-2 text-sm">保存分配</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- ===== 平台用户：重置密码 modal ===== -->
+    <transition name="fade">
+        <div v-if="platformUserResetPwdModal.isOpen" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-xl shadow-2xl w-[440px] max-w-[90vw] flex flex-col overflow-hidden">
+                <div class="p-5 border-b border-light-2">
+                    <h3 class="font-bold text-base text-dark">
+                        <i class="fa-solid fa-key text-warning mr-1"></i>
+                        重置密码 - {{ platformUserResetPwdModal.userName }}
+                    </h3>
+                </div>
+                <div class="p-5 flex flex-col gap-3">
+                    <div class="text-xs text-dark-2 bg-warning/10 p-2.5 rounded border border-warning/20 flex items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-warning mt-0.5"></i>
+                        <span>重置后新密码将覆盖原密码,系统将以邮件/短信方式通知该用户。</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-xs text-dark-2 font-bold">新密码 <span class="text-danger">*</span></label>
+                        <input type="text" v-model="platformUserResetPwdModal.newPassword" placeholder="请输入新密码" class="input-std">
+                    </div>
+                </div>
+                <div class="p-4 border-t border-light-2 bg-light-1 flex justify-end gap-2">
+                    <button @click="platformUserResetPwdModal.isOpen = false" class="btn btn-outline px-4 py-2 text-sm">取消</button>
+                    <button @click="confirmPlatformUserResetPwd" class="btn btn-danger px-6 py-2 text-sm">强制重置</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- ===== 平台用户：推送算法订阅 modal ===== -->
+    <transition name="fade">
+        <div v-if="platformUserAlgoModal.isOpen" class="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-xl shadow-2xl w-[640px] max-w-[90vw] flex flex-col overflow-hidden">
+                <div class="p-5 border-b border-light-2 flex justify-between items-center bg-gradient-to-r from-primary/5 to-white">
+                    <div>
+                        <h3 class="font-bold text-base text-dark">
+                            <i class="fa-solid fa-microchip text-primary mr-1"></i>
+                            推送算法订阅 - {{ platformUserAlgoModal.userName }}
+                        </h3>
+                        <p class="text-[11px] text-dark-2 mt-1">勾选需要接收推送结果的算法,系统将自动通过该用户配置的推送方式送达</p>
+                    </div>
+                    <button @click="platformUserAlgoModal.isOpen = false" class="text-light-3 hover:text-dark"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+                <div class="p-5">
+                    <div class="text-xs text-dark-2 mb-3 bg-primary/5 p-2.5 rounded border border-primary/10 flex items-center justify-between">
+                        <span><i class="fa-solid fa-circle-info text-primary mr-1"></i>点击下方算法卡片可切换订阅状态</span>
+                        <span>已选 <b class="text-primary">{{ (platformUserAlgoModal.algorithmIds || []).length }}</b> / {{ algorithmLibrary.length }}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 max-h-80 overflow-y-auto">
+                        <label v-for="alg in algorithmLibrary" :key="alg.id" class="flex items-start gap-2 p-2.5 border rounded-lg cursor-pointer transition-colors" :class="(platformUserAlgoModal.algorithmIds || []).includes(alg.id) ? 'border-primary/40 bg-primary/5 shadow-sm' : 'border-light-2 hover:bg-light-1'">
+                            <input type="checkbox" :value="alg.id" v-model="platformUserAlgoModal.algorithmIds" class="custom-checkbox mt-0.5">
+                            <div class="flex-1 min-w-0">
+                                <div class="text-xs font-bold text-dark flex items-center gap-1">
+                                    <i :class="alg.icon" class="text-primary"></i>
+                                    <span>{{ alg.name }}</span>
+                                </div>
+                                <div class="text-[10px] text-light-3 mt-0.5 font-mono">{{ alg.id }} · {{ alg.category }}</div>
+                                <div class="text-[10px] text-dark-2 mt-1 truncate" :title="alg.desc">{{ alg.desc }}</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <div class="p-4 border-t border-light-2 bg-light-1 flex justify-end gap-2">
+                    <button @click="restorePlatformUserAlgo()", class="btn btn-outline px-3 py-1.5 text-xs"><i class="fa-solid fa-rotate-left"></i> 重置</button>
+                    <button @click="platformUserAlgoModal.isOpen = false" class="btn btn-outline px-4 py-2 text-sm">取消</button>
+                    <button @click="savePlatformUserAlgorithms" class="btn btn-primary px-6 py-2 text-sm">保存订阅</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- ===== 飞书推送测试结果 modal ===== -->
+    <transition name="fade">
+        <div v-if="feishuTestModal.isOpen" class="fixed inset-0 z-[110] bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm">
+            <div class="bg-white rounded-xl shadow-2xl w-[520px] max-w-[92vw] flex flex-col overflow-hidden">
+
+                <!-- 头部: 根据状态显示不同图标 + 标题 -->
+                <div class="p-5 text-center border-b border-light-2"
+                     :class="feishuTestModal.status === 'success' ? 'bg-gradient-to-br from-green-50 to-white' : 'bg-gradient-to-br from-red-50 to-white'">
+                    <div class="feishu-result-icon-wrap"
+                         :class="feishuTestModal.status === 'success' ? 'feishu-result-icon-success' : 'feishu-result-icon-fail'">
+                        <i :class="feishuTestModal.status === 'success' ? 'fa-solid fa-check' : 'fa-solid fa-xmark'" class="text-3xl"></i>
+                    </div>
+                    <h3 class="font-bold text-base text-dark mb-1">
+                        <span v-if="feishuTestModal.status === 'success'">测试消息发送成功</span>
+                        <span v-else>测试消息发送失败</span>
+                    </h3>
+                    <p class="text-[11px] text-dark-2">
+                        <span v-if="feishuTestModal.status === 'success'">收件人已收到测试消息,可正常推送告警</span>
+                        <span v-else>未成功送达,请按下方建议调整后重试</span>
+                    </p>
+                </div>
+
+                <!-- 成功详情 -->
+                <div v-if="feishuTestModal.status === 'success'" class="p-5 space-y-3">
+                    <div class="bg-light-1 border border-light-2 rounded-lg p-3">
+                        <div class="text-[11px] text-dark-2 font-bold mb-2 flex items-center gap-1">
+                            <i class="fa-solid fa-user-check text-success"></i>
+                            投递回执
+                        </div>
+                        <div class="feishu-kv-row"><span class="k">收件人</span><span class="v">{{ feishuTestModal.recipient || '—' }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">接收人类型</span><span class="v">{{ feishuTestModal.idTypeLabel }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">接收人ID</span><span class="v">{{ feishuTestModal.idMasked }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">消息ID</span><span class="v text-[11px]">{{ feishuTestModal.messageId }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">发送时间</span><span class="v">{{ feishuTestModal.sentAt }}</span></div>
+                    </div>
+
+                    <div>
+                        <div class="text-[11px] text-dark-2 font-bold mb-1 flex items-center gap-1">
+                            <i class="fa-solid fa-envelope-open-text text-primary"></i>
+                            消息内容预览
+                        </div>
+                        <div class="feishu-msg-preview">{{ feishuTestModal.content }}</div>
+                    </div>
+
+                    <div class="flex items-start gap-1.5 text-[11px] text-success bg-success/5 border border-success/20 rounded p-2">
+                        <i class="fa-solid fa-circle-check mt-0.5"></i>
+                        <span>该通道已验证可用,告警将按配置自动送达此接收人。</span>
+                    </div>
+                </div>
+
+                <!-- 失败详情 -->
+                <div v-else class="p-5 space-y-3">
+                    <div class="feishu-fail-reason">
+                        <div class="font-bold mb-1 flex items-center gap-1.5">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            失败原因
+                        </div>
+                        <div>{{ feishuTestModal.reason }}</div>
+                    </div>
+
+                    <div class="bg-light-1 border border-light-2 rounded-lg p-3">
+                        <div class="text-[11px] text-dark-2 font-bold mb-2 flex items-center gap-1">
+                            <i class="fa-solid fa-magnifying-glass text-dark-2"></i>
+                            本次发送参数
+                        </div>
+                        <div class="feishu-kv-row"><span class="k">收件人</span><span class="v">{{ feishuTestModal.recipient || '—' }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">接收人类型</span><span class="v">{{ feishuTestModal.idTypeLabel }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">接收人ID(输入)</span><span class="v">{{ feishuTestModal.rawId || '(空)' }}</span></div>
+                        <div class="feishu-kv-row"><span class="k">尝试时间</span><span class="v">{{ feishuTestModal.sentAt }}</span></div>
+                    </div>
+
+                    <div class="feishu-fail-suggestion">
+                        <div class="font-bold mb-1.5 flex items-center gap-1.5 text-amber-900">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            解决建议
+                        </div>
+                        <ul class="list-disc pl-4 space-y-0.5">
+                            <li v-for="(s, i) in feishuTestModal.suggestions" :key="i">{{ s }}</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 底部按钮 -->
+                <div class="px-5 py-3 border-t border-light-2 bg-light-1 flex justify-end gap-2">
+                    <button @click="feishuTestModal.isOpen = false" class="btn btn-outline px-4 py-1.5 text-xs">关闭</button>
+                    <button v-if="feishuTestModal.status === 'fail'"
+                            @click="retryFeishuTest"
+                            class="btn btn-primary px-4 py-1.5 text-xs">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> 重新测试
+                    </button>
+                    <button v-else
+                            @click="feishuTestModal.isOpen = false"
+                            class="btn btn-primary px-4 py-1.5 text-xs">
+                        <i class="fa-solid fa-check mr-1"></i> 我知道了
+                    </button>
+                </div>
+            </div>
+        </div>
+    </transition>
+
+    <!-- 全局提示 (Toast) -->
+    <div v-if="toast.show" class="fixed top-6 left-1/2 -translate-x-1/2 z-[200] flex items-center gap-2.5 px-6 py-3.5 rounded-xl shadow-xl text-sm font-bold transition-all" 
+         :class="toast.type === 'success' ? 'bg-white text-success border border-success/20' : 'bg-white text-danger border border-danger/20'">
+        <i class="fa-solid text-lg" :class="toast.type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation'"></i>
+        {{ toast.message }}
+    </div>
+
+</div>
+
+<script>
+    const { createApp, ref, reactive, computed, watch } = Vue;
+
+    createApp({
+        components: { PermissionEditor: UserPermissionCatalog.Editor },
+        setup() {
+            // ================== 系统核心状态与字典 ==================
+            const requestedUserView = new URLSearchParams(window.location.search).get('view');
+            const initialTenantView = requestedUserView === 'org' || requestedUserView === 'roles';
+            const showViewSelector = ref(false);
+            const currentView = ref(initialTenantView ? 'tenant' : 'super'); 
+            const currentTenantId = ref(initialTenantView ? 't_001' : null);
+            const activeTab = ref(['tenants', 'platformUsers', 'org', 'roles'].includes(requestedUserView) ? requestedUserView : 'tenants'); 
+            watch([currentView, activeTab], ([view, tab]) => {
+                window.dispatchEvent(new CustomEvent('patrol-user-view', {
+                    detail: { view: tab, role: view === 'super' ? '平台超管' : '租户管理员' }
+                }));
+            });
+            document.addEventListener('click', event => {
+                const link = event.target.closest('#patrolModuleTabs [data-module-view]');
+                if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                const next = link.dataset.moduleView;
+                activeTab.value = next;
+                history.replaceState(null, '', link.href);
+            });
+            const tenantFilters = reactive({ query: '', status: '' });
+            const appliedTenantFilters = reactive({ query: '', status: '' });
+            const userPagination = reactive({ tenants: 1, platformUsers: 1, org: 1, roles: 1 });
+            const userPageSize = 5;
+            const pageSlice = (list, key) => {
+                const pages = Math.max(1, Math.ceil(list.length / userPageSize));
+                if (userPagination[key] > pages) userPagination[key] = pages;
+                const start = (userPagination[key] - 1) * userPageSize;
+                return list.slice(start, start + userPageSize);
+            };
+            const userPageCount = list => Math.max(1, Math.ceil(list.length / userPageSize));
+            const changeUserPage = (key, page, list) => {
+                userPagination[key] = Math.min(Math.max(1, page), userPageCount(list));
+            };
+
+            const toast = reactive({ show: false, message: '', type: 'success' });
+            let toastTimer = null;
+            const showToast = (msg, type = 'success') => {
+                toast.message = msg; toast.type = type; toast.show = true;
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.show = false, 3000);
+            };
+
+            // 租户、部门和角色共用同一份实际功能目录。
+            const { modules: permissionModules, defaultIds: defaultTenantPerms,
+                normalize: normalizePermissions, within: permissionsWithin } = UserPermissionCatalog;
+
+            // 设备分组配置
+            const deviceGroups = [
+                { id: 'g1', name: '核心炼化区设备组', devices: [
+                    { id: 'dev_1', name: '炼化区无人机 D-01' }, 
+                    { id: 'dev_2', name: '炼化区轮式机器人 R-01' },
+                    { id: 'dev_3', name: '高空鹰眼云台 C-01' }
+                ]},
+                { id: 'g2', name: '成品仓储区设备组', devices: [
+                    { id: 'dev_4', name: '仓储区机器狗 D-02' }, 
+                    { id: 'dev_5', name: '室内挂轨机器人 T-01' }
+                ]},
+                { id: 'g3', name: '外围安防巡检组', devices: [
+                    { id: 'dev_6', name: '边界巡视无人机 D-03' },
+                    { id: 'dev_7', name: '园区保安车 C-02' }
+                ]}
+            ];
+
+            // ================== 算法库（推送订阅数据源） ==================
+            const algorithmLibrary = ref([
+                { id: 'alg_1', name: '安全帽佩戴检测', category: '人员安全', icon: 'fa-hard-hat', desc: '识别现场作业人员安全帽佩戴情况' },
+                { id: 'alg_2', name: '人员闯入检测', category: '人员安全', icon: 'fa-person-walking-arrow-right', desc: '检测非授权区域的人员闯入行为' },
+                { id: 'alg_3', name: '烟雾火焰检测', category: '环境异常', icon: 'fa-fire', desc: '实时识别现场烟雾与明火隐患' },
+                { id: 'alg_4', name: '设备状态异常', category: '设备监测', icon: 'fa-gauge-high', desc: '识别设备运行参数与状态异常' },
+                { id: 'alg_5', name: '液位异常检测', category: '环境监测', icon: 'fa-droplet', desc: '识别储罐液位异常变化' },
+                { id: 'alg_6', name: '温度异常检测', category: '环境监测', icon: 'fa-temperature-high', desc: '识别现场温度异常或超标' },
+                { id: 'alg_7', name: '人员聚集检测', category: '人员安全', icon: 'fa-people-group', desc: '识别人员异常聚集事件' },
+                { id: 'alg_8', name: '车辆违停检测', category: '安防监控', icon: 'fa-car', desc: '识别车辆违规停放行为' }
+            ]);
+
+            // 工具：根据 id 列表拼出算法名称串，供表格 hover 提示用
+            const getAlgorithmNames = (ids) => {
+                if (!ids || ids.length === 0) return '该员工暂未订阅任何推送算法';
+                return algorithmLibrary.value
+                    .filter(a => ids.includes(a.id))
+                    .map(a => a.name)
+                    .join('、') || '订阅的算法已下架';
+            };
+
+            // ================== 多租户数据模拟 ==================
+            const tenantsList = ref([
+                { 
+                    id: 't_001', name: '东方铝业集团', sublogin: 'dongfang', status: 'active', 
+                    allowedPerms: ['dash_view', 'dev_view', 'dev_edit', 'dev_ctrl', 'map_view', 'map_edit', 'task_view', 'task_edit', 'result_view', 'alarm_view', 'alarm_process', 'user_view', 'user_edit', 'plat_edit'] 
+                },
+                { 
+                    id: 't_002', name: '鼎盛新材料科技', sublogin: 'dingsheng', status: 'active', 
+                    allowedPerms: ['dash_view', 'dev_view', 'result_view', 'alarm_view', 'user_view', 'user_edit', 'plat_edit'] 
+                }
+            ]);
+            const filteredTenants = computed(() => {
+                const q = appliedTenantFilters.query.trim().toLowerCase();
+                return tenantsList.value.filter(t => {
+                    const matchesQuery = !q || t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q);
+                    const matchesStatus = !appliedTenantFilters.status || t.status === appliedTenantFilters.status;
+                    return matchesQuery && matchesStatus;
+                });
+            });
+            const pagedTenants = computed(() => pageSlice(filteredTenants.value, 'tenants'));
+            const applyTenantFilters = () => { Object.assign(appliedTenantFilters, tenantFilters); userPagination.tenants = 1; };
+            const resetTenantFilters = () => {
+                tenantFilters.query = '';
+                tenantFilters.status = '';
+                applyTenantFilters();
+            };
+
+            const deptsList = ref([
+                { id: 'd1', tenantId: 't_001', parentId: null, name: '集团总裁办', perms: ['dash_view', 'map_view', 'result_view', 'user_view'], devicePerms: ['all'] },
+                { id: 'd2', tenantId: 't_001', parentId: 'd1', name: '安全生产部', perms: ['dash_view', 'task_view', 'task_edit', 'alarm_view', 'alarm_process', 'dev_view', 'map_view'], devicePerms: ['all'] },
+                { id: 'd3', tenantId: 't_001', parentId: null, name: '一分厂', perms: [], devicePerms: ['g1', 'g2'] },
+                { id: 'd4', tenantId: 't_001', parentId: 'd3', name: '一厂安环科', perms: ['task_view', 'result_view'], devicePerms: [] }, 
+                { id: 'd5', tenantId: 't_002', parentId: null, name: '总经办', perms: ['dash_view'], devicePerms: ['all'] }
+            ]);
+
+            const rolesList = ref([
+                { id: 'r1', tenantId: 't_001', name: '外包检修专家', isSystem: false, desc: '临时查看特定设备，无权操作。', perms: ['dev_view'], devicePerms: ['dev_1', 'dev_2'] },
+                { id: 'r2', tenantId: 't_001', name: '巡检调度员', isSystem: false, desc: '跨厂区的任务调度专员。', perms: ['task_view', 'task_edit', 'dev_view', 'dev_ctrl', 'map_view'], devicePerms: ['all'] },
+                { id: 'r3', tenantId: 't_002', name: '鼎盛维护组', isSystem: false, desc: '日常维护', perms: [], devicePerms: [] }
+            ]);
+
+            const trimTenantPermissions = (tenantId, allowed) => {
+                rolesList.value.filter(r => r.tenantId === tenantId).forEach(r => { r.perms = permissionsWithin(r.perms, allowed); });
+                const trim = (parentId, ceiling) => deptsList.value.filter(d => d.tenantId === tenantId && d.parentId === parentId).forEach(d => {
+                    d.perms = permissionsWithin(d.perms, ceiling);
+                    trim(d.id, d.perms);
+                });
+                trim(null, allowed);
+            };
+            tenantsList.value.forEach(t => { t.allowedPerms = normalizePermissions(t.allowedPerms); });
+            // 主演示租户采用确认后的默认方案；遥控设备默认关闭，第二租户保留受限场景。
+            tenantsList.value[0].allowedPerms = [...defaultTenantPerms];
+            deptsList.value[0].perms = normalizePermissions(['dash_view','dev_view','map_view','template_view','task_view','result_view','alarm_view','alarm_process','user_view']);
+            deptsList.value[2].perms = normalizePermissions(['dev_view','task_view','result_view']);
+            rolesList.value.forEach(r => { r.perms = normalizePermissions(r.perms); });
+            deptsList.value.forEach(d => { d.perms = normalizePermissions(d.perms); });
+            tenantsList.value.forEach(t => trimTenantPermissions(t.id, t.allowedPerms));
+
+            const usersList = ref([
+                { id: 'u1', tenantId: 't_001', username: 'admin_df', name: '东方超管', phone: '13800138000', email: 'admin@df.com', roleIds: [], deptId: null, isTenantAdmin: true, status: 'active', algorithmIds: ['alg_1','alg_2','alg_3','alg_4','alg_5','alg_6','alg_7','alg_8'], pushMethods: ['feishu'], feishuIdType: 'open_id', feishuId: 'ou_df_admin_001' },
+                { id: 'u2', tenantId: 't_001', username: 'wang_sec', name: '王安环', phone: '13912345678', email: 'wang@df.com', roleIds: ['r2'], deptId: 'd2', isTenantAdmin: false, status: 'active', algorithmIds: ['alg_1', 'alg_3', 'alg_4'], pushMethods: ['feishu'], feishuIdType: 'email', feishuId: 'wang@df.com' },
+                { id: 'u3', tenantId: 't_001', username: 'li_temp', name: '李师傅(外包)', phone: '13788889999', email: 'li@temp.com', roleIds: ['r1'], deptId: 'd4', isTenantAdmin: false, status: 'active', algorithmIds: ['alg_5'], pushMethods: ['feishu'], feishuIdType: 'user_id', feishuId: 'li_temp_888' },
+                { id: 'u4', tenantId: 't_002', username: 'admin_ds', name: '鼎盛超管', phone: '13600001111', email: 'admin@ds.com', roleIds: [], deptId: null, isTenantAdmin: true, status: 'active', algorithmIds: [], pushMethods: ['feishu'], feishuIdType: 'open_id', feishuId: 'ou_ds_admin_002' }
+            ]);
+
+            // 平台用户 (超管自己的租户下的用户, 无需分配部门/角色)
+            const platformUsersList = ref([
+                { id: 'pu1', username: 'platform_root', name: '平台初始管理员', phone: '13900000001', email: 'root@platform.com', status: 'active', deviceIds: [], algorithmIds: ['alg_1','alg_2','alg_3','alg_4','alg_5','alg_6','alg_7','alg_8'], pushMethods: ['feishu'], feishuIdType: 'open_id', feishuId: 'ou_platform_root_001' },
+                { id: 'pu2', username: 'ops_li', name: '李运维', phone: '13900000002', email: 'li.ops@platform.com', status: 'active', deviceIds: ['RG-A1', 'RG-A2', 'RG-B1'], algorithmIds: ['alg_4', 'alg_5', 'alg_6'], pushMethods: ['feishu'], feishuIdType: 'email', feishuId: 'li.ops@platform.com' },
+                { id: 'pu3', username: 'sec_zhao', name: '赵安全', phone: '13900000003', email: 'zhao.sec@platform.com', status: 'active', deviceIds: ['RG-C1', 'RG-C2'], algorithmIds: ['alg_1', 'alg_2', 'alg_3', 'alg_7'], pushMethods: ['feishu'], feishuIdType: 'user_id', feishuId: 'sec_zhao_003' },
+                { id: 'pu4', username: 'support_wang', name: '王客服', phone: '13900000004', email: 'wang.support@platform.com', status: 'active', deviceIds: [], algorithmIds: ['alg_3'], pushMethods: ['feishu'], feishuIdType: 'open_id', feishuId: 'ou_support_wang_004' },
+                { id: 'pu5', username: 'demo_qian', name: '钱演示账号', phone: '13900000005', email: 'qian.demo@platform.com', status: 'disabled', deviceIds: [], algorithmIds: [], pushMethods: [] },
+                { id: 'pu6', username: 'audit_sun', name: '孙审计员', phone: '13900000006', email: 'sun.audit@platform.com', status: 'active', deviceIds: ['dev_1', 'dev_2'], algorithmIds: ['alg_4'], pushMethods: ['feishu'], feishuIdType: 'email', feishuId: 'sun.audit@platform.com' }
+            ]);
+
+            // 推送方式定义 (仅保留飞书APP推送)
+            const PUSH_METHODS = [
+                { id: 'feishu', name: '飞书APP推送', icon: 'fa-brands fa-slack', color: 'bg-blue-50 text-blue-600 border-blue-200' }
+            ];
+
+            // 飞书接收人ID placeholder: 根据 ID 类型给出对应的示例提示
+            const feishuIdPlaceholder = (type) => {
+                if (type === 'open_id') return '例如: ou_3d2a1b6c5e4f8d7a9b0c1d2e3f4a5b6c';
+                if (type === 'user_id') return '例如: 5d2c1b3a';
+                if (type === 'email') return '例如: user@example.com';
+                return '';
+            };
+
+            // 平台用户设备分配候选 (来自全部设备字典)
+            const allDevicesForAssignment = computed(() => {
+                // 复用已有的设备数据
+                return [
+                    { id: 'RG-A1', name: '巡检狗-A1' },
+                    { id: 'RG-A2', name: '巡检狗-A2' },
+                    { id: 'RG-B1', name: '巡检狗-B1' },
+                    { id: 'RG-B2', name: '巡检狗-B2' },
+                    { id: 'RG-C1', name: '巡检狗-C1' },
+                    { id: 'RG-C2', name: '巡检狗-C2' },
+                    { id: 'AC-A', name: '安防车-A' },
+                    { id: 'AC-B', name: '安防车-B' },
+                    { id: 'dev_1', name: '门禁系统-1' },
+                    { id: 'dev_2', name: '门禁系统-2' }
+                ];
+            });
+
+            // ================== 计算属性 ==================
+            const isSuperAdmin = computed(() => currentView.value === 'super');
+            const currentTenant = computed(() => tenantsList.value.find(t => t.id === currentTenantId.value) || {});
+            
+            const currentViewName = computed(() => {
+                if (isSuperAdmin.value) return '平台超级管理员';
+                return currentTenant.value.name + ' 管理员';
+            });
+
+            const tenantPermissionModules = computed(() => {
+                if (!currentTenant.value || !currentTenant.value.allowedPerms) return [];
+                const allowed = currentTenant.value.allowedPerms;
+                return permissionModules.map(mod => {
+                    const filteredActions = mod.actions.filter(act => allowed.includes(act.id));
+                    return filteredActions.length > 0 ? { ...mod, actions: filteredActions } : null;
+                }).filter(Boolean);
+            });
+
+            const currentDepts = computed(() => deptsList.value.filter(d => d.tenantId === currentTenantId.value));
+            const currentRoles = computed(() => rolesList.value.filter(r => r.tenantId === currentTenantId.value));
+            const pagedRoles = computed(() => pageSlice(currentRoles.value, 'roles'));
+            const currentUsers = computed(() => usersList.value.filter(u => u.tenantId === currentTenantId.value));
+
+            // ================== 上帝视角逻辑 ==================
+            const getTenantAdminUsername = (tid) => {
+                const u = usersList.value.find(x => x.tenantId === tid && x.isTenantAdmin);
+                return u ? u.username : '-';
+            };
+            const getDeptCount = (tid) => deptsList.value.filter(d => d.tenantId === tid).length;
+            const getUserCount = (tid) => usersList.value.filter(u => u.tenantId === tid).length;
+
+            const tenantModal = reactive({ isOpen: false, isEdit: false });
+            const tenantForm = reactive({ id: '', name: '', sublogin: '', status: 'active', adminUsername: '', adminPassword: '', allowedPerms: [] });
+            
+            const openTenantModal = (tenant = null) => { 
+                if (tenant) {
+                    tenantModal.isEdit = true;
+                    tenantForm.id = tenant.id; tenantForm.name = tenant.name;
+                    tenantForm.sublogin = tenant.sublogin || ''; tenantForm.status = tenant.status || 'active';
+                    tenantForm.allowedPerms = normalizePermissions(tenant.allowedPerms);
+                } else {
+                    tenantModal.isEdit = false;
+                    tenantForm.id = ''; tenantForm.name = ''; tenantForm.sublogin = ''; tenantForm.status = 'active';
+                    tenantForm.adminUsername = ''; tenantForm.adminPassword = ''; 
+                    tenantForm.allowedPerms = [...defaultTenantPerms];
+                }
+                tenantModal.isOpen = true; 
+            };
+
+            const openTenantAdminResetPwd = (tenant) => {
+                const adminUser = usersList.value.find(u => u.tenantId === tenant.id && u.isTenantAdmin);
+                if (adminUser) openResetPwdModal(adminUser);
+                else showToast('该租户下暂无主管理员账号', 'error');
+            };
+            
+            const saveTenant = () => {
+                tenantForm.allowedPerms = normalizePermissions(tenantForm.allowedPerms);
+                if(!tenantForm.name || !tenantForm.sublogin) return showToast('企业名称与登录后缀为必填项', 'error');
+                const subloginExists = tenantsList.value.some(t => t.sublogin === tenantForm.sublogin && t.id !== tenantForm.id);
+                if (subloginExists) return showToast('该登录后缀(Sublogin)已被占用', 'error');
+
+                if (tenantModal.isEdit) {
+                    const t = tenantsList.value.find(x => x.id === tenantForm.id);
+                    if (t) {
+                        t.name = tenantForm.name; t.sublogin = tenantForm.sublogin; t.status = tenantForm.status;
+                        t.allowedPerms = [...tenantForm.allowedPerms];
+                        trimTenantPermissions(t.id, t.allowedPerms);
+                        showToast(`企业 [${t.name}] 信息更新成功`);
+                    }
+                } else {
+                    if(!tenantForm.adminUsername || !tenantForm.adminPassword) return showToast('请填写超管账号密码','error');
+                    const newTid = 't_' + Date.now();
+                    tenantsList.value.push({ 
+                        id: newTid, name: tenantForm.name, sublogin: tenantForm.sublogin, 
+                        status: 'active', allowedPerms: [...tenantForm.allowedPerms]
+                    });
+                    usersList.value.push({
+                        id: 'u_' + Date.now(), tenantId: newTid, username: tenantForm.adminUsername, name: '租户主管理员',
+                        phone: '', email: '', roleIds: [], deptId: null, isTenantAdmin: true, status: 'active',
+                        algorithmIds: [], pushMethods: [], feishuIdType: 'open_id', feishuId: ''
+                    });
+                    showToast(`企业 [${tenantForm.name}] 开通成功`);
+                }
+                tenantModal.isOpen = false;
+            };
+
+            const toggleTenantStatus = async (tenant) => {
+                const targetStatus = tenant.status === 'active' ? 'disabled' : 'active';
+                const actionStr = targetStatus === 'active' ? '激活' : '停用';
+                if(await PatrolUI.confirm(`确定要${actionStr}企业租户 [${tenant.name}] 吗？`)) {
+                    tenant.status = targetStatus;
+                    showToast(`已成功${actionStr}该租户`);
+                }
+            };
+
+            const switchView = (view, tid = null) => {
+                currentView.value = view;
+                if (view === 'tenant') {
+                    currentTenantId.value = tid; activeTab.value = 'org'; selectedDept.value = 'all';
+                } else { activeTab.value = 'tenants'; }
+                showViewSelector.value = false;
+                showToast(`已切换至: ${currentViewName.value}`);
+            };
+
+            // ================== 租户视角逻辑：组织架构 ==================
+            const currentFlattenDepts = computed(() => {
+                const buildFlat = (parentId, depth) => {
+                    let res = [];
+                    currentDepts.value.filter(d => d.parentId === parentId).forEach(d => {
+                        res.push({ ...d, depth });
+                        res = res.concat(buildFlat(d.id, depth + 1));
+                    });
+                    return res;
+                };
+                return buildFlat(null, 0);
+            });
+
+            const selectedDept = ref('all');
+            const selectDept = (dept) => selectedDept.value = dept;
+
+            // ================== 平台用户管理 (超管自己租户) ==================
+            const platformUserFilters = reactive({ query: '', status: '' });
+            const appliedPlatformUserFilters = reactive({ query: '', status: '' });
+            const filteredPlatformUsers = computed(() => {
+                const q = appliedPlatformUserFilters.query.toLowerCase().trim();
+                const s = appliedPlatformUserFilters.status;
+                return platformUsersList.value.filter(u => {
+                    if (q && !u.username.toLowerCase().includes(q) && !u.name.toLowerCase().includes(q) && !(u.phone || '').includes(q) && !(u.email || '').includes(q)) return false;
+                    if (s && u.status !== s) return false;
+                    return true;
+                });
+            });
+            const pagedPlatformUsers = computed(() => pageSlice(filteredPlatformUsers.value, 'platformUsers'));
+            const applyPlatformUserFilters = () => {
+                appliedPlatformUserFilters.query = platformUserFilters.query;
+                appliedPlatformUserFilters.status = platformUserFilters.status;
+                userPagination.platformUsers = 1;
+            };
+            const resetPlatformUserFilters = () => {
+                platformUserFilters.query = '';
+                platformUserFilters.status = '';
+                applyPlatformUserFilters();
+                showToast('已重置平台用户筛选', 'success');
+            };
+
+            // 平台用户弹窗
+            const platformUserModal = reactive({ isOpen: false, isEdit: false });
+            const platformUserForm = reactive({ id: '', username: '', name: '', phone: '', email: '', status: 'active', pushMethods: [], algorithmIds: [], feishuIdType: 'open_id', feishuId: '', algorithmSearch: '' });
+
+            // ===== 飞书推送测试状态 =====
+            const feishuTesting = ref(false);
+            const feishuTestModal = reactive({
+                isOpen: false,
+                status: 'idle',        // 'success' | 'fail'
+                recipient: '',
+                idType: 'open_id',
+                idTypeLabel: 'OpenID',
+                idMasked: '',
+                rawId: '',
+                reason: '',
+                suggestions: [],
+                messageId: '',
+                sentAt: '',
+                content: ''
+            });
+            // 记录最近一次测试请求的参数,供"重新测试"按钮复用
+            const feishuTestLastArgs = { form: null, recipient: '' };
+            const openPlatformUserModal = (user) => {
+                if (user) {
+                    platformUserModal.isEdit = true;
+                    platformUserForm.id = user.id;
+                    platformUserForm.username = user.username;
+                    platformUserForm.name = user.name;
+                    platformUserForm.phone = user.phone || '';
+                    platformUserForm.email = user.email || '';
+                    platformUserForm.status = user.status;
+                    platformUserForm.pushMethods = [...(user.pushMethods || [])];
+                    platformUserForm.algorithmIds = [...(user.algorithmIds || [])];
+                    platformUserForm.feishuIdType = user.feishuIdType || 'open_id';
+                    platformUserForm.feishuId = user.feishuId || '';
+                    platformUserForm.algorithmSearch = '';
+                } else {
+                    platformUserModal.isEdit = false;
+                    platformUserForm.id = '';
+                    platformUserForm.username = '';
+                    platformUserForm.name = '';
+                    platformUserForm.phone = '';
+                    platformUserForm.email = '';
+                    platformUserForm.status = 'active';
+                    platformUserForm.pushMethods = [];
+                    platformUserForm.algorithmIds = [];
+                    platformUserForm.feishuIdType = 'open_id';
+                    platformUserForm.feishuId = '';
+                    platformUserForm.algorithmSearch = '';
+                }
+                platformUserModal.isOpen = true;
+            };
+            const savePlatformUser = () => {
+                if (!platformUserForm.username || !platformUserForm.name) return showToast('请填写登录账号和真实姓名', 'error');
+                if ((platformUserForm.algorithmIds || []).length === 0) return showToast('请至少订阅一项推送算法', 'error');
+                // 若勾选了飞书推送, 接收人ID必填
+                if ((platformUserForm.pushMethods || []).includes('feishu') && !(platformUserForm.feishuId || '').trim()) {
+                    return showToast('已勾选飞书推送,请填写飞书接收人ID', 'error');
+                }
+                if (platformUserModal.isEdit) {
+                    const u = platformUsersList.value.find(x => x.id === platformUserForm.id);
+                    if (u) {
+                        Object.assign(u, platformUserForm);
+                        showToast(`已更新平台用户 [${u.name}]`, 'success');
+                    }
+                } else {
+                    if (platformUsersList.value.some(x => x.username === platformUserForm.username)) return showToast('登录账号已存在', 'error');
+                    platformUsersList.value.push({ id: 'pu' + Date.now(), ...platformUserForm, deviceIds: [] });
+                    showToast('已新增平台用户', 'success');
+                }
+                platformUserModal.isOpen = false;
+            };
+            const deletePlatformUser = async (user) => {
+                if (!(await PatrolUI.confirm(`确认删除平台用户 [${user.name}] 吗?`))) return;
+                const idx = platformUsersList.value.findIndex(u => u.id === user.id);
+                if (idx >= 0) platformUsersList.value.splice(idx, 1);
+                showToast('平台用户已删除', 'success');
+            };
+
+            // 平台用户推送算法订阅
+            const platformUserAlgoModal = reactive({ isOpen: false, userId: '', userName: '', algorithmIds: [] });
+            const originalPlatformUserAlgos = ref([]);
+            const openPlatformUserAlgorithmModal = (user) => {
+                platformUserAlgoModal.userId = user.id;
+                platformUserAlgoModal.userName = user.name;
+                platformUserAlgoModal.algorithmIds = [...(user.algorithmIds || [])];
+                originalPlatformUserAlgos.value = [...(user.algorithmIds || [])];
+                platformUserAlgoModal.isOpen = true;
+            };
+            const restorePlatformUserAlgo = () => {
+                platformUserAlgoModal.algorithmIds = [...originalPlatformUserAlgos.value];
+            };
+            const savePlatformUserAlgorithms = () => {
+                const u = platformUsersList.value.find(x => x.id === platformUserAlgoModal.userId);
+                if (u) {
+                    u.algorithmIds = [...platformUserAlgoModal.algorithmIds];
+                    // 同步到编辑表单 (如果当前正在编辑该用户)
+                    if (platformUserForm.id === u.id) {
+                        platformUserForm.algorithmIds = [...platformUserAlgoModal.algorithmIds];
+                    }
+                    showToast(`已更新 [${u.name}] 的算法订阅 (${u.algorithmIds.length} 项)`, 'success');
+                }
+                platformUserAlgoModal.isOpen = false;
+            };
+
+            // 平台用户设备分配
+            const platformUserDeviceModal = reactive({ isOpen: false, userId: '', userName: '', devices: [] });
+            const openPlatformUserDeviceModal = (user) => {
+                platformUserDeviceModal.userId = user.id;
+                platformUserDeviceModal.userName = user.name;
+                platformUserDeviceModal.devices = [...(user.deviceIds || [])];
+                platformUserDeviceModal.isOpen = true;
+            };
+            const togglePlatformUserDevice = (devId) => {
+                const idx = platformUserDeviceModal.devices.indexOf(devId);
+                if (idx >= 0) platformUserDeviceModal.devices.splice(idx, 1);
+                else platformUserDeviceModal.devices.push(devId);
+            };
+            const savePlatformUserDevices = () => {
+                const u = platformUsersList.value.find(x => x.id === platformUserDeviceModal.userId);
+                if (u) { u.deviceIds = [...platformUserDeviceModal.devices]; showToast(`已更新 [${u.name}] 的设备分配`, 'success'); }
+                platformUserDeviceModal.isOpen = false;
+            };
+
+            // 平台用户重置密码
+            const platformUserResetPwdModal = reactive({ isOpen: false, userId: '', userName: '', newPassword: '' });
+            const openPlatformUserResetPwd = (user) => {
+                platformUserResetPwdModal.userId = user.id;
+                platformUserResetPwdModal.userName = user.name;
+                platformUserResetPwdModal.newPassword = '';
+                platformUserResetPwdModal.isOpen = true;
+            };
+            const confirmPlatformUserResetPwd = () => {
+                if (!platformUserResetPwdModal.newPassword) return showToast('请输入新密码', 'error');
+                const u = platformUsersList.value.find(x => x.id === platformUserResetPwdModal.userId);
+                if (u) showToast(`已重置 [${u.name}] 的密码`, 'success');
+                platformUserResetPwdModal.isOpen = false;
+            };
+
+            // ===== 飞书推送测试 (员工 / 平台用户 共用) =====
+
+            // ID 类型显示名
+            const FEISHU_ID_TYPE_LABELS = { open_id: 'OpenID', user_id: 'User ID', email: '邮箱' };
+
+            // 中间掩码: 保留首 2 + 末 2, 中间用 *** 替代
+            const maskFeishuId = (v) => {
+                if (!v) return '';
+                if (v.length <= 6) return v.slice(0, 1) + '***' + v.slice(-1);
+                return v.slice(0, 2) + '***' + v.slice(-2);
+            };
+
+            // 校验接收人ID格式, 返回 { ok, reason, suggestions }
+            const validateFeishuId = (type, value) => {
+                const v = (value || '').trim();
+                if (!v) {
+                    return {
+                        ok: false,
+                        reason: '飞书接收人ID未填写',
+                        suggestions: ['请先在上方选择接收人类型并填写对应的ID', '若暂无可用的飞书账号,请联系飞书管理员获取']
+                    };
+                }
+                if (type === 'open_id') {
+                    if (!/^ou_[a-z0-9]{10,}$/i.test(v)) {
+                        return {
+                            ok: false,
+                            reason: `OpenID 格式不正确: 收到的值 "${maskFeishuId(v)}" 不符合 OpenID 命名规范`,
+                            suggestions: [
+                                'OpenID 应以 "ou_" 开头,后跟 16 位以上字母数字 (例如: ou_3d2a1b6c5e4f8d7a9b0c1d2e3f4a5b6c)',
+                                '请到飞书开放平台 → 应用 → 事件订阅 → 用户列表 中查找对应的 OpenID',
+                                '请勿填入邮箱、手机号或 User ID,以免类型不匹配'
+                            ]
+                        };
+                    }
+                } else if (type === 'user_id') {
+                    if (!/^[a-zA-Z0-9_-]{4,32}$/.test(v)) {
+                        return {
+                            ok: false,
+                            reason: `User ID 格式不正确: 收到的值 "${maskFeishuId(v)}" 不符合 User ID 命名规范`,
+                            suggestions: [
+                                'User ID 应为 4-32 位字母 / 数字 / 下划线 / 短横线 (例如: 5d2c1b3a)',
+                                '请到飞书管理后台 → 成员与部门 中查看每个成员详情页的 User ID',
+                                '若该用户尚未激活飞书账号,会查不到 User ID,请先激活后再配置'
+                            ]
+                        };
+                    }
+                } else if (type === 'email') {
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+                        return {
+                            ok: false,
+                            reason: `邮箱格式不正确: 收到的值 "${maskFeishuId(v)}" 不符合邮箱命名规范`,
+                            suggestions: [
+                                '邮箱必须包含 "@" 和域名后缀 (例如: user@example.com)',
+                                '请确认收件人已在飞书绑定该邮箱,否则无法送达',
+                                '若企业未启用邮箱登录,请改用 OpenID 或 User ID'
+                            ]
+                        };
+                    }
+                }
+                return { ok: true };
+            };
+
+            // 发送测试消息 (form 为 userForm 或 platformUserForm)
+            const sendFeishuTestMessage = async (form, recipientName) => {
+                if (feishuTesting.value) return;
+                if (!form) return;
+
+                // 记录最近一次参数 (供"重新测试"按钮复用)
+                feishuTestLastArgs.form = form;
+                feishuTestLastArgs.recipient = recipientName || '';
+
+                const type = form.feishuIdType;
+                const rawId = (form.feishuId || '').trim();
+                const now = new Date();
+                const sentAtStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+                // 1) 前端格式校验 (失败时不开 loading,直接弹失败弹窗)
+                const v = validateFeishuId(type, rawId);
+                if (!v.ok) {
+                    feishuTestModal.status = 'fail';
+                    feishuTestModal.recipient = recipientName || '';
+                    feishuTestModal.idType = type;
+                    feishuTestModal.idTypeLabel = FEISHU_ID_TYPE_LABELS[type] || type;
+                    feishuTestModal.idMasked = '';
+                    feishuTestModal.rawId = rawId;
+                    feishuTestModal.reason = v.reason;
+                    feishuTestModal.suggestions = v.suggestions;
+                    feishuTestModal.messageId = '';
+                    feishuTestModal.sentAt = sentAtStr;
+                    feishuTestModal.content = '';
+                    feishuTestModal.isOpen = true;
+                    return;
+                }
+
+                // 2) 模拟发送中 (1.2s 后出结果)
+                feishuTesting.value = true;
+                await new Promise(resolve => setTimeout(resolve, 1200));
+
+                // 模拟一次偶发网络错误 (~12% 概率),用于演示"格式正确但仍可能失败"的场景
+                const networkFail = Math.random() < 0.12;
+                if (networkFail) {
+                    feishuTestModal.status = 'fail';
+                    feishuTestModal.recipient = recipientName || '';
+                    feishuTestModal.idType = type;
+                    feishuTestModal.idTypeLabel = FEISHU_ID_TYPE_LABELS[type] || type;
+                    feishuTestModal.idMasked = maskFeishuId(rawId);
+                    feishuTestModal.rawId = rawId;
+                    feishuTestModal.reason = '飞书开放平台网关响应超时 (HTTP 504),消息未送达收件人';
+                    feishuTestModal.suggestions = [
+                        '这是飞书侧偶发的网络抖动,通常 1-2 分钟内可自行恢复',
+                        '可点击右下角"重新测试"按钮再试一次',
+                        '若多次重试仍失败,请检查租户侧网络出口是否限制了飞书 API 域名 (open.feishu.cn)',
+                        '紧急情况下可改用其它推送通道'
+                    ];
+                    feishuTestModal.messageId = '';
+                    feishuTestModal.sentAt = sentAtStr;
+                    feishuTestModal.content = '';
+                } else {
+                    // 成功: 拼装消息内容预览
+                    const typeName = FEISHU_ID_TYPE_LABELS[type] || type;
+                    const content =
+                        `【BlackEye Vision 推送测试】\n` +
+                        `收件人: ${recipientName || '(未命名)'}\n` +
+                        `接收人类型: ${typeName}\n` +
+                        `接收人ID: ${maskFeishuId(rawId)}\n` +
+                        `----------------------------------------\n` +
+                        `这是一条来自汇聚平台的推送测试消息,收到此消息说明您的飞书接收人ID配置正确,告警通知将由此通道送达。`;
+                    feishuTestModal.status = 'success';
+                    feishuTestModal.recipient = recipientName || '';
+                    feishuTestModal.idType = type;
+                    feishuTestModal.idTypeLabel = typeName;
+                    feishuTestModal.idMasked = maskFeishuId(rawId);
+                    feishuTestModal.rawId = rawId;
+                    feishuTestModal.reason = '';
+                    feishuTestModal.suggestions = [];
+                    feishuTestModal.messageId = 'om_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+                    feishuTestModal.sentAt = sentAtStr;
+                    feishuTestModal.content = content;
+                }
+
+                feishuTesting.value = false;
+                feishuTestModal.isOpen = true;
+            };
+
+            // 重新测试: 关闭当前结果弹窗,沿用上次的参数再发一次
+            const retryFeishuTest = async () => {
+                feishuTestModal.isOpen = false;
+                if (feishuTestLastArgs.form) {
+                    await sendFeishuTestMessage(feishuTestLastArgs.form, feishuTestLastArgs.recipient);
+                }
+            };
+
+            // 租户用户: 计算当前编辑用户的算法订阅数 (用于联动推送方式区块)
+            const userAlgoCount = computed(() => {
+                if (!userForm.id) return 0;
+                const u = usersList.value.find(x => x.id === userForm.id);
+                if (u) return (u.algorithmIds || []).length;
+                return (userForm.algorithmIds || []).length;
+            });
+
+            const deptModal = reactive({ isOpen: false, isEdit: false, parentName: '' });
+            const deptForm = reactive({ id: '', parentId: null, name: '' });
+            
+            const openDeptModal = (parentId) => {
+                deptModal.isEdit = false;
+                deptForm.id = ''; deptForm.name = ''; deptForm.parentId = parentId;
+                if(parentId) {
+                    const p = currentDepts.value.find(d => d.id === parentId);
+                    deptModal.parentName = p ? p.name : '';
+                } else { deptModal.parentName = ''; }
+                deptModal.isOpen = true;
+            };
+            const editDeptBasic = (dept) => {
+                deptModal.isEdit = true;
+                deptForm.id = dept.id; deptForm.name = dept.name; deptForm.parentId = dept.parentId;
+                deptModal.isOpen = true;
+            };
+            const saveDept = () => {
+                if(!deptForm.name) return showToast('请输入部门名称', 'error');
+                if(deptModal.isEdit) {
+                    const d = deptsList.value.find(x => x.id === deptForm.id);
+                    if(d) { d.name = deptForm.name; }
+                    showToast('基本信息已修改');
+                } else {
+                    deptsList.value.push({ id: 'd_' + Date.now(), tenantId: currentTenantId.value, parentId: deptForm.parentId, name: deptForm.name, perms: [], devicePerms: [] });
+                    showToast('部门创建成功');
+                }
+                deptModal.isOpen = false;
+            };
+            const deleteDept = async (dept) => {
+                if(currentDepts.value.some(d => d.parentId === dept.id)) return showToast('该部门存在子部门，无法删除', 'error');
+                if(currentUsers.value.some(u => u.deptId === dept.id)) return showToast('该部门绑有员工账号，无法删除', 'error');
+                if(await PatrolUI.confirm(`确定删除部门 [${dept.name}] 吗？`)) {
+                    deptsList.value = deptsList.value.filter(d => d.id !== dept.id);
+                    if(selectedDept.value?.id === dept.id) selectedDept.value = 'all'; 
+                    showToast('部门已删除');
+                }
+            };
+
+            // ================== 角色管理 ==================
+            const roleModal = reactive({ isOpen: false, isEdit: false });
+            const roleForm = reactive({ id: '', name: '', desc: '' });
+            
+            const openRoleModal = (role = null) => {
+                if(role) { roleModal.isEdit=true; roleForm.id=role.id; roleForm.name=role.name; roleForm.desc=role.desc; }
+                else { roleModal.isEdit=false; roleForm.name=''; roleForm.desc=''; }
+                roleModal.isOpen = true;
+            };
+            const saveRole = () => {
+                if(!roleForm.name) return showToast('角色名不能为空','error');
+                if(roleModal.isEdit) {
+                    const r = rolesList.value.find(x => x.id === roleForm.id);
+                    if(r) { r.name = roleForm.name; r.desc = roleForm.desc; }
+                    showToast('角色更新成功');
+                } else {
+                    rolesList.value.push({ id: 'r_'+Date.now(), tenantId: currentTenantId.value, name: roleForm.name, isSystem: false, desc: roleForm.desc, perms: [], devicePerms: [] });
+                    showToast('角色创建成功');
+                }
+                roleModal.isOpen = false;
+            };
+            const deleteRole = async (role) => {
+                if(currentUsers.value.some(u => u.roleIds.includes(role.id))) return showToast('该角色正在被使用，无法删除','error');
+                if(await PatrolUI.confirm(`确定删除角色 [${role.name}] 吗？`)) {
+                    rolesList.value = rolesList.value.filter(r => r.id !== role.id);
+                    showToast('角色已删除');
+                }
+            };
+
+            // ================== 权限分配面板 (包含上下级边界计算与削减) ==================
+            const permModal = reactive({ isOpen: false, activeTab: 'func', targetType: '', targetId: '', targetName: '', availablePerms: [], boundaryLabel: '' });
+            const tempPerms = ref([]);
+            const tempDevicePerms = ref([]);
+
+            const getDeviceOrGroupName = (id) => {
+                if (id === 'all') return '全量设备';
+                for (const g of deviceGroups) {
+                    if (g.id === id) return g.name;
+                    const dev = g.devices.find(d => d.id === id);
+                    if (dev) return dev.name;
+                }
+                return id;
+            };
+
+            const openPermModal = (targetObj, type) => {
+                permModal.targetType = type; permModal.targetId = targetObj.id; permModal.targetName = targetObj.name;
+                permModal.activeTab = 'func';
+                permModal.boundaryLabel = type === 'dept' && targetObj.parentId ? '上级部门未授权' : '租户未开通';
+
+                // 核心逻辑：获取授权上限。如果是下级部门，则以上级部门的权限为准。
+                if (type === 'dept' && targetObj.parentId) {
+                    const parent = deptsList.value.find(d => d.id === targetObj.parentId);
+                    permModal.availablePerms = parent ? permissionsWithin(parent.perms, currentTenant.value.allowedPerms) : [];
+                } else {
+                    // 角色、顶级部门的上限都是租户自身的极限
+                    permModal.availablePerms = [...currentTenant.value.allowedPerms];
+                }
+
+                // 取交集，防止本身存在越权数据
+                tempPerms.value = permissionsWithin(targetObj.perms || [], permModal.availablePerms);
+                tempDevicePerms.value = [...(targetObj.devicePerms || [])];
+                permModal.isOpen = true;
+            };
+            
+            const toggleDeviceAll = (e) => { tempDevicePerms.value = e.target.checked ? ['all'] : []; };
+            
+            const savePermissions = () => {
+                const list = permModal.targetType === 'role' ? rolesList.value : deptsList.value;
+                const obj = list.find(x => x.id === permModal.targetId);
+                if(obj) {
+                    obj.perms = permissionsWithin(tempPerms.value, permModal.availablePerms);
+                    obj.devicePerms = [...tempDevicePerms.value];
+
+                    // 下级跟随收缩逻辑：如果是部门修改了权限，必须级联修剪它所有子孙部门的越级权限
+                    if (permModal.targetType === 'dept') {
+                        const cascadeTrim = (parentId, parentPerms) => {
+                            deptsList.value.filter(d => d.parentId === parentId).forEach(child => {
+                                // 过滤掉子部门中所有超出当前父部门权限的部分
+                                child.perms = permissionsWithin(child.perms, parentPerms);
+                                // 递归修剪孙子部门
+                                cascadeTrim(child.id, child.perms);
+                            });
+                        };
+                        cascadeTrim(obj.id, obj.perms);
+                    }
+
+                    showToast(`${permModal.targetType==='role'?'角色':'部门'} 权限保存成功`);
+                }
+                permModal.isOpen = false;
+            };
+
+            // ================== 员工管理 ==================
+            const userFilters = reactive({ query: '', role: '', status: '' });
+            const appliedUserFilters = reactive({ query: '', role: '', status: '' });
+            const applyUserFilters = () => { Object.assign(appliedUserFilters, userFilters); userPagination.org = 1; };
+            const resetUserFilters = () => { userFilters.query = ''; userFilters.role = ''; userFilters.status = ''; applyUserFilters(); };
+
+            const currentFilteredUsers = computed(() => {
+                let filtered = currentUsers.value;
+                if (selectedDept.value !== 'all' && selectedDept.value) filtered = filtered.filter(u => u.deptId === selectedDept.value.id);
+                if (appliedUserFilters.role) filtered = filtered.filter(u => u.roleIds.includes(appliedUserFilters.role));
+                if (appliedUserFilters.status) filtered = filtered.filter(u => u.status === appliedUserFilters.status);
+                const q = appliedUserFilters.query.trim().toLowerCase();
+                if (q) filtered = filtered.filter(u => u.username.toLowerCase().includes(q) || u.name.toLowerCase().includes(q));
+                return filtered;
+            });
+            const pagedUsers = computed(() => pageSlice(currentFilteredUsers.value, 'org'));
+
+            const getRoleName = (rid) => rolesList.value.find(r => r.id === rid)?.name || '-';
+            const getDeptName = (did) => deptsList.value.find(d => d.id === did)?.name || '-';
+            const assignableRoles = computed(() => currentRoles.value.filter(r => !r.isSystem));
+
+            const userModal = reactive({ isOpen: false, isEdit: false });
+            const userForm = reactive({ id: '', username: '', name: '', phone: '', email: '', password: '', status: 'active', isTenantAdmin: false, roleIds: [], deptId: null, algorithmIds: [], pushMethods: [], feishuIdType: 'open_id', feishuId: '', algorithmSearch: '' });
+
+            // 算法过滤: 按搜索关键词模糊匹配名称 / 分类 / id
+            const filterAlgorithms = (keyword) => {
+                const q = (keyword || '').trim().toLowerCase();
+                if (!q) return algorithmLibrary.value;
+                return algorithmLibrary.value.filter(a =>
+                    a.name.toLowerCase().includes(q) ||
+                    (a.category || '').toLowerCase().includes(q) ||
+                    (a.id || '').toLowerCase().includes(q)
+                );
+            };
+            const filteredUserAlgorithms = computed(() => filterAlgorithms(userForm.algorithmSearch));
+            const filteredPlatformUserAlgorithms = computed(() => filterAlgorithms(platformUserForm.algorithmSearch));
+
+            const openUserModal = (user = null) => {
+                if (user) {
+                    userModal.isEdit = true;
+                    userForm.id = user.id; userForm.username = user.username; userForm.name = user.name;
+                    userForm.phone = user.phone || ''; userForm.email = user.email || '';
+                    userForm.password = ''; userForm.status = user.status;
+                    userForm.isTenantAdmin = user.isTenantAdmin;
+                    userForm.roleIds = [...user.roleIds]; userForm.deptId = user.deptId;
+                    // 推送算法订阅：所有人都按已订阅记录回填，租户管理员也允许自行选择，不再默认全选
+                    userForm.algorithmIds = [...(user.algorithmIds || [])];
+                    // 推送方式
+                    userForm.pushMethods = [...(user.pushMethods || [])];
+                    // 飞书接收人ID
+                    userForm.feishuIdType = user.feishuIdType || 'open_id';
+                    userForm.feishuId = user.feishuId || '';
+                    userForm.algorithmSearch = '';
+                } else {
+                    userModal.isEdit = false;
+                    userForm.id = ''; userForm.username = ''; userForm.name = '';
+                    userForm.phone = ''; userForm.email = ''; userForm.password = '';
+                    userForm.status = 'active'; userForm.isTenantAdmin = false;
+                    userForm.roleIds = [];
+                    userForm.deptId = (selectedDept.value !== 'all' && selectedDept.value) ? selectedDept.value.id : null;
+                    userForm.algorithmIds = [];
+                    userForm.pushMethods = [];
+                    userForm.feishuIdType = 'open_id';
+                    userForm.feishuId = '';
+                    userForm.algorithmSearch = '';
+                }
+                userModal.isOpen = true;
+            };
+
+            const saveUser = () => {
+                if(!userForm.username || !userForm.name) return showToast('请填写必填项','error');
+                if(!userModal.isEdit && !userForm.password) return showToast('初始密码必填','error');
+                // 若勾选了飞书推送, 接收人ID必填
+                if ((userForm.pushMethods || []).includes('feishu') && !(userForm.feishuId || '').trim()) {
+                    return showToast('已勾选飞书推送,请填写飞书接收人ID', 'error');
+                }
+
+                if(userModal.isEdit) {
+                    const u = usersList.value.find(x => x.id === userForm.id);
+                    if(u) {
+                        u.name = userForm.name; u.phone = userForm.phone; u.email = userForm.email;
+                        if(!u.isTenantAdmin) {
+                            u.status = userForm.status;
+                            u.roleIds = [...userForm.roleIds];
+                            u.deptId = userForm.deptId;
+                        }
+                        // 推送算法订阅：允许所有人（包括租户管理员）自行配置
+                        u.algorithmIds = [...userForm.algorithmIds];
+                        // 推送方式：允许所有人（包括租户管理员）自行配置
+                        u.pushMethods = [...userForm.pushMethods];
+                        // 飞书接收人ID
+                        u.feishuIdType = userForm.feishuIdType || 'open_id';
+                        u.feishuId = userForm.feishuId || '';
+                        showToast('员工信息更新成功');
+                    }
+                } else {
+                    if(usersList.value.some(u => u.username === userForm.username)) return showToast('账号已存在','error');
+                    usersList.value.unshift({
+                        id: 'u_' + Date.now(), tenantId: currentTenantId.value,
+                        username: userForm.username, name: userForm.name, phone: userForm.phone, email: userForm.email,
+                        roleIds: [...userForm.roleIds], deptId: userForm.deptId,
+                        isTenantAdmin: false, status: userForm.status,
+                        algorithmIds: [...userForm.algorithmIds],
+                        pushMethods: [...userForm.pushMethods],
+                        feishuIdType: userForm.feishuIdType || 'open_id',
+                        feishuId: userForm.feishuId || '',
+                    });
+                    showToast('录入新员工成功');
+                }
+                userModal.isOpen = false;
+            };
+
+            const deleteUser = async (user) => {
+                if(user.isTenantAdmin) return;
+                if(await PatrolUI.confirm(`确定删除账号 [${user.name}] 吗？`)) {
+                    usersList.value = usersList.value.filter(u => u.id !== user.id);
+                    showToast('账号已删除');
+                }
+            };
+            
+            // ================== 密码重置 ==================
+            const resetPwdModal = reactive({ isOpen: false, userId: '', userName: '', newPassword: '' });
+            const openResetPwdModal = (user) => {
+                resetPwdModal.userId = user.id;
+                resetPwdModal.userName = user.isTenantAdmin ? `${user.name} (租户主管理员)` : user.name;
+                resetPwdModal.newPassword = '';
+                resetPwdModal.isOpen = true;
+            };
+            const confirmResetPwd = () => {
+                if (!resetPwdModal.newPassword) return showToast('请输入新设定的密码', 'error');
+                const user = usersList.value.find(u => u.id === resetPwdModal.userId);
+                if (user) showToast(`成功将 [${user.name}] 密码重置`, 'success');
+                resetPwdModal.isOpen = false;
+            };
+
+            return {
+                showViewSelector, currentViewName, switchView, isSuperAdmin, currentTenant,
+                activeTab, toast, permissionModules, tenantPermissionModules, deviceGroups,
+                userPagination, userPageCount, changeUserPage,
+                algorithmLibrary, getAlgorithmNames,
+                tenantsList, tenantFilters, filteredTenants, pagedTenants, applyTenantFilters, resetTenantFilters,
+                getTenantAdminUsername, getDeptCount, getUserCount, tenantModal, tenantForm, openTenantModal, openTenantAdminResetPwd, saveTenant, toggleTenantStatus,
+                currentFlattenDepts, selectedDept, selectDept, deptModal, deptForm, openDeptModal, editDeptBasic, saveDept, deleteDept,
+                currentRoles, pagedRoles, roleModal, roleForm, openRoleModal, saveRole, deleteRole,
+                permModal, tempPerms, tempDevicePerms, openPermModal, toggleDeviceAll, savePermissions, getDeviceOrGroupName,
+                userFilters, currentFilteredUsers, pagedUsers, getRoleName, getDeptName, assignableRoles,
+                userModal, userForm, openUserModal, saveUser, deleteUser,
+                appliedUserFilters, applyUserFilters, resetUserFilters,
+                resetPwdModal, openResetPwdModal, confirmResetPwd,
+                // 平台用户管理
+                platformUsersList, platformUserFilters, filteredPlatformUsers, pagedPlatformUsers,
+                applyPlatformUserFilters, resetPlatformUserFilters,
+                PUSH_METHODS, feishuIdPlaceholder,
+                filterAlgorithms, filteredUserAlgorithms, filteredPlatformUserAlgorithms,
+                platformUserModal, platformUserForm, openPlatformUserModal, savePlatformUser, deletePlatformUser,
+                platformUserDeviceModal, openPlatformUserDeviceModal, togglePlatformUserDevice, savePlatformUserDevices, allDevicesForAssignment,
+                platformUserResetPwdModal, openPlatformUserResetPwd, confirmPlatformUserResetPwd,
+                platformUserAlgoModal, openPlatformUserAlgorithmModal, savePlatformUserAlgorithms, restorePlatformUserAlgo,
+                userAlgoCount,
+                // 飞书推送测试
+                feishuTesting, feishuTestModal, sendFeishuTestMessage, retryFeishuTest
+            };
+        }
+    }).mount('#app');
+</script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

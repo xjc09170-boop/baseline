@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+  <defs>
+    <linearGradient id="irBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D0829"/>
+      <stop offset="50%" stop-color="#261053"/>
+      <stop offset="100%" stop-color="#140A36"/>
+    </linearGradient>
+    <radialGradient id="heatGlow1" cx="62%" cy="44%" r="32%">
+      <stop offset="0%" stop-color="#FFFDE0"/>
+      <stop offset="18%" stop-color="#FFE047"/>
+      <stop offset="42%" stop-color="#FF6B1A"/>
+      <stop offset="72%" stop-color="#B91C6C" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#261053" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="heatGlow2" cx="34%" cy="54%" r="22%">
+      <stop offset="0%" stop-color="#FF9E2C" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#8B1D74" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#261053" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scaleBar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDE0"/>
+      <stop offset="25%" stop-color="#FFCC29"/>
+      <stop offset="50%" stop-color="#F9571F"/>
+      <stop offset="75%" stop-color="#8E1978"/>
+      <stop offset="100%" stop-color="#1A0B42"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#irBg)"/>
+  <!-- Switchgear Cabinet Outline -->
+  <rect x="82" y="42" width="440" height="336" rx="6" fill="#1B0E42" stroke="#4C1D95" stroke-width="2"/>
+  <line x1="302" y1="42" x2="302" y2="378" stroke="#4C1D95" stroke-width="2"/>
+  <!-- Busbar & Terminals -->
+  <rect x="112" y="84" width="160" height="86" rx="4" fill="#2A125C" stroke="#6D28D9" stroke-width="1.5"/>
+  <rect x="332" y="84" width="160" height="86" rx="4" fill="#3B125E" stroke="#9333EA" stroke-width="1.5"/>
+  <rect x="112" y="196" width="160" height="146" rx="4" fill="#22104F" stroke="#5B21B6" stroke-width="1.5"/>
+  <rect x="332" y="196" width="160" height="146" rx="4" fill="#2E1256" stroke="#7E22CE" stroke-width="1.5"/>
+  <!-- Thermal Heat Plumes -->
+  <rect width="640" height="420" fill="url(#heatGlow2)"/>
+  <rect width="640" height="420" fill="url(#heatGlow1)"/>
+  <!-- Busbar Connector Hot Area -->
+  <rect x="378" y="170" width="38" height="28" rx="4" fill="#FFF9C4" opacity="0.85"/>
+  <!-- Temperature Color Scale Bar -->
+  <rect x="572" y="54" width="16" height="290" rx="4" fill="url(#scaleBar)" stroke="rgba(255,255,255,0.35)" stroke-width="1"/>
+  <text x="580" y="44" text-anchor="middle" fill="#FEF08A" font-family="ui-monospace,monospace" font-size="11" font-weight="700">95°C</text>
+  <text x="580" y="362" text-anchor="middle" fill="#A5B4FC" font-family="ui-monospace,monospace" font-size="11">25°C</text>
+  <!-- HUD Overlay -->
+  <rect x="16" y="14" width="142" height="26" rx="5" fill="rgba(15,23,42,0.72)"/>
+  <text x="26" y="31" fill="#FDE047" font-family="-apple-system,PingFang SC,sans-serif" font-size="12" font-weight="600">IR · 红外热成像</text>
+  <rect x="16" y="380" width="210" height="24" rx="4" fill="rgba(15,23,42,0.72)"/>
+  <text x="24" y="396" fill="#E2E8F0" font-family="ui-monospace,monospace" font-size="11">MAX 89.6°C  AVG 43.2°C  ε=0.95</text>
+</svg>

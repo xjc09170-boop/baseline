@@ -1,0 +1,92 @@
+#editModal .device-map-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; }
+#editModal .device-map-heading h5 { margin:0; color:#1d2129; font-size:13px; font-weight:600; line-height:20px; }
+#editModal .device-map-heading p { margin:4px 0 0; color:#667085; font-size:12px; line-height:20px; }
+#editModal .device-map-table-wrap { border:1px solid #e5e6eb; border-radius:8px; overflow:auto; max-height:300px; }
+#editModal .device-map-table { width:100%; table-layout:fixed; border-collapse:collapse; min-width:620px; font-size:13px; }
+#editModal .device-map-table th { position:sticky; top:0; text-align:left; height:44px; padding:0 16px; color:#4e5969; background:#f7f8fa; font-size:12px; font-weight:600; border-bottom:1px solid #e5e6eb; }
+#editModal .device-map-table td { height:64px; padding:10px 16px; border-bottom:1px solid #e5e6eb; vertical-align:middle; color:#4e5969; line-height:20px; }
+#editModal .device-map-table tr:last-child td { border-bottom:0; }
+#editModal .device-map-table tr.is-active { background:#f8faff; }
+#editModal .device-map-name { color:#1d2129; font-weight:500; overflow-wrap:anywhere; }
+#editModal .device-map-status { display:inline-flex; padding:2px 8px; border:1px solid #e5e6eb; border-radius:5px; color:#667085; background:#f7f8fa; font-size:12px; line-height:20px; }
+#editModal .device-map-status.active { border-color:#c9d9ff; color:#165dff; background:#f0f5ff; }
+#editModal .device-map-table .device-map-operation { text-align:right; }
+#editModal .device-activate-btn { gap:6px; padding:0 10px !important; height:32px !important; min-height:32px !important; font-size:12px !important; }
+#editModal .device-map-current { color:#667085; font-size:12px; }
+#editModal .device-map-table td.device-map-empty { text-align:center; color:#667085; height:104px; font-size:13px; }
+#editModal .device-map-note { margin:12px 0 0; font-size:12px; line-height:20px; color:#667085; }
+#editModal .device-map-workspace { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:16px; }
+#editModal .device-map-view { min-width:0; border:1px solid #e5e6eb; border-radius:8px; overflow:hidden; }
+#editModal .device-map-view > header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px; min-height:55px; background:#fff; }
+#editModal .device-map-view header strong { display:block; font-size:13px; color:#1d2129; }
+#devicePreviewBadge { color:#667085; font-size:11px; }
+#devicePreviewBadge.active { color:#165dff; }
+#deviceLocalization { white-space:nowrap; font-size:12px; padding:3px 7px; border-radius:4px; background:#f2f4f7; color:#4e5969; }
+#deviceLocalization.success { color:#16833e; background:#edf9f0; }
+#deviceLocalization.failed { color:#b42318; background:#fff1f0; }
+#deviceLocalization.pending { color:#ad6800; background:#fff7e8; }
+#editModal .device-map-canvas { position:relative; background:#eef0f3; min-height:300px; }
+#deviceFloorMap { display:block; width:100%; height:330px; touch-action:none; }
+#deviceFloorMap.is-relocating { cursor:crosshair; }
+#deviceFloorMap:focus-visible { outline:2px solid #165dff; outline-offset:-2px; }
+#deviceRelocate { position:absolute; right:12px; bottom:12px; display:flex; align-items:center; gap:6px; height:34px; padding:0 12px; font-size:12px; }
+#editModal button:disabled { opacity:.45; cursor:not-allowed; }
+#editModal .device-map-library { border:1px solid #e5e6eb; border-radius:8px; overflow:auto; max-height:440px; }
+#editModal .device-map-library h5 { margin:0; padding:12px; font-size:13px; font-weight:600; color:#1d2129; border-bottom:1px solid #e5e6eb; }
+#editModal .device-map-library h5 span { font-size:12px; color:#667085; margin-left:4px; font-weight:400; }
+#editModal .device-map-item { display:flex; gap:6px; align-items:center; padding:10px; border-bottom:1px solid #e5e6eb; }
+#editModal .device-map-item.selected { background:#f0f5ff; }
+#editModal .device-map-preview-button { flex:1; min-width:0; text-align:left; background:transparent; border:0; padding:4px; cursor:pointer; }
+#editModal .device-map-preview-button strong { display:block; font-size:12px; font-weight:500; color:#1d2129; overflow-wrap:anywhere; }
+#editModal .device-map-preview-button small { display:block; color:#667085; font-size:11px; margin-top:5px; }
+#editModal .device-map-activate { flex:none; color:#165dff; border:1px solid #adc6ff; border-radius:5px; background:white; font-size:12px; padding:4px 8px; cursor:pointer; }
+#editModal .device-relocate-controls { padding:10px 12px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; border-top:1px solid #e5e6eb; }
+#editModal .device-relocate-controls span { width:100%; font-size:12px; color:#4e5969; margin-bottom:4px; }
+#editModal .device-relocate-controls button { font-size:12px; padding:6px 10px; min-height:30px; }
+#editModal .device-map-feedback { color:#4e5969; margin:0; padding:0 12px; font-size:12px; line-height:20px; }
+#editModal .device-map-feedback:not(:empty) { padding:10px 12px; }
+#editModal .device-map-feedback.success { color:#16833e; }
+#editModal .device-map-feedback.failed { color:#b42318; }
+#editModal .device-map-instruction { position:absolute; left:10px; top:10px; right:10px; width:fit-content; padding:5px 8px; background:#fff; border:1px solid #d6e4ff; border-radius:5px; font-size:12px; color:#165dff; pointer-events:none; }
+#editModal .device-map-empty-state { display:grid; place-items:center; min-height:300px; padding:30px; color:#667085; font-size:13px; text-align:center; }
+#editModal [hidden] { display:none !important; }
+@media(max-width:800px) { #editModal .device-map-workspace { grid-template-columns:1fr; } #editModal .device-map-library { max-height:210px; } }
+#editModal #deviceRelocateStep { display:none; }
+
+/* Desktop details: two compact information columns above an adaptive map. */
+body[data-patrol-ui] #editModal > .pui-dialog { --pui-dialog-max:1240px !important; width:1240px; height:calc(100dvh - 48px); max-width:calc(100vw - 48px) !important; }
+body[data-patrol-ui] #editModal .pui-modal-header { min-height:64px; padding:10px 20px !important; }
+body[data-patrol-ui] #editModal .pui-modal-footer { padding:10px 20px !important; }
+body[data-patrol-ui] #editModal #editModalContent { padding:16px 20px; overflow:hidden; display:flex; min-height:0; }
+#editModal #editForm { display:grid; grid-template-columns:minmax(300px,.85fr) minmax(0,1.7fr); grid-template-rows:auto minmax(0,1fr); gap:16px 24px; flex:1; min-width:0; min-height:0; }
+#editModal #editForm > * { margin:0 !important; min-width:0; }
+#editModal #editForm h4 { margin:0 0 10px; padding-bottom:6px; font-size:13px; line-height:20px; text-transform:none; letter-spacing:0; }
+#editModal .device-basic-section > .grid { gap:12px; }
+#editModal .device-basic-section .form-label { display:block; margin-bottom:5px; }
+#editModal .device-capability-section > .grid { padding:10px 12px; gap:14px; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
+#editModal .device-capability-section p { margin-bottom:7px; }
+#editModal #editAiCapabilities,#editModal #editDevPayloads { gap:4px; align-content:flex-start; }
+#editModal #editForm > section { grid-column:1 / -1; display:flex; flex-direction:column; min-height:0; }
+#editModal #deviceMapPanel { display:flex; flex-direction:column; min-height:0; flex:1; }
+#editModal .device-map-workspace { flex:1; min-height:0; grid-template-columns:minmax(0,1fr) 280px; gap:14px; }
+#editModal .device-map-view { display:flex; flex-direction:column; min-height:0; }
+#editModal .device-map-view > header { min-height:48px; flex:none; padding:7px 12px; }
+#editModal .device-map-canvas { flex:1; min-height:0; }
+#editModal #deviceFloorMap { position:absolute; inset:0; width:100%; height:100%; }
+#editModal .device-map-library { min-height:0; max-height:none; }
+#editModal .device-relocate-controls { flex:none; padding:7px 12px; }
+#editModal .device-map-feedback { flex:none; }
+#editModal .device-map-feedback:not(:empty) { padding:6px 12px; }
+#editModal .device-map-note { flex:none; margin:6px 0 0; font-size:12px; line-height:18px; }
+#editModal .device-map-empty-state { min-height:0; height:100%; }
+@media(max-width:850px),(max-height:620px) {
+  body[data-patrol-ui] #editModal #editModalContent { overflow:auto; display:block; }
+  #editModal #editForm { display:flex; flex-direction:column; gap:16px; }
+  #editModal .device-map-workspace { flex:none; height:360px; }
+  #editModal .device-map-canvas { min-height:180px; }
+}
+@media(max-width:800px) {
+  #editModal .device-map-workspace { display:flex; flex-direction:column; height:auto; }
+  #editModal .device-map-view { height:340px; flex:none; }
+  #editModal .device-map-library { max-height:180px; flex:none; }
+}

@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>执行记录 - 巡检智控平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 客户端 DOM 转 PDF, 用于「生成报表 → 下载为 PDF」按钮 -->
+    <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+    <!-- 单独引入 html2canvas, 用于「下载为图片」按钮 -->
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        success: '#52C41A',
+                        warning: '#FAAD14',
+                        danger: '#FF4D4F',
+                        dark: '#1D2129',
+                        'dark-2': '#4E5969',
+                        'light-1': '#F2F3F5',
+                        'light-2': '#E5E6EB',
+                        'hover-row': '#F7F8FA'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            /* 通用组件 */
+            .form-input { @apply w-full px-3 py-1.5 border border-light-2 rounded focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors text-sm h-9 bg-white text-dark; }
+            .form-label { @apply text-xs font-semibold text-dark-2 whitespace-nowrap mb-1.5 block; }
+            .form-select { @apply w-full px-3 py-1.5 border border-light-2 rounded focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors appearance-none bg-white text-sm h-9 text-dark; }
+            
+            .btn-icon { @apply p-1.5 rounded transition-colors hover:bg-light-2 text-dark-2; }
+            .btn-action { @apply p-2 rounded-full text-dark-2 hover:text-primary hover:bg-light-1 focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all; }
+            
+            .btn-secondary { @apply px-4 py-1.5 bg-white border border-light-2 text-dark-2 rounded text-sm font-medium hover:text-primary hover:border-primary hover:bg-primary/5 hover:shadow-sm transition-all flex items-center justify-center shadow-sm h-9 whitespace-nowrap cursor-pointer; }
+            .btn-primary { @apply px-4 py-1.5 bg-primary text-white rounded text-sm font-medium hover:bg-primary/90 transition-all shadow-md flex items-center justify-center active:scale-95 h-9 whitespace-nowrap cursor-pointer border border-transparent; }
+
+            /* 表格样式 */
+            .table-header { @apply px-4 py-3 text-left text-xs font-semibold text-dark-2 bg-light-1 border-b border-light-2 whitespace-nowrap; }
+            .table-cell { @apply px-4 py-3 text-sm text-dark border-b border-light-2 align-middle; }
+            .table-row { @apply hover:bg-hover-row transition-colors duration-150; }
+        }
+    </style>
+    <style>
+        body { overflow: hidden; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #E5E6EB; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #C9CDD4; }
+        
+        /* 横向滚动条定制 */
+        .custom-scroll::-webkit-scrollbar { height: 6px; width: 6px;}
+        .custom-scroll::-webkit-scrollbar-thumb { background: #C9CDD4; border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #86909C; }
+
+        .tag { padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; }
+        .tag-success { background: #F6FFED; color: #52C41A; border-color: #B7EB8F; }
+        .tag-danger { background: #FFF1F0; color: #FF4D4F; border-color: #FFA39E; }
+        .tag-warning { background: #FFFBE6; color: #FAAD14; border-color: #FFE58F; }
+        .tag-info { background: #E8F3FF; color: #165DFF; border-color: #91CAFF; }
+        .tag-paused { background: #F9F0FF; color: #722ED1; border-color: #D3ADF7; }
+        .tag-gray { background: #F2F3F5; color: #4E5969; border-color: #E5E6EB; }
+
+        .algo-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+        .algo-badge i { font-size: 10px; }
+        .algo-amber  { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        .algo-blue   { background: #dbeafe; color: #1e3a8a; border-color: #bfdbfe; }
+        .algo-red    { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .algo-purple { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
+        .algo-green  { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .algo-gray   { background: #f3f4f6; color: #374151; border-color: #e5e7eb; }
+
+        .modal-overlay { background: rgba(29, 33, 41, 0.6); backdrop-filter: blur(2px); }
+        
+        .a4-paper {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            margin: 0 auto;
+            padding: 20mm;
+            color: #1D2129;
+        }
+
+        .map-bg {
+            background-color: #F7F8FA;
+            background-image: 
+                linear-gradient(white 2px, transparent 2px),
+                linear-gradient(90deg, white 2px, transparent 2px),
+                linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px);
+            background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+            background-position: -2px -2px, -2px -2px, -1px -1px, -1px -1px;
+        }
+
+        .grid-map-bg {
+            background-color: #F2F3F5;
+            background-image: 
+                linear-gradient(#E5E6EB 1px, transparent 1px),
+                linear-gradient(90deg, #E5E6EB 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .fade-enter { opacity: 0; transform: translateY(10px); transition: all 0.3s ease; }
+        .fade-enter-active { opacity: 1; transform: translateY(0); }
+        .trajectory-segment:has(.trajectory-hit-area:is(:hover,:focus-visible,[aria-expanded="true"])) .trajectory-line {
+            stroke: #073fb8;
+            opacity: 1;
+        }
+        .trajectory-hit-area { -webkit-tap-highlight-color: transparent; }
+        .trajectory-hit-area:focus { outline: none; }
+        .trajectory-point:is(:hover,:focus-visible,[aria-expanded="true"]) {
+            scale: 1.18;
+            box-shadow: 0 0 0 3px rgba(22, 93, 255, .32);
+        }
+        #map-popover { max-width: calc(100% - 16px); }
+        #map-popover:focus { outline: none; }
+        #popover-body { overscroll-behavior: contain; }
+
+        /* === 录像弹窗 - 时间轴事件列表 === */
+        .timeline-event {
+            display: flex; align-items: center; gap: 8px;
+            width: 100%; padding: 8px 10px; border-radius: 6px;
+            cursor: pointer; transition: all 0.15s ease;
+            border: 1px solid transparent;
+            background: white; text-align: left;
+        }
+        .timeline-event:hover {
+            background: #F7F8FA;
+            border-color: #E5E6EB;
+        }
+        .timeline-event.active {
+            background: #E8F3FF;
+            border-color: #165DFF;
+        }
+        .timeline-event .ev-time {
+            font-family: ui-monospace, monospace;
+            font-size: 11px; color: #4E5969;
+            background: #F2F3F5; padding: 2px 6px; border-radius: 4px;
+            flex-shrink: 0; line-height: 1.4;
+        }
+        .timeline-event.active .ev-time {
+            background: #165DFF; color: white;
+        }
+        .timeline-event .ev-label {
+            font-size: 13px; color: #1D2129; font-weight: 500;
+            flex: 1; min-width: 0; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap;
+        }
+        .timeline-event .ev-type {
+            font-size: 10px; color: white;
+            padding: 2px 6px; border-radius: 3px;
+            flex-shrink: 0; font-weight: 500;
+            line-height: 1.4;
+        }
+        .timeline-event .ev-type.t-point { background: #165DFF; }
+        .timeline-event .ev-type.t-alert { background: #FF4D4F; }
+        .timeline-event .ev-status {
+            font-size: 9px;
+            flex-shrink: 0;
+        }
+
+        /* 识别结果弹窗 - 与告警中心 100% 一致 (仅 modal 范围内使用) */
+        .modal-rec-wide { width: min(96vw, 1100px); max-height: 92vh; }
+        .modal-rec-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-height: 0; flex: 1; overflow: hidden; }
+        .modal-rec-body.scrollable { overflow-y: auto; }
+        .alert-header-rec { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .alert-header-rec .type-name { font-size: 18px; font-weight: 600; color: #111827; }
+        .detail-grid-rec { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; flex: 1; min-height: 0; }
+        .detail-col-rec { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+        .img-preview-rec { width: 100%; height: 420px; background: #111; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; border: 1px solid #e5e7eb; }
+        .img-preview-rec img { width: 100%; height: 100%; object-fit: contain; }
+        .img-preview-rec .no-image-large { width: 100%; height: 100%; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #f3f4f6, #e5e7eb); color: #9ca3af; gap: 8px; border-radius: 4px; }
+        .img-preview-rec .no-image-large i { font-size: 56px; opacity: 0.4; }
+        .img-preview-rec .no-image-large span { font-size: 13px; }
+        .img-preview-rec .img-overlay { position: absolute; bottom: 12px; left: 12px; padding: 5px 10px; border-radius: 4px; background: rgba(0,0,0,0.6); color: #fff; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+        .info-card-rec { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; }
+        .info-card-title-rec { font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+        .info-grid-rec { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+        .info-grid-rec > div { font-size: 13px; }
+        .info-grid-rec .lbl { font-size: 11px; color: #6b7280; margin-bottom: 4px; }
+        .info-grid-rec .val { color: #111827; font-weight: 500; }
+        .reading-row-rec { grid-column: 1 / -1; border-top: 1px dashed #e5e7eb; margin-top: 4px; padding-top: 12px; }
+    </style>
+    <link rel="stylesheet" href="patrol-shell.css?v=20261130-3">
+    <script defer src="patrol-shell.js?v=20261130-2"></script>
+    <link rel="stylesheet" href="task-cycles.css">
+    <script src="task-cycles.js"></script>
+    <script src="single-point-navigation-records.js?v=2"></script>
+    <script src="task-results-data.js?v=thermal-hotspot"></script>
+    <script src="task-video-deletions.js"></script>
+    <script src="point-recognition-demo.js?v=thermal-hotspot"></script>
+<script src="task-statistics-model.js?v=unified-alarm-detail"></script>
+    <script defer src="task-results-links.js"></script>
+  <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
+  <script defer src="patrol-ui.js?v=20261016-1"></script>
+<link rel="stylesheet" href="task-point-tooltip.css">
+<script src="task-point-tooltip.js"></script>
+<link rel="stylesheet" href="point-recognition.css?v=record-labels"><script src="point-recognition.js?v=associated-point"></script><script src="recognition-records-ui.js?v=associated-point"></script>
+<link rel="stylesheet" href="alert-linkage-ui.css?v=thermal-hotspot"><script src="alert-linkage-ui.js?v=thermal-value-only"></script>
+<link rel="stylesheet" href="patrol-filters.css?v=20261130-3">
+    <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+</head>
+<body data-ui="true" data-patrol-ui="result" data-patrol-page="result" class="patrol-shell-page font-inter bg-[#F7F8FA] text-dark h-screen flex flex-col">
+
+    <!-- 全局提示 (Toast) -->
+    <div id="globalToast" class="fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2.5 px-6 py-3.5 rounded-xl shadow-xl text-sm font-bold transition-all duration-300 opacity-0 translate-y-[-20px] pointer-events-none">
+        <i id="toastIcon" class="fa text-lg"></i>
+        <span id="toastMsg"></span>
+    </div>
+
+    <!-- 顶部导航栏 -->
+    <header class="flex-none w-full bg-white border-b border-light-2 shadow-sm z-30 relative">
+        <div class="container mx-auto px-6 h-16 flex items-center justify-between max-w-[1600px]">
+            <!-- 平台品牌区 -->
+            <div class="flex items-center gap-2 cursor-pointer group" title="点击修改平台信息">
+                <div class="h-8 w-8 rounded bg-primary text-white flex items-center justify-center overflow-hidden shrink-0 transition-transform group-hover:scale-105">
+                   <i class="fa fa-shield text-xl"></i>
+                </div>
+                <div class="flex items-end">
+                    <span class="text-primary font-bold text-xl tracking-tight">Smart Patrol</span>
+                    <span class="text-[10px] font-mono bg-primary/10 text-primary border border-primary/20 px-1 py-0.5 rounded ml-2 mb-1 leading-none shadow-sm">v2.4.0</span>
+                </div>
+            </div>
+
+            <nav class="hidden xl:flex items-center space-x-1">
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-dark-2 hover:text-dark hover:bg-gray-100 transition-all"><i class="fa fa-robot mr-1.5"></i>机器人管理</a>
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-dark-2 hover:text-dark hover:bg-gray-100 transition-all"><i class="fa fa-map-o mr-1.5"></i>地图管理</a>
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-dark-2 hover:text-dark hover:bg-gray-100 transition-all"><i class="fa fa-calendar-check-o mr-1.5"></i>任务管理</a>
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-white bg-primary shadow-md flex items-center"><i class="fa fa-file-text-o mr-1.5"></i>任务结果</a>
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-dark-2 hover:text-dark hover:bg-gray-100 transition-all"><i class="fa fa-exclamation-triangle mr-1.5"></i>告警中心</a>
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-dark-2 hover:text-dark hover:bg-gray-100 transition-all"><i class="fa fa-cog mr-1.5"></i>配置中心</a>
+                <a href="#" class="px-3 py-2 rounded-lg text-sm font-medium text-dark-2 hover:text-dark hover:bg-gray-100 transition-all"><i class="fa fa-users mr-1.5"></i>用户管理</a>
+            </nav>
+            
+            <div class="flex items-center gap-4 text-dark-2">
+                <span id="current-time" class="text-sm font-mono text-dark-2 mr-2"></span>
+                <button class="hover:text-primary transition-colors"><i class="fa fa-bell-o text-lg relative"><span class="absolute -top-1 -right-1 flex h-2.5 w-2.5"><span class="animate-ping absolute h-full w-full rounded-full bg-red-400 opacity-75"></span><span class="relative rounded-full h-2.5 w-2.5 bg-red-500"></span></span></i></button>
+                <div class="flex items-center gap-2 border-l border-light-2 pl-4 cursor-pointer hover:text-primary transition-colors">
+                    <img class="h-8 w-8 rounded-full border border-light-2 object-cover" src="https://picsum.photos/id/1005/200/200" alt="Avatar">
+                    <span class="text-sm font-medium">管理员</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="unified-page-content flex-1 w-full max-w-[1680px] mx-auto px-6 py-5 flex flex-col min-h-0 overflow-hidden">
+        
+        <!-- ==================== 页面 1：任务结果列表 ==================== -->
+        <div id="page-list" class="flex-1 flex flex-col min-h-0 block">
+            
+            <!-- 综合筛选栏 -->
+            <div class="unified-filter-card standard-filter bg-white p-5 rounded-xl border border-light-2 shadow-sm flex flex-wrap items-end justify-between gap-5 mb-4 shrink-0">
+                <div class="standard-filter-row">
+                    
+                    <!-- 1. 搜索任务名称 -->
+                    <div class="standard-filter-field filter-wide">
+                        <label class="form-label">搜索查询</label>
+                        <div class="unified-search-field w-56">
+                            <i class="fa fa-search unified-leading-icon"></i>
+                            <input type="text" id="searchInput" placeholder="搜索任务名称..." class="form-input">
+                        </div>
+                    </div>
+                    
+                    <div class="standard-filter-field">
+                        <label for="executionTypeFilter" class="form-label">执行类型</label>
+                        <div class="unified-select-field w-32">
+                            <select id="executionTypeFilter" class="form-select">
+                                <option value="all">全部类型</option>
+                                <option value="inspection">巡检任务</option>
+                                <option value="navigation">单点导航</option>
+                            </select>
+                            <i class="fa fa-chevron-down unified-select-arrow"></i>
+                        </div>
+                    </div>
+
+                    <!-- 2. 执行设备 -->
+                    <div class="standard-filter-field">
+                        <label class="form-label">执行设备</label>
+                        <div class="unified-select-field w-44">
+                            <select id="deviceFilterInput" class="form-select">
+                                <option value="all">全部设备</option>
+                                <option value="四足机器狗-Dog01">四足机器狗-Dog01</option>
+                                <option value="四足机器狗-Dog03">四足机器狗-Dog03</option>
+                                <option value="轮式巡检机器人">轮式巡检机器人</option>
+                                <option value="室内挂轨机器人">室内挂轨机器人</option>
+                            </select>
+                            <i class="fa fa-chevron-down unified-select-arrow"></i>
+                        </div>
+                    </div>
+
+                    <!-- 3. 执行状态 -->
+                    <div class="standard-filter-field">
+                        <label class="form-label">执行状态</label>
+                        <div class="unified-select-field w-36">
+                            <select id="runStatusFilterInput" class="form-select pr-8">
+                                <option value="all">全部状态</option>
+                                <option value="已完成">已完成</option>
+                                <option value="进行中">进行中</option>
+                                <option value="暂停中">暂停中</option>
+                                <option value="已取消">已取消</option>
+                                <option value="异常中止">异常中止</option>
+                                <option value="待执行">待执行</option>
+                            </select>
+                            <i class="fa fa-chevron-down unified-select-arrow"></i>
+                        </div>
+                    </div>
+
+                    <!-- 4. 告警状态 -->
+                    <div class="standard-filter-field">
+                        <label class="form-label">告警状态</label>
+                        <div class="unified-select-field w-40">
+                            <select id="statusFilterInput" class="form-select pr-8">
+                                <option value="all">全部告警状态</option>
+                                <option value="yes">包含告警 (异常)</option>
+                                <option value="no">无异常</option>
+                            </select>
+                            <i class="fa fa-chevron-down unified-select-arrow"></i>
+                        </div>
+                    </div>
+
+                    <!-- 5. 执行区间 -->
+                    <div class="standard-filter-field filter-dates">
+                        <label class="form-label">执行区间</label>
+                        <div class="unified-date-range result-date-range" role="group" aria-label="执行区间">
+                            <input type="date" aria-label="执行开始日期" id="startDateInput" class="border-none bg-transparent text-sm focus:outline-none text-dark cursor-pointer">
+                            <span class="text-dark-2 text-xs">至</span>
+                            <input type="date" aria-label="执行结束日期" id="endDateInput" class="border-none bg-transparent text-sm focus:outline-none text-dark cursor-pointer">
+                        </div>
+                    </div>
+
+                    
+
+                    <!-- 按钮 -->
+                    <div class="standard-filter-actions">
+                         <button onclick="filterRecords()" class="filter-action filter-search btn-primary px-5"><i class="fa fa-search mr-1.5"></i> 查询</button>
+                         <button onclick="resetFilters()" class="filter-action filter-reset btn-secondary px-5"><i class="fa fa-refresh mr-1.5"></i> 重置</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 扁平化执行记录列表 -->
+            <div class="bg-white rounded-xl shadow-sm border border-light-2 flex-1 overflow-hidden relative flex flex-col min-h-0">
+                <div class="flex-1 overflow-auto custom-scroll task-list-scroll">
+                <table id="task-launch-table" class="unified-data-table w-full text-left border-collapse">
+                    <colgroup>
+                        <col style="width:16%"><col style="width:8%"><col style="width:11%"><col style="width:15%"><col style="width:15%">
+                        <col style="width:10%"><col style="width:9%"><col style="width:7%"><col style="width:9%">
+                    </colgroup>
+                    <thead class="sticky top-0 z-20 shadow-sm bg-light-1">
+                        <tr>
+                            <th class="table-header">任务名称</th>
+                            <th class="table-header">执行类型</th>
+                            <th class="table-header">执行设备</th>
+                            <th class="table-header">开始时间</th>
+                            <th class="table-header">结束时间</th>
+                            <th class="table-header">执行进度</th>
+                            <th class="table-header">整体状态</th>
+                            <th class="table-header">当次告警</th>
+                            <th class="table-header w-36 text-center">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="task-table-body" class="divide-y divide-light-2 text-sm">
+                        <!-- JS 扁平渲染记录 -->
+                    </tbody>
+                </table>
+                </div>
+                <div class="unified-pagination">
+                    <div class="unified-pagination-summary">共 <strong id="resultCount">0</strong> 次任务执行</div>
+                    <div class="unified-pagination-controls">
+                        <button class="unified-page-btn" disabled aria-label="上一页"><i class="fa fa-angle-left"></i></button>
+                        <button class="unified-page-btn active" aria-current="page">1</button>
+                        <button class="unified-page-btn" disabled aria-label="下一页"><i class="fa fa-angle-right"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 页面 2：任务结果详情 ==================== -->
+        <div id="page-details" class="hidden flex-1 flex flex-col min-h-0">
+            
+            <!-- 顶部整合区：操作栏 + 基础信息 -->
+            <div class="bg-white rounded-xl shadow-sm border border-light-2 px-5 py-3.5 mb-4 shrink-0 flex items-center justify-between overflow-x-auto custom-scroll">
+                <!-- 左侧：返回及基础信息 -->
+                <div class="flex items-center gap-5 text-sm mr-4">
+                    <button onclick="goBackToList()" class="btn-secondary text-dark-2 shrink-0 h-9 px-4">
+                        <i class="fa fa-arrow-left mr-1.5"></i> 返回
+                    </button>
+                    <div class="w-px h-6 bg-light-2 shrink-0"></div>
+                    
+                    <div class="flex items-center gap-6 shrink-0">
+                        <div class="flex flex-col"><span class="text-dark-2 text-[10px] leading-none mb-1">任务名称</span><span id="dt-task-name" class="font-bold text-dark truncate max-w-[180px]" title="">-</span></div>
+                        <div class="flex flex-col"><span class="text-dark-2 text-[10px] leading-none mb-1">巡逻地图</span><span id="dt-task-map" class="text-dark truncate max-w-[120px]">-</span></div>
+                        <div class="flex flex-col"><span class="text-dark-2 text-[10px] leading-none mb-1">执行设备</span><span id="dt-task-device" class="text-dark">-</span></div>
+                        <div class="flex flex-col"><span class="text-dark-2 text-[10px] leading-none mb-1">起止时间</span><span class="text-dark font-mono text-sm"><span id="dt-start">-</span> ~ <span id="dt-end">-</span></span></div>
+                        <div class="flex flex-col"><span class="text-dark-2 text-[10px] leading-none mb-1">任务耗时</span><span id="dt-duration" class="text-dark font-mono text-sm">-</span></div>
+                        <div class="flex flex-col"><span class="text-dark-2 text-[10px] leading-none mb-1.5">点位覆盖率</span><span class="font-bold bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded leading-none text-xs" id="dt-coverage-text">-</span></div>
+                    </div>
+                </div>
+
+                <!-- 右侧：状态与报表操作 -->
+                <div class="flex items-center gap-5 shrink-0">
+                    <div class="flex flex-col items-end border-r border-light-2 pr-5">
+                        <span class="text-dark-2 text-[10px] leading-none mb-1.5">执行状态</span>
+                        <span id="dt-status-text" class="font-medium text-base leading-none">-</span>
+                    </div>
+                    <button onclick="openReportModal()" class="btn-primary bg-dark hover:bg-dark/90 border-transparent px-5 shrink-0">
+                        <i class="fa fa-file-pdf-o text-danger mr-1.5"></i> 生成报表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 下方主体布局 -->
+            <div class="flex-1 grid lg:grid-cols-3 gap-5 min-h-0">
+                
+                <!-- 【左侧栏 2/3】：交互式主地图 -->
+                <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-light-2 p-4 flex flex-col min-h-0 relative">
+                    <div class="flex justify-between items-center mb-3 shrink-0">
+                        <h3 class="font-medium text-dark flex items-center gap-2 text-base">
+                            <i class="fa fa-map text-primary"></i> 任务路线轨迹与现场监控
+                        </h3>
+                        <!-- 图层选择器 -->
+                        <div class="flex gap-4 text-xs text-dark-2 bg-light-1 px-4 py-1.5 rounded-full border border-light-2 shadow-inner select-none">
+                            <label class="flex items-center gap-1.5 cursor-pointer hover:text-primary transition">
+                                <input type="checkbox" id="layer-point" checked onchange="toggleLayer('point')" class="w-3 h-3 cursor-pointer">
+                                <span class="w-3 h-3 rounded-full bg-primary shadow-sm border border-white"></span> 巡检点
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer hover:text-primary transition">
+                                <input type="checkbox" id="layer-track" checked onchange="toggleLayer('track')" class="w-3 h-3 cursor-pointer">
+                                <span class="w-6 h-1 bg-primary/60 border-y border-transparent"></span> 轨迹
+                            </label>
+                            <label class="flex items-center gap-1.5 cursor-pointer hover:text-danger transition">
+                                <input type="checkbox" id="layer-alert" checked onchange="toggleLayer('alert')" class="w-3 h-3 cursor-pointer">
+                                <i class="fa fa-map-marker text-danger drop-shadow"></i> 告警点
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- 核心地图容器 -->
+                    <div class="flex-1 map-bg rounded-lg border border-light-2 relative overflow-hidden shadow-inner w-full group/map" id="trajectory-container" onclick="closeMapPopover()">
+                        <svg class="absolute inset-0 w-full h-full" style="pointer-events: none;" id="trajectory-svg"></svg>
+                        <div id="trajectory-points" class="absolute inset-0 w-full h-full pointer-events-none"></div>
+                        
+                        <div class="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-2 rounded-lg shadow border border-light-2 pointer-events-none opacity-80 group-hover/map:opacity-100 transition">
+                            <p class="text-xs text-dark-2 font-medium"><i class="fa fa-mouse-pointer text-primary mr-1"></i> 提示：点击地图上的<b class="text-primary">点位</b>或<b class="text-primary">轨迹</b>快捷查看动作</p>
+                        </div>
+
+                        <!-- 地图内嵌浮窗 -->
+                        <div id="map-popover" role="region" aria-labelledby="popover-title" tabindex="-1" class="absolute hidden z-[55] bg-white rounded-lg shadow-xl border border-light-2 w-72" onclick="event.stopPropagation()">
+                            <div class="absolute w-3 h-3 bg-white border-l border-t border-light-2 -translate-x-1/2 rotate-45 z-0" id="popover-arrow"></div>
+                            <div class="relative z-10 flex flex-col max-h-64 bg-white rounded-lg overflow-hidden">
+                                <div class="px-3 py-2 border-b border-light-2 bg-light-1/50 flex justify-between items-center shrink-0">
+                                    <h4 id="popover-title" class="text-sm font-bold text-dark flex items-center gap-1.5"></h4>
+                                    <button type="button" onclick="closeMapPopover(true)" class="text-dark-2 hover:text-danger transition p-1" aria-label="关闭动作执行记录"><i class="fa fa-times"></i></button>
+                                </div>
+                                <div id="popover-body" class="p-3 overflow-y-auto custom-scroll text-xs space-y-2">
+                                    <!-- JS 动态注入节点/轨迹动作 -->
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- 【右侧栏 1/3】：全新综合 Tab 数据面板 -->
+                <div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-light-2 flex flex-col min-h-0 overflow-hidden relative">
+                    
+                    <!-- Tab Headers -->
+                    <div class="flex border-b border-light-2 bg-light-1/50 shrink-0">
+                        <button onclick="switchRightTab('alerts')" id="btn-tab-alerts" class="flex-1 py-3 text-sm font-bold flex justify-center items-center gap-1.5 transition-colors border-b-[3px] border-danger text-danger bg-white">
+                            <i class="fa fa-bell"></i> 发现告警
+                            <span id="tab-alert-badge" class="bg-danger text-white text-[10px] px-1.5 py-0.5 rounded-full leading-none shadow-sm hidden">0</span>
+                        </button>
+                        <button onclick="switchRightTab('recognition')" id="btn-tab-recognition" class="flex-1 py-3 text-sm font-medium flex justify-center items-center gap-1.5 transition-colors border-b-[3px] border-transparent text-dark-2 hover:text-primary hover:bg-white/50 cursor-pointer">
+                            <i class="fa fa-crosshairs"></i> 识别结果
+                            <span id="tab-recognition-badge" class="bg-light-2 text-dark-2 text-[10px] px-1.5 py-0.5 rounded-full leading-none hidden">0</span>
+                        </button>
+                        <button onclick="switchRightTab('media')" id="btn-tab-media" class="flex-1 py-3 text-sm font-medium flex justify-center items-center gap-1.5 transition-colors border-b-[3px] border-transparent text-dark-2 hover:text-primary hover:bg-white/50 cursor-pointer">
+                            <i class="fa fa-camera-retro"></i> 现场影像
+                            <span id="tab-media-badge" class="bg-light-2 text-dark-2 text-[10px] px-1.5 py-0.5 rounded-full leading-none hidden">0</span>
+                        </button>
+                    </div>
+
+                    <!-- 1. Tab Content: 告警列表 -->
+                    <div id="content-tab-alerts" class="tab-content flex-1 flex flex-col min-h-0 bg-white">
+                        <!-- 无数据态 -->
+                        <div id="no-alert-state" class="hidden h-full flex-col items-center justify-center text-dark-2 p-6 text-center">
+                            <div class="w-12 h-12 rounded-full bg-success/10 flex items-center justify-center mb-3">
+                                <i class="fa fa-shield text-2xl text-success"></i>
+                            </div>
+                            <p class="text-base font-bold text-dark">本次巡检正常</p>
+                            <p class="text-xs mt-1 text-dark-2">设备巡检过程中未发现任何异常告警项。</p>
+                        </div>
+                        <!-- 列表数据 -->
+                        <div class="flex-1 overflow-y-auto custom-scroll" id="alert-data-container">
+                            <table class="w-full text-left border-collapse">
+                                <tbody id="alert-table-body" class="text-sm divide-y divide-light-2">
+                                    <!-- JS 渲染 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- 2. Tab Content: 识别结果 (含告警 + 正常) -->
+                    <div id="content-tab-recognition" class="tab-content hidden flex-1 flex flex-col min-h-0 bg-light-1/30">
+                        <!-- 顶部筛选/汇总 -->
+                        <div class="px-4 py-2 border-b border-light-2 flex justify-between items-center text-xs text-dark-2 shrink-0 bg-white">
+                            <span class="flex items-center gap-2">
+                                <i class="fa fa-crosshairs text-primary"></i>
+                                巡检识别记录
+                                <span class="text-light-3">·</span>
+                                <span id="recognition-summary" class="font-mono">—</span>
+                            </span>
+                            <div class="flex items-center gap-1">
+                                <button onclick="filterRecognition('all')" id="rec-filter-all" class="rec-filter-btn px-2 py-1 rounded text-[10px] font-bold bg-primary text-white">全部</button>
+                                <button onclick="filterRecognition('alert')" id="rec-filter-alert" class="rec-filter-btn px-2 py-1 rounded text-[10px] font-bold bg-light-2 text-dark-2">告警</button>
+                                <button onclick="filterRecognition('normal')" id="rec-filter-normal" class="rec-filter-btn px-2 py-1 rounded text-[10px] font-bold bg-light-2 text-dark-2">正常</button>
+                            </div>
+                        </div>
+                        <div id="recognition-controls" class="point-recognition-controls"></div>
+                        <div id="recognition-point-status"></div>
+                        <!-- 无数据态 -->
+                        <div id="no-recognition-state" class="hidden h-full flex-col items-center justify-center text-dark-2 p-6 text-center">
+                            <div class="w-12 h-12 rounded-full bg-light-1 flex items-center justify-center mb-3">
+                                <i class="fa fa-crosshairs text-2xl text-light-3"></i>
+                            </div>
+                            <p class="text-base font-bold text-dark">本次任务暂无识别记录</p>
+                            <p class="text-xs mt-1 text-dark-2">巡检过程中未触发任何算法识别事件。</p>
+                        </div>
+                        <!-- 列表 -->
+                        <div class="flex-1 overflow-y-auto custom-scroll" id="recognition-list-container">
+                            <div id="recognition-list" class="bg-white">
+                                <!-- JS 渲染 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Tab Content: 现场多媒体图库 -->
+                    <div id="content-tab-media" class="tab-content hidden flex-1 flex flex-col min-h-0 bg-light-1/30">
+                        <div class="px-4 py-2 border-b border-light-2 flex justify-between items-center text-xs text-dark-2 shrink-0 bg-white">
+                            <span>整合告警与动作中的多媒体记录</span>
+                        </div>
+                        <div class="flex-1 p-3 overflow-y-auto custom-scroll">
+                            <div class="grid grid-cols-2 gap-3" id="media-gallery-grid">
+                                <!-- JS 渲染图库 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <div id="alert-modal" class="al-alarm-overlay" hidden>
+        <div id="alert-modal-content" class="al-alarm-dialog" role="dialog" aria-modal="true" aria-labelledby="al-alarm-title" tabindex="-1"></div>
+    </div>
+
+    <!-- 多媒体展示弹窗 -->
+    <div id="media-modal" class="fixed inset-0 modal-overlay hidden z-[80] flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-6xl overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col" style="max-height: 90vh;" id="media-modal-content">
+            <div class="bg-light-1/50 px-5 py-3 border-b border-light-2 flex justify-between items-center shrink-0">
+                <h3 class="text-base font-bold text-dark flex items-center gap-2" id="media-modal-title">
+                    <i class="fa fa-file-video-o text-primary"></i> 动作执行数据
+                </h3>
+                <button onclick="closeMediaModal()" class="text-dark-2 hover:text-danger transition p-1 btn-action">
+                    <i class="fa fa-times text-lg"></i>
+                </button>
+            </div>
+            <div class="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
+                <!-- 左侧: 媒体主区 -->
+                <div id="media-modal-body" class="md:flex-1 bg-[#111] p-4 flex items-center justify-center min-h-[400px] md:min-h-0 relative overflow-hidden"></div>
+                <!-- 右侧: 时间轴列表 (仅录像显示) -->
+                <div id="media-modal-timeline" class="md:w-72 lg:w-80 border-t md:border-t-0 md:border-l border-light-2 flex-col bg-white hidden" style="max-height: 60vh;">
+                    <div class="px-4 py-2.5 border-b border-light-2 bg-light-1/30 text-xs text-dark-2 shrink-0 flex items-center justify-between">
+                        <span><i class="fa fa-list-ul mr-1 text-primary"></i> 任务时间轴</span>
+                        <span class="text-[10px]">点击跳转</span>
+                    </div>
+                    <div id="media-modal-timeline-list" class="flex-1 overflow-y-auto custom-scroll p-2 space-y-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 识别结果详情弹窗 -->
+    <div id="recognition-modal" class="fixed inset-0 modal-overlay hidden z-[65] flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl modal-rec-wide overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col" id="recognition-modal-content">
+            <div class="bg-light-1/50 px-5 py-3 border-b border-light-2 flex justify-between items-center shrink-0">
+                <h3 class="text-base font-bold text-dark flex items-center gap-2">
+                    <i id="recognition-modal-header-icon" class="fa fa-exclamation-triangle text-warning"></i>
+                    <span id="recognition-modal-title">识别结果详情</span>
+                </h3>
+                <button onclick="closeRecognitionModal()" class="text-dark-2 hover:text-danger transition p-1 btn-action">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="modal-rec-body scrollable">
+                <!-- 告警头部条 -->
+                <div class="alert-header-rec">
+                    <span class="type-name" id="recognition-modal-type">—</span>
+                    <span id="recognition-modal-algo-badge"></span>
+                    <span id="recognition-modal-level-tag"></span>
+                </div>
+                <div class="detail-grid-rec">
+                    <!-- 左侧: 抓拍图 -->
+                    <div class="detail-col-rec al-capture">
+                        <div class="img-preview-rec al-thermal-capture">
+                            <img id="recognition-modal-img" alt="识别抓拍" hidden>
+                            <div id="recognition-modal-hotspot" class="al-thermal-layer"></div>
+                            <div class="no-image-large">
+                                <i class="fa fa-image"></i>
+                                <span>暂无现场抓拍图片</span>
+                                <span style="font-size:11px; color:#cbd5e1;">摄像头抓拍失败 / 视频截图不可用</span>
+                            </div>
+                            <div class="img-overlay"><i class="fa fa-microchip"></i> <span id="recognition-modal-device">—</span></div>
+                        </div>
+                    </div>
+                    <!-- 右侧: 基本信息 + 定位地图 -->
+                    <div class="detail-col-rec">
+                        <div id="recognition-summary" class="info-card-rec">
+                            <div class="info-card-title-rec">
+                                <i class="fa fa-info-circle" style="color:#2563eb;"></i> 基本信息
+                            </div>
+                            <div class="info-grid-rec al-fields"><div><div class="lbl">关联点位</div><div class="val" id="recognition-point-name">—</div></div>
+                                <div><div class="lbl" id="recognition-modal-lbl-type">告警类型</div><div id="recognition-modal-type-val" class="val">—</div></div>
+                                <div><div class="lbl" id="recognition-modal-lbl-level">告警级别</div><div id="recognition-modal-level" class="val">—</div></div>
+                                <div id="recognition-modal-status-cell"><div class="lbl">当前状态</div><div id="recognition-modal-status" class="val">—</div></div>
+                                <div><div class="lbl" id="recognition-modal-lbl-time">发生时间</div><div id="recognition-modal-time" class="val" style="font-family:ui-monospace,monospace;">—</div></div>
+                                <div><div class="lbl">发现设备</div><div id="recognition-modal-device-name" class="val">—</div></div>
+                                <div><div class="lbl">关联任务</div><div id="recognition-modal-task" class="val">—</div></div>
+                                <div style="grid-column: 1 / -1;"><div class="lbl">关联地图</div><div id="recognition-modal-map" class="val">—</div></div>
+                                <div id="recognition-modal-reading-row" class="reading-row-rec" style="display:none;">
+                                    <div style="display:flex; align-items:baseline; gap: 12px; flex-wrap: wrap;">
+                                        <span style="font-size:12px; color:#6b7280;">当次读数</span>
+                                        <span id="recognition-modal-reading-value" style="font-size:18px; font-weight:600; font-family: ui-monospace, monospace;">—</span>
+                                        <span style="font-size:12px; color:#6b7280;">
+                                            阈值范围 <b id="recognition-modal-reading-range" style="color:#374151; font-family: ui-monospace, monospace;">—</b>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 定位地图卡 (始终显示, 无位置信息时显示占位) -->
+                        <div id="recognition-linkage"></div>
+                        <div id="recognition-modal-map-card" class="info-card-rec" style="padding:0; overflow:hidden;">
+                            <div class="info-card-title-rec" style="padding: 12px 16px; margin-bottom: 0; border-bottom: 1px solid #f1f5f9;">
+                                <i class="fa fa-crosshairs" style="color:#2563eb;"></i> 定位地图
+                                <span id="recognition-modal-map-name" class="info-card-title-rec" style="margin-left:auto; font-size:11px; color:#9ca3af; font-weight:normal; border-bottom:0; padding:0;">—</span>
+                            </div>
+                            <div id="recognition-modal-map-body" style="height: 220px; position: relative; background-color: #f8fafc; background-image: linear-gradient(#e5e7eb 1px, transparent 1px), linear-gradient(90deg, #e5e7eb 1px, transparent 1px); background-size: 20px 20px;">
+                                <div id="recognition-modal-map-pin" style="position:absolute; left: 50%; top: 50%; width: 18px; height: 18px; background: #dc2626; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 4px rgba(220,38,38,0.2), 0 0 12px rgba(220,38,38,0.6);"></div>
+                                <div style="position:absolute; bottom: 8px; right: 12px; font-size: 11px; color: #6b7280; background: rgba(255,255,255,0.85); padding: 4px 8px; border-radius: 4px;">
+                                    <i class="fa fa-map-marker" style="color:#dc2626;"></i> <span id="recognition-modal-map-device">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-light-1/50 px-5 py-3 border-t border-light-2 flex justify-end gap-2 shrink-0">
+                <button onclick="closeRecognitionModal()" class="px-4 py-2 rounded-lg border border-light-2 text-dark-2 text-sm font-bold hover:bg-light-1 transition">关闭</button>
+                <button id="recognition-modal-confirm-btn" onclick="recognitionMarkConfirmed()" class="hidden px-4 py-2 rounded-lg bg-success text-white text-sm font-bold hover:bg-success/90 transition flex items-center gap-1.5">
+                    <i class="fa fa-check-circle"></i> 正报
+                </button>
+                <button id="recognition-modal-false-btn" onclick="recognitionMarkFalse()" class="hidden px-4 py-2 rounded-lg border border-light-2 text-dark-2 text-sm font-bold hover:bg-light-1 transition flex items-center gap-1.5">
+                    <i class="fa fa-times-circle"></i> 误报
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 报表弹窗 -->
+    <div id="report-modal" class="fixed inset-0 modal-overlay hidden z-[70] flex items-start justify-center overflow-y-auto py-10 opacity-0 transition-opacity duration-300 custom-scroll">
+        <div class="relative w-full max-w-4xl">
+            <div class="absolute -right-16 top-0 flex flex-col gap-2">
+                <button onclick="closeReportModal()" class="w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center text-dark-2 hover:text-dark hover:bg-light-1 transition" title="关闭"><i class="fa fa-times text-lg"></i></button>
+                <button onclick="downloadReport('pdf')" id="report-pdf-btn" class="w-10 h-10 bg-danger text-white rounded-full shadow-lg flex items-center justify-center hover:bg-danger/90 transition" title="下载为 PDF"><i class="fa fa-file-pdf-o"></i></button>
+                <button onclick="downloadReport('image')" id="report-img-btn" class="w-10 h-10 bg-primary text-white rounded-full shadow-lg flex items-center justify-center hover:bg-primary/90 transition" title="下载为图片"><i class="fa fa-file-image-o"></i></button>
+                <button onclick="window.print()" class="w-10 h-10 bg-white text-dark-2 rounded-full shadow-lg flex items-center justify-center hover:bg-light-1 transition border border-light-2" title="打印"><i class="fa fa-print"></i></button>
+            </div>
+            <div class="a4-paper transform scale-95 transition-transform duration-300 rounded-lg" id="report-modal-content"></div>
+        </div>
+    </div>
+
+    <dialog id="navigation-record-dialog" aria-labelledby="navigation-record-title" class="w-[min(540px,calc(100vw-32px))] rounded-xl border border-light-2 p-0 shadow-xl backdrop:bg-black/40">
+        <header class="flex items-center justify-between gap-4 border-b border-light-2 px-5 py-4">
+            <h2 id="navigation-record-title" class="text-base font-semibold text-dark">单点导航详情</h2>
+            <form method="dialog"><button class="unified-action-btn" aria-label="关闭"><i class="fa fa-times"></i></button></form>
+        </header>
+        <dl class="grid grid-cols-2 gap-x-5 gap-y-4 p-5"></dl>
+    </dialog>
+
+    <script>
+        // ==================== 全局 Toast 提示 ====================
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('globalToast');
+            const icon = document.getElementById('toastIcon');
+            const msgEl = document.getElementById('toastMsg');
+            
+            toast.className = 'fixed top-6 left-1/2 -translate-x-1/2 z-[9999] flex items-center gap-2.5 px-6 py-3.5 rounded-xl shadow-xl text-sm font-bold transition-all duration-300 pointer-events-none opacity-0 translate-y-[-20px]';
+            
+            if (type === 'success') {
+                toast.classList.add('bg-white', 'text-success', 'border', 'border-success/20');
+                icon.className = 'fa fa-check-circle text-lg';
+            } else if (type === 'error') {
+                toast.classList.add('bg-white', 'text-danger', 'border', 'border-danger/20');
+                icon.className = 'fa fa-exclamation-circle text-lg';
+            } else if (type === 'warning') {
+                toast.classList.add('bg-white', 'text-warning', 'border', 'border-warning/20');
+                icon.className = 'fa fa-exclamation-triangle text-lg';
+            } else if (type === 'info') {
+                toast.classList.add('bg-white', 'text-primary', 'border', 'border-primary/20');
+                icon.className = 'fa fa-info-circle text-lg';
+            }
+            
+            msgEl.textContent = msg;
+            
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-[-20px]');
+                toast.classList.add('opacity-100', 'translate-y-0');
+            });
+            
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-[-20px]');
+            }, 3000);
+        }
+
+        async function handleTaskAction(actionType, taskName) {
+            if (actionType === '取消') {
+                if (!(await PatrolUI.confirm(`确定要取消正在执行的任务【${taskName}】吗？`))) {
+                    return;
+                }
+            }
+            showToast(`已成功下发【${actionType}】指令到任务：${taskName}`, 'success');
+        }
+
+        // ==================== 右侧综合 Tab 控制逻辑 ====================
+        function switchRightTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+            const btnAlerts = document.getElementById('btn-tab-alerts');
+            const btnRecognition = document.getElementById('btn-tab-recognition');
+            const btnMedia = document.getElementById('btn-tab-media');
+
+            [btnAlerts, btnRecognition, btnMedia].forEach(btn => {
+                btn.className = 'flex-1 py-3 text-sm font-medium flex justify-center items-center gap-1.5 transition-colors border-b-[3px] border-transparent text-dark-2 hover:text-primary hover:bg-white/50 cursor-pointer';
+            });
+
+            document.getElementById(`content-tab-${tabName}`).classList.remove('hidden');
+
+            const activeBtn = document.getElementById(`btn-tab-${tabName}`);
+            const hasAlerts = currentRecordData && currentRecordData.alerts && currentRecordData.alerts.length > 0;
+
+            if (tabName === 'alerts' && hasAlerts) {
+                activeBtn.className = 'flex-1 py-3 text-sm font-bold flex justify-center items-center gap-1.5 transition-colors border-b-[3px] border-danger text-danger bg-white';
+            } else {
+                activeBtn.className = 'flex-1 py-3 text-sm font-bold flex justify-center items-center gap-1.5 transition-colors border-b-[3px] border-primary text-primary bg-white';
+            }
+
+            // 进入识别结果 tab 时渲染一次
+            if (tabName === 'recognition' && currentRecordData) {
+                renderRecognitionList(currentRecordData);
+            }
+        }
+
+        // ==================== 识别结果 tab 渲染逻辑 ====================
+        let currentRecognitionFilter = 'all';
+        let currentRecognitionPoint='',currentRecognitionAction='';
+        function resetPointRecognition(){currentRecognitionPoint='';currentRecognitionAction='';filterRecognition('all');}
+        function changeRecognitionPoint(value){currentRecognitionPoint=value;renderRecognitionList(currentRecordData);}
+        function focusPointRecognition(pointId,actionId=''){
+            currentRecognitionPoint=pointId;currentRecognitionAction=PointRecognition.resolveAction(currentRecordData,pointId,actionId);filterRecognition('all');switchRightTab('recognition');
+        }
+        function recognitionScopedItems(data){return buildRecognitionItems(data).filter(item=>PointRecognition.matches(item,data,currentRecognitionPoint,currentRecognitionAction));}
+        function visibleRecognitionItems(data){return recognitionScopedItems(data).filter(item=>currentRecognitionFilter==='all'||item.type===currentRecognitionFilter);}
+        function renderPointRecognitionControls(data){
+            RecognitionRecordsUI.controls(document.getElementById('recognition-controls'),{record:data,point:currentRecognitionPoint,action:currentRecognitionAction,onPoint:changeRecognitionPoint,onAction:value=>{currentRecognitionAction=value;renderRecognitionList(currentRecordData);},onReset:resetPointRecognition});
+            document.getElementById('recognition-point-status').innerHTML=PointRecognition.statusHtml(data,currentRecognitionPoint,currentRecognitionAction);
+        }
+
+        function filterRecognition(type) {
+            currentRecognitionFilter = type;
+            ['all', 'alert', 'normal'].forEach(t => {
+                const el = document.getElementById(`rec-filter-${t}`);
+                if (!el) return;
+                if (t === type) {
+                    el.className = 'rec-filter-btn px-2 py-1 rounded text-[10px] font-bold bg-primary text-white';
+                } else {
+                    el.className = 'rec-filter-btn px-2 py-1 rounded text-[10px] font-bold bg-light-2 text-dark-2';
+                }
+            });
+            if (currentRecordData) renderRecognitionList(currentRecordData);
+        }
+
+        // 把 alerts + recognitions 合并成统一的识别记录, 按时间倒序
+        // 仅保留 8 类算法 (RECOGNITION_META 中定义) 的识别结果, 其它类型会被过滤掉
+        const SUPPORTED_ALGOS = ['helmet', 'uniform', 'door', 'gauge', 'thermal', 'fire', 'face', 'plate'];
+
+        function buildRecognitionItems(data) {
+            const items = [];
+            (data.alerts || []).forEach(a => {
+                const item = {
+                    type: 'alert',id:a.id,pointId:a.pointId,actionId:a.actionId,recordId:a.recordId,pointName:a.pointName,_source:a,
+                    algorithm: a.algorithm,
+                    subType: a.subType,
+                    level: a.level,
+                    title: a.type || '告警',
+                    time: a.time,
+                    img: a.img,
+                    originalImg: a.originalImg,
+                    device: a.device,
+                    mapName: a.mapName,
+                    location: a.location,
+                    status: a.status,
+                    confirmedAt: a.confirmedAt,
+                    confirmedBy: a.confirmedBy,
+                    closedReason: a.closedReason,
+                    falseAlarmReason: a.falseAlarmReason,
+                    source: a.source
+                };
+                if (a.reading) item.reading = Object.assign({ _time: a.time }, a.reading);
+                items.push(item);
+            });
+            (data.recognitions || []).forEach(r => {
+                const item = {
+                    type: 'normal',id:r.id,pointId:r.pointId,actionId:r.actionId,recordId:r.recordId,pointName:r.pointName,_source:r,
+                    algorithm: r.algorithm,
+                    subType: r.subType,
+                    level: r.level || '正常',
+                    title: r.type || '识别',
+                    time: r.time,
+                    img: r.img,
+                    originalImg: r.originalImg,
+                    device: r.device,
+                    mapName: r.mapName,
+                    location: r.location,
+                    source: r.source
+                };
+                if (r.reading) item.reading = Object.assign({ _time: r.time }, r.reading);
+                items.push(item);
+            });
+            items.sort((a, b) => {
+                // 时间缺失时放最后
+                const ta = a.time ? new Date(a.time).getTime() : 0;
+                const tb = b.time ? new Date(b.time).getTime() : 0;
+                return tb - ta;
+            });
+            // 过滤: 仅保留 8 类算法的记录
+            return items.filter(it => SUPPORTED_ALGOS.includes(it.algorithm));
+        }
+
+        // 算法名/子类型 中文映射
+        const RECOGNITION_META = {
+            helmet:   { name: '头盔识别',     icon: 'fa-hard-hat',          color: 'amber' },
+            uniform:  { name: '反光衣识别',   icon: 'fa-vest',              color: 'amber' },
+            door:     { name: '卷帘门识别',   icon: 'fa-door-closed',       color: 'blue' },
+            gauge:    { name: '仪表读数',     icon: 'fa-gauge-high',        color: 'blue' },
+            thermal:  { name: '仪器温度识别', icon: 'fa-thermometer-half',  color: 'red'  },
+            fire:     { name: '烟火识别',     icon: 'fa-fire',              color: 'red' },
+            face:     { name: '人脸识别',     icon: 'fa-user',              color: 'purple' },
+            plate:    { name: '车牌识别',     icon: 'fa-rectangle-list',    color: 'purple' }
+        };
+
+        const SUBTYPE_LABEL = {
+            helmet_missing: '未佩戴安全帽',
+            helmet_on: '已佩戴安全帽',
+            uniform_missing: '未穿反光衣',
+            uniform_on: '已穿反光衣',
+            door_open: '卷帘门未关闭',
+            door_closed: '卷帘门已关闭',
+            pressure_high: '压力过高',
+            pressure_low: '压力过低',
+            pressure_normal: '压力正常',
+            flow_high: '流量过高',
+            flow_low: '流量过低',
+            flow_normal: '流量正常',
+            temp_high: '温度过高',
+            temp_low: '温度过低',
+            temp_normal: '温度正常',
+            fire_detected: '检测到烟火',
+            no_fire: '未识别到烟火',
+            face_detected: '检测到人脸',
+            plate_detected: '识别到车牌'
+        };
+
+        const COLOR_BG = {
+            amber:  { dot: 'bg-amber-500',  bg: 'bg-amber-50',  border: 'border-amber-300',  text: 'text-amber-700' },
+            blue:   { dot: 'bg-blue-500',   bg: 'bg-blue-50',   border: 'border-blue-300',   text: 'text-blue-700' },
+            red:    { dot: 'bg-red-500',    bg: 'bg-red-50',    border: 'border-red-300',    text: 'text-red-700' },
+            purple: { dot: 'bg-purple-500', bg: 'bg-purple-50', border: 'border-purple-300', text: 'text-purple-700' },
+            green:  { dot: 'bg-green-500',  bg: 'bg-green-50',  border: 'border-green-300',  text: 'text-green-700' },
+            gray:   { dot: 'bg-gray-400',   bg: 'bg-gray-50',   border: 'border-gray-300',   text: 'text-gray-700' }
+        };
+
+        function getRecognitionLevelTag(level) {
+            const map = { '紧急': 'bg-danger text-white', '警告': 'bg-warning text-white', '提示': 'bg-info text-white', '正常': 'bg-success text-white' };
+            return map[level] || 'bg-gray-100 text-dark-2';
+        }
+
+        function renderRecognitionList(data) {
+            renderPointRecognitionControls(data);
+            const allItems = recognitionScopedItems(data);
+            const filtered = visibleRecognitionItems(data);
+
+            const alertCount = allItems.filter(it => it.type === 'alert').length;
+            const normalCount = allItems.filter(it => it.type === 'normal').length;
+            const summaryEl = document.getElementById('recognition-summary');
+            if (summaryEl) summaryEl.innerHTML = `共 <b class="text-dark">${allItems.length}</b> 条 · 告警 <b class="text-danger">${alertCount}</b> · 正常 <b class="text-success">${normalCount}</b>`;
+
+            const emptyEl = document.getElementById('no-recognition-state');
+            const listEl = document.getElementById('recognition-list');
+            if (!filtered.length) {
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                if (listEl) listEl.innerHTML = '';
+                emptyEl.querySelector('p').textContent=currentRecognitionPoint?'该点位暂无符合条件的识别记录':'本次任务暂无符合条件的识别记录';
+                emptyEl.querySelectorAll('p')[1].textContent=currentRecognitionPoint?'请查看上方动作执行情况，或切换识别动作及结果类型。':'未返回识别记录不等于识别正常。';
+                return;
+            }
+            if (emptyEl) emptyEl.classList.add('hidden');
+            if (!listEl) return;
+
+            RecognitionRecordsUI.mountCards(listEl,filtered,data,openRecognitionModal);
+        }
+
+        // 当前打开的识别详情记录 (供"正报/误报"按钮使用)
+        let currentRecognitionItem = null;
+
+        // 打开识别结果详情弹窗 (idx 是当前过滤后列表里的索引)
+        function openRecognitionModal(idx) {
+            if (!currentRecordData) return;
+            const data = buildRecognitionItems(currentRecordData);
+            const filtered = visibleRecognitionItems(currentRecordData);
+            const it = filtered[idx];
+            if (!it) return;
+            if (it.type === 'alert') {
+                openAlertModal(it.id);
+                return;
+            }
+            currentRecognitionItem = it;
+
+            const meta = RECOGNITION_META[it.algorithm] || { name: it.algorithm || (it.type === 'alert' ? '其他告警' : '其他识别'), icon: it.algorithm ? 'fa-circle' : 'fa-info-circle', color: 'gray' };
+            const sub = SUBTYPE_LABEL[it.subType] || it.subType || '—';
+            const isAlert = it.type === 'alert';
+            const detailGrid = document.querySelector('#recognition-modal .detail-grid-rec');
+            detailGrid.classList.toggle('al-point-layout', isAlert);
+            const summary = document.getElementById('recognition-summary');
+            const eventHeading = document.querySelector('#recognition-modal .alert-header-rec');
+            if (isAlert) {
+                const header = document.getElementById('recognition-modal-content').firstElementChild;
+                AlertLinkageUI.moveToHeader(summary, header);
+                header.querySelector('.al-head-info').prepend(eventHeading);
+            } else {
+                detailGrid.lastElementChild.prepend(summary);
+                detailGrid.before(eventHeading);
+            }
+            document.getElementById('recognition-linkage').innerHTML = isAlert ? AlertLinkageUI.detail(it) : '';
+
+            // displayTitle: SUBTYPE_LABEL[it.subType] 兜底 it.type
+            const displayTitle = SUBTYPE_LABEL[it.subType] || it.type || '—';
+
+            // 头部
+            document.getElementById('recognition-modal-title').textContent = isAlert ? '任务告警详情' : '巡检识别详情';
+            document.getElementById('recognition-modal-type').textContent = displayTitle;
+
+            // 字段文案: 正常识别 → 识别类型 / 识别结果 / 识别时间; 告警 → 告警类型 / 告警级别 / 发生时间
+            document.getElementById('recognition-modal-lbl-type').textContent = isAlert ? '告警类型' : '识别类型';
+            document.getElementById('recognition-modal-lbl-level').textContent = isAlert ? '告警级别' : '识别结果';
+            document.getElementById('recognition-modal-lbl-time').textContent = isAlert ? '发生时间' : '识别时间';
+
+            // 算法 badge
+            const algoBadge = document.getElementById('recognition-modal-algo-badge');
+            algoBadge.className = `algo-badge algo-${meta.color} inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded border font-bold`;
+            algoBadge.innerHTML = `<i class="fa ${meta.icon}"></i>${meta.name} · ${sub}`;
+
+            // 级别 tag
+            const levelTag = document.getElementById('recognition-modal-level-tag');
+            if (isAlert) {
+                levelTag.className = `tag ${getRecognitionLevelClass(it.level)}`;
+                levelTag.textContent = it.level || '告警';
+            } else {
+                levelTag.className = 'tag tag-success';
+                levelTag.textContent = '正常';
+            }
+
+            // 根据本条记录加载抓拍图和最高温点。
+            const imgEl = document.getElementById('recognition-modal-img');
+            const hotspotEl = document.getElementById('recognition-modal-hotspot');
+            const capture = it.originalImg || it.img;
+            imgEl.hidden = !capture;
+            if (capture) {
+                imgEl.src = capture;
+            } else {
+                imgEl.removeAttribute('src');
+            }
+            document.getElementById('recognition-modal-device').textContent = it.device || '—';
+            hotspotEl.innerHTML = capture ? AlertLinkageUI.thermalHotspot(it) : '';
+
+            // 基本信息
+            // 识别类型 (告警类型) — 正常识别展示算法名, 告警展示 SUBTYPE_LABEL 文案
+            document.getElementById('recognition-modal-type-val').textContent = isAlert ? displayTitle : meta.name;
+            // 识别结果 (告警级别) — 正常识别展示识别结果文案, 告警展示 level
+            document.getElementById('recognition-modal-level').textContent = isAlert ? (it.level || '告警') : displayTitle;
+
+            // 当前状态: 仅告警显示
+            const statusCell = document.getElementById('recognition-modal-status-cell');
+            if (isAlert) {
+                statusCell.classList.remove('hidden');
+                document.getElementById('recognition-modal-status').textContent = it.status || '待处理';
+            } else {
+                statusCell.classList.add('hidden');
+            }
+
+            // 发生时间 (mono) + 发现设备
+            document.getElementById('recognition-modal-time').textContent = it.time || '—';
+            document.getElementById('recognition-modal-device-name').textContent = it.device || '—';
+
+            // 关联任务
+            const taskEl = document.getElementById('recognition-modal-task');
+            if (it.taskName) {
+                taskEl.innerHTML = `<i class="fa fa-tasks"></i> ${it.taskName}`;
+            } else {
+                taskEl.textContent = '—';
+            }
+
+            // 关联地图
+            const mapEl = document.getElementById('recognition-modal-map');
+            const mapText = it.mapName || it.location || '';
+            if (mapText) {
+                mapEl.innerHTML = `<i class="fa fa-map-marker"></i> ${mapText}`;
+            } else {
+                mapEl.textContent = '—';
+            }
+
+            // 读数: 仅 it.reading.value != null 时显示, thermal #b91c1c, gauge #16a34a
+            const readingRow = document.getElementById('recognition-modal-reading-row');
+            if (it.reading && it.reading.value != null) {
+                readingRow.classList.remove('hidden');
+                readingRow.style.display = '';
+                const isThermal = it.algorithm === 'thermal';
+                const valueEl = document.getElementById('recognition-modal-reading-value');
+                valueEl.innerHTML = `${it.reading.value}<span style="font-size:12px; color:#9ca3af; font-weight:400; margin-left:3px;">${it.reading.unit || ''}</span>`;
+                valueEl.style.color = isThermal ? '#b91c1c' : '#16a34a';
+                document.getElementById('recognition-modal-reading-range').textContent =
+                    `[${it.reading.thresholdMin ?? '—'} ~ ${it.reading.thresholdMax ?? '—'}] ${it.reading.unit || ''}`;
+            } else {
+                readingRow.classList.add('hidden');
+                readingRow.style.display = 'none';
+            }
+
+            document.getElementById('recognition-point-name').textContent = PointRecognition.associatedPointName(it, currentRecordData) || '—';
+            const pin = document.getElementById('recognition-modal-map-pin');
+            const coord = it._source?.grid;
+            pin.style.display = coord ? '' : 'none';
+            if (coord) {
+                pin.style.left = coord.x + '%';
+                pin.style.top = coord.y + '%';
+            }
+            const mapCard = document.getElementById('recognition-modal-map-card');
+            mapCard.classList.remove('hidden');
+            document.getElementById('recognition-modal-map-name').textContent = it.mapName || it.location || '—';
+            document.getElementById('recognition-modal-map-device').textContent = it.device || '—';
+
+            // 底部按钮: 仅 isAlert && !confirmedAt && closedReason !== 'false_alarm'
+            const confirmBtn = document.getElementById('recognition-modal-confirm-btn');
+            const falseBtn = document.getElementById('recognition-modal-false-btn');
+            if (isAlert && !it.confirmedAt && it.closedReason !== 'false_alarm') {
+                confirmBtn.classList.remove('hidden');
+                falseBtn.classList.remove('hidden');
+            } else {
+                confirmBtn.classList.add('hidden');
+                falseBtn.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('recognition-modal');
+            const content = document.getElementById('recognition-modal-content');
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            });
+        }
+
+        // 仿告警中心的 tag 配色: 紧急/警告/提示
+        function getRecognitionLevelClass(level) {
+            if (level === '紧急') return 'tag-danger';
+            if (level === '警告') return 'tag-warning';
+            if (level === '提示') return 'tag-info';
+            return 'tag-gray';
+        }
+
+        // "正报" 按钮: 在弹窗中标记当前告警为已确认
+        function recognitionMarkConfirmed() {
+            if (!currentRecognitionItem) return;
+            currentRecognitionItem.status = '已确认';
+            currentRecognitionItem.confirmedAt = new Date().toLocaleString('zh-CN', { hour12: false });
+            currentRecognitionItem.confirmedBy = '当前用户';
+            showToast('已标记为正报', 'success');
+            // 重新渲染弹窗和列表
+            Object.assign(currentRecognitionItem._source,{status:currentRecognitionItem.status,confirmedAt:currentRecognitionItem.confirmedAt,confirmedBy:currentRecognitionItem.confirmedBy,closedReason:currentRecognitionItem.closedReason,falseAlarmReason:currentRecognitionItem.falseAlarmReason});
+            if (currentRecordData) renderRecognitionList(currentRecordData);
+            // 重开弹窗 (找到新索引)
+            const data = buildRecognitionItems(currentRecordData);
+            const filtered = visibleRecognitionItems(currentRecordData);
+            const idx = filtered.findIndex(item=>item._source===currentRecognitionItem._source);
+            if (idx >= 0) openRecognitionModal(idx);
+        }
+
+        // "误报" 按钮: 标记为误报关闭
+        function recognitionMarkFalse() {
+            if (!currentRecognitionItem) return;
+            currentRecognitionItem.status = '误报关闭';
+            currentRecognitionItem.closedReason = 'false_alarm';
+            currentRecognitionItem.falseAlarmReason = '巡检结果页标记';
+            showToast('已标记为误报', 'success');
+            Object.assign(currentRecognitionItem._source,{status:currentRecognitionItem.status,confirmedAt:currentRecognitionItem.confirmedAt,confirmedBy:currentRecognitionItem.confirmedBy,closedReason:currentRecognitionItem.closedReason,falseAlarmReason:currentRecognitionItem.falseAlarmReason});
+            if (currentRecordData) renderRecognitionList(currentRecordData);
+            const data = buildRecognitionItems(currentRecordData);
+            const filtered = visibleRecognitionItems(currentRecordData);
+            const idx = filtered.findIndex(item=>item._source===currentRecognitionItem._source);
+            if (idx >= 0) openRecognitionModal(idx);
+        }
+
+        function closeRecognitionModal() {
+            const modal = document.getElementById('recognition-modal');
+            const content = document.getElementById('recognition-modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            content.classList.remove('scale-100');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            currentRecognitionItem = null;
+        }
+
+        // ==================== 图层控制状态 ====================
+        let mapLayers = { point: true, track: true, alert: true };
+
+        function toggleLayer(layerName) {
+            mapLayers[layerName] = document.getElementById(`layer-${layerName}`).checked;
+            closeMapPopover(); 
+            if (currentRecordData) {
+                drawInteractiveMap(currentRecordData.nodes || [], currentRecordData.alerts || []);
+            }
+        }
+
+        // ==================== 模拟数据 ====================
+        // ==================== [核心] 扁平化数据处理与列表渲染 ====================
+        
+        prepareTaskResultDemoData();
+        applyTaskMonitorUpdates(mockTasks);
+        let allRecords = [];
+        mockTasks.forEach(task => {
+            task.records.forEach(rec => {
+                allRecords.push({
+                    taskId: task.id,
+                    taskName: task.name,
+                    device: task.device,
+                    mapName: task.mapName,
+                    ...rec
+                });
+            });
+        });
+        allRecords.sort((a, b) => new Date(b.start.replace(/-/g, '/')) - new Date(a.start.replace(/-/g, '/')));
+
+        function getExecutionRecords() {
+            const patrolRecords = getTaskLaunches();
+            const params = new URLSearchParams(location.search);
+            if (params.get('fromStats') === '1' || params.get('taskId')) return patrolRecords;
+            return [...patrolRecords, ...SinglePointNavigationRecords.list()].sort((a, b) => b.start.localeCompare(a.start));
+        }
+
+        function renderTaskList(recordsToRender = getExecutionRecords(), page = 1) {
+            cycleListPagination(recordsToRender, page);
+            const tbody = document.getElementById('task-table-body');
+            const resultCount = document.getElementById('resultCount');
+            if (resultCount) resultCount.textContent = recordsToRender.length;
+            
+            if (recordsToRender.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-10 text-dark-2">未查询到符合条件的任务记录</td></tr>`;
+                return;
+            }
+            
+            tbody.innerHTML = recordsToRender.slice((page - 1) * 10, page * 10).map(rec => {
+                if (rec.executionType === 'navigation') return renderNavigationRow(rec);
+                const alertsArray = rec.alerts || []; 
+                let alertHtml = alertsArray.length > 0 
+                    ? `<span class="bg-danger/10 text-danger border border-danger/20 px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap"><i class="fa fa-exclamation-circle mr-1"></i>共 ${alertsArray.length} 条告警</span>` 
+                    : `<span class="text-dark-2 text-xs whitespace-nowrap"><i class="fa fa-check text-success mr-1"></i>无异常</span>`;
+
+                let statusHtml = getStatusTag(rec.status);
+                if (rec.batchId && rec.cancelled) statusHtml += `<div class="cycle-caption">${rec.cancelled} 轮已取消</div>`;
+                if (rec.status === '异常中止' && rec.reason) {
+                    statusHtml = `
+                        <div class="inline-flex items-center gap-1 cursor-help group" title="${rec.reason}">
+                            ${statusHtml}
+                            <i class="fa fa-question-circle text-danger opacity-70 group-hover:opacity-100 transition-opacity"></i>
+                        </div>
+                    `;
+                }
+
+                // 动态构建操作列按钮 (图标化)
+                const btnView = `<button onclick="viewTaskLaunch('${rec.taskId}', '${rec.rId}', '${rec.batchId || ''}')" class="unified-action-btn" title="${rec.batchId ? '查看循环结果' : '查看详情'}"><i class="fa fa-eye"></i></button>`;
+                const btnPause = `<button onclick="${rec.batchId ? `controlCycleBatch('${rec.taskId}', '${rec.batchId}', 'pause')` : `handleTaskAction('暂停', '${rec.taskName}')`}" class="unified-action-btn" title="暂停任务"><i class="fa fa-pause"></i></button>`;
+                const btnResume = `<button onclick="${rec.batchId ? `controlCycleBatch('${rec.taskId}', '${rec.batchId}', 'resume')` : `handleTaskAction('继续', '${rec.taskName}')`}" class="unified-action-btn" title="继续任务"><i class="fa fa-play"></i></button>`;
+                const btnCancel = `<button onclick="${rec.batchId ? `controlCycleBatch('${rec.taskId}', '${rec.batchId}', 'cancel')` : `handleTaskAction('取消', '${rec.taskName}')`}" class="unified-action-btn danger" title="取消任务"><i class="fa fa-stop"></i></button>`;
+                
+                let actionHtml = '';
+                if (rec.status === '进行中') {
+                    actionHtml = `<div class="unified-actions">${btnView}${btnPause}${btnCancel}</div>`;
+                } else if (rec.status === '暂停中') {
+                    actionHtml = `<div class="unified-actions">${btnView}${btnResume}${btnCancel}</div>`;
+                } else {
+                    actionHtml = `<div class="unified-actions">${btnView}</div>`;
+                }
+
+                return `
+                    <tr class="table-row border-b border-light-2 bg-white">
+                        <td class="table-cell" title="${rec.taskName}"><div class="unified-primary-cell"><span class="unified-primary-icon"><i class="fa fa-file-text-o"></i></span><div style="min-width:0"><div class="font-semibold text-dark truncate">${rec.taskName}</div>${cycleRecordMarkup(rec)}</div></div></td>
+                        <td class="table-cell text-dark-2 whitespace-nowrap">巡检任务</td>
+                        <td class="table-cell text-dark-2 max-w-[150px] truncate"><i class="fa fa-microchip text-light-3 mr-1.5 opacity-70"></i>${rec.device}</td>
+                        <td class="table-cell text-dark-2 text-xs font-mono">${formatTaskTime(rec.start)}</td>
+                        <td class="table-cell text-dark-2 text-xs font-mono">${formatTaskTime(rec.end)}</td>
+                        <td class="table-cell">${rec.batchId ? `<div class="cycle-progress">已完成 ${rec.completed} / ${rec.plannedRounds} 轮</div><progress class="cycle-progress-bar" value="${rec.completed}" max="${rec.plannedRounds}" aria-label="已完成 ${rec.completed} 轮，共 ${rec.plannedRounds} 轮"></progress>` : rec.status === '已完成' ? '已完成' : '—'}</td>
+                        <td class="table-cell align-top pt-3.5">${statusHtml}</td>
+                        <td class="table-cell">${alertHtml}</td>
+                        <td class="table-cell text-center align-middle">${actionHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderNavigationRow(record) {
+            const device = document.createElement('span');
+            device.textContent = record.device;
+            return `<tr class="table-row border-b border-light-2 bg-white">
+                <td class="table-cell"><div class="unified-primary-cell"><span class="unified-primary-icon"><i class="fa fa-location-arrow"></i></span><div class="font-semibold text-dark">${record.taskName}</div></div></td>
+                <td class="table-cell text-dark-2 whitespace-nowrap">单点导航</td>
+                <td class="table-cell text-dark-2">${device.innerHTML}</td>
+                <td class="table-cell text-dark-2 text-xs font-mono">${formatTaskTime(record.start)}</td>
+                <td class="table-cell text-dark-2 text-xs font-mono">${formatTaskTime(record.end)}</td>
+                <td class="table-cell">${record.status === '已完成' ? '已到达' : '—'}</td>
+                <td class="table-cell">${getStatusTag(record.status)}</td>
+                <td class="table-cell">—</td>
+                <td class="table-cell text-center"><button type="button" class="unified-action-btn" data-navigation-id="${record.rId}" title="查看单点导航详情" aria-label="查看单点导航详情"><i class="fa fa-eye"></i></button></td>
+            </tr>`;
+        }
+
+        function showNavigationDetails(recordId) {
+            const record = SinglePointNavigationRecords.read(recordId);
+            if (!record) return;
+            const dialog = document.getElementById('navigation-record-dialog');
+            const {x, y, angle} = record.point;
+            const fields = {
+                '执行设备': record.device, '地图': record.mapName, '发起人': record.operator,
+                '开始时间': record.start, '结束时间': record.end,
+                '目标点': `(${x.toFixed(1)}, ${y.toFixed(1)})`,
+                '到达朝向': `${Math.round((angle + 450) % 360) % 360}°（地图上方为 0°）`, '执行状态': record.status
+            };
+            if (record.reason) fields[record.status === '已取消' ? '取消原因' : '失败原因'] = record.reason;
+            const rows = Object.entries(fields).map(([label, value]) => {
+                const row = document.createElement('div');
+                const name = document.createElement('dt');
+                const content = document.createElement('dd');
+                name.className = 'text-xs text-dark-2 mb-1';
+                content.className = 'text-sm font-medium text-dark break-words';
+                name.textContent = label;
+                content.textContent = value;
+                row.append(name, content);
+                return row;
+            });
+            dialog.querySelector('dl').replaceChildren(...rows);
+            dialog.showModal();
+        }
+        document.getElementById('task-table-body').addEventListener('click', event => {
+            const button = event.target.closest('[data-navigation-id]');
+            if (button) showNavigationDetails(button.dataset.navigationId);
+        });
+
+        // ==================== 查询与重置逻辑 ====================
+        let navigationRefreshTimer;
+        function filterRecords(page = 1) {
+            const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+            const deviceSelect = document.getElementById('deviceFilterInput');
+            const executionRecords = getExecutionRecords();
+            for (const record of executionRecords) {
+                if (record.executionType === 'navigation' && !Array.from(deviceSelect.options).some(option => option.value === record.device)) {
+                    deviceSelect.add(new Option(record.device, record.device));
+                }
+            }
+            const deviceVal = deviceSelect.value;
+            const executionType = document.getElementById('executionTypeFilter').value;
+            const runStatus = document.getElementById('runStatusFilterInput').value;
+            const alertStatus = document.getElementById('statusFilterInput').value;
+            const startDate = document.getElementById('startDateInput').value;
+            const endDate = document.getElementById('endDateInput').value;
+
+            const filtered = executionRecords.filter(rec => {
+                const matchKeyword = rec.taskName.toLowerCase().includes(keyword);
+                const matchType = executionType === 'all' || executionType === (rec.executionType || 'inspection');
+                let matchRunStatus = true;
+                if (runStatus !== 'all') matchRunStatus = rec.status === runStatus;
+
+                let matchDevice = true;
+                if (deviceVal !== 'all') matchDevice = rec.device.includes(deviceVal);
+
+                let matchDate = true;
+                const recDateStr = rec.start.split(' ')[0];
+                if (startDate && endDate) matchDate = recDateStr >= startDate && recDateStr <= endDate;
+                else if (startDate) matchDate = recDateStr >= startDate;
+                else if (endDate) matchDate = recDateStr <= endDate;
+
+                let matchAlert = true;
+                const hasAlert = rec.alerts && rec.alerts.length > 0;
+                if (alertStatus === 'yes') matchAlert = hasAlert;
+                else if (alertStatus === 'no') matchAlert = !hasAlert && rec.executionType !== 'navigation';
+
+                const scope = new URLSearchParams(location.search).get('taskId');
+                const matchTask = !scope || rec.taskId === scope;
+                return matchTask && matchType && matchKeyword && matchRunStatus && matchDevice && matchDate && matchAlert;
+            });
+
+            renderTaskList(filtered, Math.min(page, Math.ceil(filtered.length / 10) || 1));
+            clearTimeout(navigationRefreshTimer);
+            const arrivals = executionRecords.filter(record => record.executionType === 'navigation' && record.status === '进行中').map(record => record.arrivalAt);
+            if (arrivals.length) {
+                navigationRefreshTimer = setTimeout(() => filterRecords(cycleListPage), Math.max(0, Math.min(...arrivals) - Date.now()) + 10);
+            }
+        }
+        window.addEventListener('storage', event => {
+            if (event.key?.startsWith(SinglePointNavigationRecords.prefix)) filterRecords(cycleListPage);
+        });
+
+        function resetFilters() {
+            const url=new URL(location.href);url.search='?view=records';history.replaceState(null,'',url);
+            document.getElementById('stats-result-context')?.remove();
+            document.getElementById('searchInput').value = '';
+            document.getElementById('executionTypeFilter').value = 'all';
+            document.getElementById('deviceFilterInput').value = 'all';
+            document.getElementById('runStatusFilterInput').value = 'all';
+            document.getElementById('statusFilterInput').value = 'all';
+            document.getElementById('startDateInput').value = '';
+            document.getElementById('endDateInput').value = '';
+            filterRecords();
+        }
+
+        // ==================== 进入详情页与返回列表逻辑 ====================
+        let currentRecordData = null;
+        let currentTaskData = null;
+        window.addEventListener('storage', event => {
+            if (event.key !== TaskVideoDeletions.key || !currentRecordData?.recording) return;
+            if (TaskVideoDeletions.has(currentRecordData.recording.id) && document.getElementById('media-video-player')) {
+                closeMediaModal();
+            }
+            renderMediaGalleryGrid();
+        });
+
+        function goToDetails(taskId, recordId) {
+            currentTaskData = mockTasks.find(t => t.id === taskId);
+            currentRecordData = currentTaskData.records.find(r => r.rId === recordId);
+            if (['进行中', '暂停中'].includes(currentRecordData.status)) {
+                openTaskMonitor(currentTaskData, currentRecordData);
+                return;
+            }
+
+            document.getElementById('page-list').classList.add('hidden');
+            document.getElementById('page-details').classList.remove('hidden');
+            closeMapPopover();
+
+            document.getElementById('dt-task-name').innerText = currentTaskData.name;
+            renderCycleDetails(taskId, currentRecordData);
+            document.getElementById('dt-task-map').innerText = currentTaskData.mapName;
+            document.getElementById('dt-task-device').innerText = currentTaskData.device;
+            document.getElementById('dt-start').innerText = currentRecordData.start;
+            document.getElementById('dt-end').innerText = taskEndText(currentRecordData.end).split(' ').pop();
+            document.getElementById('dt-duration').innerText = currentRecordData.duration;
+            
+            let statusClass = 'text-dark-2';
+            if (currentRecordData.status === '已完成') statusClass = 'text-success';
+            if (currentRecordData.status === '异常中止') statusClass = 'text-danger';
+            if (currentRecordData.status === '进行中') statusClass = 'text-primary';
+            if (currentRecordData.status === '暂停中') statusClass = 'text-[#722ED1]';
+            document.getElementById('dt-status-text').innerHTML = `<span class="${statusClass} flex items-center gap-1.5 font-bold"><i class="fa fa-circle text-[10px]"></i>${currentRecordData.status}</span>`;
+
+            const successRatio = currentRecordData.totalPoints > 0 ? ((currentRecordData.successPoints / currentRecordData.totalPoints) * 100).toFixed(0) : 0;
+            document.getElementById('dt-coverage-text').innerText = `${currentRecordData.successPoints} / ${currentRecordData.totalPoints} (${successRatio}%)`;
+
+            drawInteractiveMap(currentRecordData.nodes || [], currentRecordData.alerts || []);
+
+            renderAlerts();
+            renderMediaGalleryGrid();
+            // 进入详情时先渲染一次识别结果 (虽然默认切到 alerts, 用户切到 recognition 时会再渲染)
+            currentRecognitionFilter = 'all';currentRecognitionPoint='';currentRecognitionAction='';
+            renderRecognitionList(currentRecordData);
+            switchRightTab('alerts');
+        }
+
+        function goBackToList() {
+            document.getElementById('page-details').classList.add('hidden');
+            document.getElementById('page-list').classList.remove('hidden');
+            closeMapPopover();
+            currentRecordData = null;
+            currentTaskData = null;
+        }
+
+        function getNodeMedia(node) {
+            const entries = [...(node.atPoint || []), ...(node.transit || [])].flatMap(action => {
+                const files = Array.isArray(action.media) ? action.media : [action.media];
+                return files.filter(media => media?.type === 'image' && media.url).map(media => ({action, media}));
+            });
+            return entries.map(({action, media}, index) => {
+                const suffix = entries.length > 1 ? ' ' + String(index + 1).padStart(2, '0') : '';
+                const title = (node.pointName || '未命名点位') + ' · 抓拍图片' + suffix;
+                return {action, media: {
+                    ...media, title, pointName: node.pointName,
+                    actionText: action.text, nodeTime: media.capturedAt || node.time
+                }};
+            });
+        }
+
+        function escapeTaskMediaText(text) {
+            const characters = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
+            return String(text || '').replace(/[&<>"']/g, character => characters[character]);
+        }
+
+        function encodeTaskMedia(media) {
+            return encodeURIComponent(JSON.stringify(media)).replace(/'/g, '%27');
+        }
+
+        function renderActionMedia(entries, action) {
+            return entries.filter(entry => entry.action === action).map(({media}) => `
+                <button type="button" onclick="openMediaModal('${encodeTaskMedia(media)}')" class="mt-1 text-[10px] text-primary hover:underline flex items-center">
+                    <i class="fa fa-picture-o mr-1"></i>${escapeTaskMediaText(media.title)}
+                </button>
+            `).join('');
+        }
+
+        function renderMediaGalleryGrid() {
+            const container = document.getElementById('media-gallery-grid');
+            const badgeEl = document.getElementById('tab-media-badge');
+            let mediaItems = [];
+
+            if (!currentRecordData) return;
+
+            const recording = currentRecordData.recording;
+            if (recording?.url) {
+                const deleted = TaskVideoDeletions.has(recording.id);
+                const media = {type: 'video', url: recording.url, title: '全程录像', recordingId: recording.id};
+                mediaItems.push({
+                    ...media,
+                    tag: '录像',
+                    tagClass: 'bg-primary',
+                    source: 'log',
+                    deleted,
+                    rawData: deleted ? '' : encodeTaskMedia(media)
+                });
+            }
+
+            if (currentRecordData.alerts) {
+                currentRecordData.alerts.forEach(alert => {
+                    mediaItems.push({
+                        type: 'image',
+                        url: alert.img,
+                        title: `[告警] ${alert.type}`,
+                        tag: '异常告警',
+                        tagClass: 'bg-danger animate-pulse',
+                        time: alert.time.split(' ')[1] || '',
+                        source: 'alert',
+                        id: alert.id
+                    });
+                });
+            }
+
+            for (const node of currentRecordData.nodes || []) {
+                for (const {media} of getNodeMedia(node)) {
+                    mediaItems.push({
+                        type: media.type,
+                        url: media.url,
+                        title: media.title,
+                        subTitle: media.actionText,
+                        tag: '抓拍图片',
+                        tagClass: 'bg-dark/80',
+                        time: media.nodeTime,
+                        source: 'log',
+                        rawData: encodeTaskMedia(media)
+                    });
+                }
+            }
+
+            badgeEl.innerText = mediaItems.length;
+            if(mediaItems.length > 0) badgeEl.classList.remove('hidden'); else badgeEl.classList.add('hidden');
+
+            if (mediaItems.length === 0) {
+                container.innerHTML = '<div class="col-span-2 text-sm text-dark-2 w-full text-center py-10">本次任务未产生多媒体证据</div>';
+                return;
+            }
+
+            container.innerHTML = mediaItems.map(item => {
+                if (item.deleted) {
+                    return `<div class="flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-lg border border-light-2 bg-light-1 p-3 text-center">
+                        <i class="fa fa-film mb-1 text-xl text-dark-2" aria-hidden="true"></i>
+                        <span class="text-xs font-semibold text-dark">全程录像</span>
+                        <span class="text-xs text-dark-2">录像已删除</span>
+                    </div>`;
+                }
+                let onClickStr = item.source === 'alert'
+                    ? `openAlertModal('${item.id}')`
+                    : `openMediaModal('${item.rawData}')`;
+
+                let contentHtml = '';
+                if (item.type === 'video') {
+                    contentHtml = `
+                        <div class="w-full aspect-[4/3] bg-slate-800 flex items-center justify-center relative">
+                            <i class="fa fa-play-circle text-white text-3xl absolute opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all"></i>
+                            <div class="absolute inset-0 bg-black/20 pointer-events-none"></div>
+                        </div>
+                    `;
+                } else {
+                    contentHtml = `<img src="${item.url}" class="w-full aspect-[4/3] object-cover group-hover:scale-110 transition-transform duration-500">`;
+                }
+
+                let borderCls = item.source === 'alert' ? 'border-danger ring-1 ring-danger shadow-sm' : 'border-light-2 hover:border-primary';
+
+                return `
+                    <div class="relative group cursor-pointer overflow-hidden rounded-lg border ${borderCls} transition-all duration-300 hover:shadow-md bg-light-1" onclick="${onClickStr}">
+                        ${contentHtml}
+                        <div class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold text-white z-10 shadow-sm ${item.tagClass}">${item.tag}</div>
+                        <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent text-white text-[11px] p-2 pt-5">
+                            <div class="truncate font-medium" title="${escapeTaskMediaText(item.title)}">${escapeTaskMediaText(item.title)}</div>
+                            <div class="text-[10px] text-gray-300 opacity-80 mt-0.5 truncate">${escapeTaskMediaText(item.subTitle || item.time)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAlerts() {
+            const tbody = document.getElementById('alert-table-body');
+            const noAlertState = document.getElementById('no-alert-state');
+            const container = document.getElementById('alert-data-container');
+            const badgeEl = document.getElementById('tab-alert-badge');
+            
+            const alertsArray = currentRecordData.alerts || [];
+
+            if (alertsArray.length === 0) {
+                container.classList.add('hidden');
+                noAlertState.classList.remove('hidden');
+                noAlertState.classList.add('flex');
+                badgeEl.classList.add('hidden');
+            } else {
+                badgeEl.innerText = alertsArray.length;
+                badgeEl.classList.remove('hidden');
+                container.classList.remove('hidden');
+                noAlertState.classList.add('hidden');
+                noAlertState.classList.remove('flex');
+                
+                tbody.innerHTML = alertsArray.map(alert => `
+                    <tr class="hover:bg-hover-row transition group cursor-pointer border-b border-light-2 last:border-0" onclick="openAlertModal('${alert.id}')">
+                        <td class="py-3 px-3 w-16">
+                            <div class="w-14 h-10 rounded border border-light-2 overflow-hidden shadow-sm relative">
+                                <img src="${alert.img}" class="w-full h-full object-cover">
+                            </div>
+                        </td>
+                        <td class="py-3 px-2">
+                            <div class="font-bold text-dark text-sm truncate">${PointRecognition.escape(PointRecognition.algorithmNames[alert.algorithm] || alert.algorithm || '告警')} ${getLevelTag(alert.level)}</div>
+                        </td>
+                        <td class="py-3 px-2 text-right align-middle">
+                            <span id="list-status-${alert.id}">${getStatusTag(alert.status)}</span><div class="mt-1">${AlertLinkageUI.tag(alert)}</div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // ==================== 地图相关绘图 ====================
+        function drawInteractiveMap(nodes, alerts) {
+            closeMapPopover();
+            const svg = document.getElementById('trajectory-svg');
+            const ptsContainer = document.getElementById('trajectory-points');
+            
+            svg.style.pointerEvents = 'none';
+            svg.innerHTML = '';
+            ptsContainer.innerHTML = '';
+
+            if(!nodes || nodes.length === 0) return;
+
+            if (mapLayers.track) {
+                let linesHtml = '';
+                for(let i=0; i < nodes.length - 1; i++) {
+                    const p1 = nodes[i].coord;
+                    const p2 = nodes[i+1].coord;
+                    if(!p1 || !p2) continue; 
+                    
+                    const routeName = PointRecognition.escape(nodes[i].pointName + ' 至 ' + nodes[i+1].pointName);
+                    linesHtml += `
+                        <g class="trajectory-segment">
+                            <line x1="${p1.x}%" y1="${p1.y}%" x2="${p2.x}%" y2="${p2.y}%" stroke="#165DFF" stroke-width="2.5" stroke-dasharray="6,4" class="trajectory-line opacity-70 transition-colors" pointer-events="none" />
+                            <line x1="${p1.x}%" y1="${p1.y}%" x2="${p2.x}%" y2="${p2.y}%" stroke="transparent" stroke-width="20" class="trajectory-hit-area cursor-pointer" pointer-events="stroke" tabindex="0" role="button" aria-controls="map-popover" aria-expanded="false" aria-label="${routeName}：查看路段动作执行情况" onclick="openMapPopover('transit', ${i}, ${(p1.x+p2.x)/2}, ${(p1.y+p2.y)/2}, event)" onkeydown="activateTrajectorySegment(event)" />
+                        </g>`;
+                }
+                svg.innerHTML = linesHtml;
+            }
+
+            if (mapLayers.point) {
+                nodes.forEach((node, index) => {
+                    if(!node.coord) return; 
+
+                    const ptDiv = document.createElement('button');
+                    ptDiv.type = 'button';
+                    ptDiv.className = 'trajectory-point absolute transform -translate-x-1/2 -translate-y-1/2 rounded-full z-10 cursor-pointer shadow-sm border border-white transition-all duration-200';
+                    ptDiv.style.left = `${node.coord.x}%`;
+                    ptDiv.style.top = `${node.coord.y}%`;
+                    ptDiv.style.pointerEvents = 'auto';
+                    
+                    ptDiv.setAttribute('aria-controls', 'map-popover');
+                    ptDiv.setAttribute('aria-expanded', 'false');
+                    ptDiv.onclick = event => openMapPopover('point', index, node.coord.x, node.coord.y, event);
+                    ptDiv.setAttribute('aria-label', node.pointName + '：查看动作执行情况');
+
+                    if (index === 0) {
+                        ptDiv.classList.add('w-4', 'h-4', 'bg-success'); 
+                    } else if (index === nodes.length - 1) {
+                        ptDiv.classList.add('w-5', 'h-5', 'bg-white', 'border-[3px]', 'border-primary', 'flex', 'items-center', 'justify-center', 'z-20');
+                        ptDiv.innerHTML = '<div class="w-2 h-2 rounded-full bg-primary pointer-events-none"></div>'; 
+                    } else {
+                        ptDiv.classList.add('w-3.5', 'h-3.5', 'bg-primary'); 
+                    }
+                    
+
+                    ptsContainer.appendChild(ptDiv);
+                });
+            }
+
+            if (mapLayers.alert && alerts && alerts.length > 0) {
+                alerts.forEach(alert => {
+                    if (alert.grid) {
+                        const alertDiv = document.createElement('div');
+                        alertDiv.className = 'absolute transform -translate-x-1/2 -translate-y-1/2 z-30 cursor-pointer group/alert pointer-events-auto';
+                        alertDiv.style.left = `${alert.grid.x}%`;
+                        alertDiv.style.top = `${alert.grid.y}%`;
+                        alertDiv.onclick = (e) => {
+                            e.stopPropagation();
+                            closeMapPopover();
+                            openAlertModal(alert.id);
+                        };
+                        
+                        alertDiv.innerHTML = `
+                            <div class="relative flex items-center justify-center">
+                                <i class="fa fa-map-marker text-danger text-3xl drop-shadow-md group-hover/alert:scale-110 transition-transform origin-bottom"></i>
+                                <div class="absolute w-2.5 h-2.5 bg-white rounded-full top-1"></div>
+                                <span class="absolute flex h-8 w-8 top-0 -z-10">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-80"></span>
+                                </span>
+                            </div>
+                            <div class="absolute bottom-full mb-2 left-1/2 transform -translate-x-1/2 bg-danger text-white text-xs px-2.5 py-1 rounded whitespace-nowrap opacity-0 group-hover/alert:opacity-100 transition pointer-events-none shadow-xl z-50 border border-red-500">
+                                <i class="fa fa-exclamation-circle mr-1"></i> ${alert.type}
+                                <div class="text-red-200 text-[9px] mt-0.5 font-normal text-center">点击查看详情</div>
+                            </div>
+                        `;
+                        ptsContainer.appendChild(alertDiv);
+                    }
+                });
+            }
+        }
+
+        let mapPopoverAnchor = null;
+
+        function activateTrajectorySegment(event) {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            event.currentTarget.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        }
+
+        function openMapPopover(type, index, x, y, event) {
+            event.stopPropagation();
+            const nodes = currentRecordData?.nodes;
+            const node = nodes?.[index];
+            const isPoint = type === 'point';
+            const next = isPoint ? null : nodes?.[index+1];
+            if (!node || (!isPoint && !next)) return;
+
+            const popover = document.getElementById('map-popover');
+            const title = document.getElementById('popover-title');
+            const body = document.getElementById('popover-body');
+            const escape = PointRecognition.escape;
+            const name = isPoint ? node.pointName : `${node.pointName} → ${next.pointName}`;
+            const actions = (isPoint ? node.atPoint : node.transit) || [];
+            const mediaEntries = actions.length ? getNodeMedia(node) : [];
+            title.textContent = name;
+            title.title = name;
+            body.innerHTML = actions.length ? `<ul class="space-y-1.5">${actions.map((action, actionIndex) => {
+                const [label, kind] = taskPointActionState(action, currentRecordData);
+                const recognition = isPoint && PointRecognition.isRecognition(action)
+                    ? `<button type="button" class="point-recognition-link" data-map-recognition="${escape(PointRecognition.actionKey(action, actionIndex))}">查看识别结果</button>`
+                    : '';
+                return `<li class="rounded-md border border-light-2 bg-light-1/50 p-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="min-w-0 break-words text-dark">${escape(action.name || action.text || '未命名动作')}</span>
+                        <span class="point-action-state ${kind} shrink-0">${label}</span>
+                    </div>
+                    ${recognition}${renderActionMedia(mediaEntries, action)}
+                </li>`;
+            }).join('')}</ul>` : '<p class="text-dark-2 text-center py-3">暂无动作执行记录</p>';
+            body.scrollTop = 0;
+            body.onclick = click => {
+                const button = click.target.closest('[data-map-recognition]');
+                if (!button) return;
+                closeMapPopover(true);
+                focusPointRecognition(PointRecognition.pointKey(node, index), button.dataset.mapRecognition);
+            };
+
+            mapPopoverAnchor?.element.setAttribute('aria-expanded', 'false');
+            mapPopoverAnchor = { element: event.currentTarget, x, y };
+            mapPopoverAnchor.element.setAttribute('aria-expanded', 'true');
+            popover.classList.remove('hidden');
+            positionMapPopover();
+            if (event.detail === 0) popover.focus();
+        }
+
+        function positionMapPopover() {
+            if (!mapPopoverAnchor) return;
+            const container = document.getElementById('trajectory-container');
+            const popover = document.getElementById('map-popover');
+            const arrow = document.getElementById('popover-arrow');
+            const { clientWidth: width, clientHeight: height } = container;
+            const anchorX = mapPopoverAnchor.x * width / 100;
+            const anchorY = mapPopoverAnchor.y * height / 100;
+            const edge = 8;
+            const gap = 12;
+            const left = Math.max(edge, Math.min(width - popover.offsetWidth - edge, anchorX - popover.offsetWidth / 2));
+            const above = height - anchorY - gap < popover.offsetHeight && anchorY > height / 2;
+            const preferredTop = above ? anchorY - gap - popover.offsetHeight : anchorY + gap;
+            const top = Math.max(edge, Math.min(height - popover.offsetHeight - edge, preferredTop));
+            popover.style.left = left + 'px';
+            popover.style.top = top + 'px';
+            arrow.classList.toggle('-top-1.5', !above);
+            arrow.classList.toggle('-bottom-1.5', above);
+            arrow.classList.toggle('border-l', !above);
+            arrow.classList.toggle('border-t', !above);
+            arrow.classList.toggle('border-r', above);
+            arrow.classList.toggle('border-b', above);
+            arrow.style.left = Math.max(12, Math.min(popover.offsetWidth - 12, anchorX - left)) + 'px';
+        }
+
+        function closeMapPopover(restoreFocus = false) {
+            const anchor = mapPopoverAnchor?.element;
+            if (!anchor) return;
+            document.getElementById('map-popover').classList.add('hidden');
+            anchor.setAttribute('aria-expanded', 'false');
+            mapPopoverAnchor = null;
+            if (restoreFocus && anchor.isConnected) anchor.focus();
+        }
+
+        window.addEventListener('resize', positionMapPopover);
+
+        let activeAlarm = null;
+        let alarmReturnFocus = null;
+        const alarmOverlay = document.getElementById('alert-modal');
+        const alarmContent = document.getElementById('alert-modal-content');
+
+        function renderAlarmDetail() {
+            const point = activeAlarm.pointId && currentRecordData.nodes?.find(node => node.pointId === activeAlarm.pointId);
+            alarmContent.innerHTML = AlertLinkageUI.alarmDetail({
+                ...activeAlarm,
+                device: activeAlarm.device || currentTaskData.device,
+                taskName: activeAlarm.taskName || currentTaskData.name,
+                mapName: activeAlarm.mapName || currentTaskData.mapName,
+                pointName: PointRecognition.associatedPointName(activeAlarm, currentRecordData),
+                grid: activeAlarm.grid || point?.coord
+            }, {
+                algorithmName: PointRecognition.algorithmNames[activeAlarm.algorithm],
+                canHandle: (!activeAlarm.status || activeAlarm.status === '待处理') && !activeAlarm.confirmedAt && !activeAlarm.closedReason
+            });
+        }
+
+        function openAlertModal(alertId) {
+            const alert = currentRecordData?.alerts?.find(item => item.id === alertId);
+            if (!currentTaskData || !alert) return;
+            activeAlarm = alert;
+            alarmReturnFocus = document.activeElement;
+            renderAlarmDetail();
+            alarmOverlay.hidden = false;
+            alarmContent.focus();
+        }
+
+        function closeAlertModal() {
+            alarmOverlay.hidden = true;
+            activeAlarm = null;
+            alarmContent.replaceChildren();
+            if (alarmReturnFocus?.isConnected) alarmReturnFocus.focus();
+            alarmReturnFocus = null;
+        }
+
+        function handleAlert(newStatus) {
+            if (!activeAlarm) return;
+            activeAlarm.status = newStatus;
+            if (newStatus === '正报') activeAlarm.confirmedAt = new Date().toLocaleString('zh-CN', {hour12:false});
+            else activeAlarm.closedReason = 'false_alarm';
+            const listStatus = document.getElementById(`list-status-${activeAlarm.id}`);
+            if (listStatus) listStatus.innerHTML = getStatusTag(newStatus);
+            if (currentRecordData) renderRecognitionList(currentRecordData);
+            renderAlarmDetail();
+            alarmContent.focus();
+        }
+
+        alarmOverlay.addEventListener('click', event => {
+            const action = event.target.closest('[data-alarm-action]')?.dataset.alarmAction;
+            if (event.target === alarmOverlay || action === 'close') closeAlertModal();
+            if (action === 'confirm') handleAlert('正报');
+            if (action === 'false') handleAlert('误报');
+            if (action === 'download' && activeAlarm) AlertLinkageUI.downloadCapture(activeAlarm);
+        });
+        alarmOverlay.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeAlertModal();
+        });
+
+        function openMediaModal(encodedData) {
+            const media = JSON.parse(decodeURIComponent(encodedData));
+            if (media.type === 'video' && TaskVideoDeletions.has(media.recordingId)) {
+                renderMediaGalleryGrid();
+                return;
+            }
+            const modal = document.getElementById('media-modal');
+            const content = document.getElementById('media-modal-content');
+            const titleEl = document.getElementById('media-modal-title');
+            const bodyEl = document.getElementById('media-modal-body');
+            const timelineCol = document.getElementById('media-modal-timeline');
+            const timelineListEl = document.getElementById('media-modal-timeline-list');
+
+            const headingText = media.type === 'video'
+                ? '全程录像'
+                : (media.title || '抓拍图片');
+            titleEl.innerHTML = `<i class="fa ${media.type === 'video' ? 'fa-file-video-o' : 'fa-image'} text-primary"></i> ${escapeTaskMediaText(headingText)}`;
+            bodyEl.setAttribute('data-subtitle', media.actionText || '');
+
+            // 媒体渲染
+            if (media.type === 'video') {
+                // 录像: 宽弹窗 + 右侧时间轴
+                content.style.maxWidth = '64rem';   // ~max-w-6xl
+                timelineCol.classList.remove('hidden');
+                timelineCol.classList.add('flex');
+                bodyEl.innerHTML = `<video id="media-video-player" controls autoplay preload="auto" class="w-full max-h-[70vh] object-contain rounded shadow-lg"><source src="${media.url}" type="video/mp4">您的浏览器不支持播放视频。</video>`;
+                timelineListEl.innerHTML = buildTimelineEventsHTML();
+                attachTimelineHandlers(timelineListEl);
+            } else {
+                // 图片: 紧凑弹窗 + 完全隐藏时间轴 + 一张图占满
+                content.style.maxWidth = '40rem';   // ~max-w-3xl
+                timelineCol.classList.add('hidden');
+                timelineCol.classList.remove('flex');
+                const photoDetails = [media.nodeTime, media.actionText].filter(Boolean).map(escapeTaskMediaText).join(' · ');
+                const caption = photoDetails ? `<div class="absolute bottom-3 left-3 right-3 text-center text-xs text-white/90 bg-black/50 px-3 py-1.5 rounded">${photoDetails}</div>` : '';
+                bodyEl.innerHTML = `<img src="${media.url}" alt="" class="max-h-[70vh] max-w-full object-contain rounded shadow-lg">${caption}`;
+            }
+
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+        }
+
+        // 用 currentRecordData + 当前 nav 起点算出每个事件的视频内秒偏移
+        function buildTimelineEventsHTML() {
+            if (!currentRecordData) return '<div class="text-center text-dark-2 text-xs py-6">无任务数据</div>';
+
+            const startDate = currentRecordData.start.split(' ')[0]; // '2023-10-24'
+            const startMs = new Date(currentRecordData.start.replace(/-/g, '/')).getTime();
+            const events = [];
+
+            (currentRecordData.nodes || []).forEach(node => {
+                if (!node.time) return;
+                const t = new Date(`${startDate} ${node.time}`.replace(/-/g, '/')).getTime();
+                const offset = Math.max(0, (t - startMs) / 1000);
+                events.push({
+                    type: 'point',
+                    time: node.time,
+                    offset,
+                    name: node.pointName,
+                    status: node.status
+                });
+            });
+
+            (currentRecordData.alerts || []).forEach(alert => {
+                if (!alert.time) return;
+                const t = new Date(alert.time.replace(/-/g, '/')).getTime();
+                const offset = Math.max(0, (t - startMs) / 1000);
+                events.push({
+                    type: 'alert',
+                    time: alert.time.split(' ')[1] || alert.time,
+                    offset,
+                    name: alert.type
+                });
+            });
+
+            events.sort((a, b) => a.offset - b.offset);
+            if (events.length === 0) return '<div class="text-center text-dark-2 text-xs py-6">本任务无点位/告警事件</div>';
+
+            return events.map(ev => {
+                const typeLabel = ev.type === 'alert' ? '告警' : '点位';
+                const statusIcon = ev.status === 'warning' ? '<i class="fa fa-exclamation-triangle text-warning ev-status"></i>'
+                                : ev.status === 'danger'  ? '<i class="fa fa-exclamation-circle text-danger ev-status"></i>'
+                                : ev.type === 'alert'     ? '<i class="fa fa-bell text-danger ev-status"></i>'
+                                                          : '<i class="fa fa-map-marker text-primary ev-status"></i>';
+                return `
+                    <button type="button" class="timeline-event" data-offset="${ev.offset.toFixed(1)}">
+                        <span class="ev-time">${ev.time}</span>
+                        <span class="ev-label">${ev.name}</span>
+                        <span class="ev-type t-${ev.type}">${typeLabel}</span>
+                        ${statusIcon}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // 绑定点击跳转 + 播放过程中自动高亮当前事件
+        function attachTimelineHandlers(timelineListEl) {
+            const videoEl = document.getElementById('media-video-player');
+            if (!videoEl) return;
+
+            timelineListEl.querySelectorAll('.timeline-event').forEach(el => {
+                el.addEventListener('click', () => {
+                    const offset = parseFloat(el.dataset.offset);
+                    if (!isNaN(offset)) {
+                        videoEl.currentTime = offset;
+                        videoEl.play().catch(() => {});
+                        timelineListEl.querySelectorAll('.timeline-event').forEach(e => e.classList.remove('active'));
+                        el.classList.add('active');
+                    }
+                });
+            });
+
+            videoEl.addEventListener('timeupdate', () => {
+                const cur = videoEl.currentTime;
+                let activeEl = null;
+                timelineListEl.querySelectorAll('.timeline-event').forEach(el => {
+                    const offset = parseFloat(el.dataset.offset);
+                    if (offset <= cur + 1) activeEl = el;
+                });
+                timelineListEl.querySelectorAll('.timeline-event').forEach(e => e.classList.remove('active'));
+                if (activeEl) activeEl.classList.add('active');
+
+                // 滚到可视区
+                if (activeEl) {
+                    const rect = activeEl.getBoundingClientRect();
+                    const containerRect = timelineListEl.getBoundingClientRect();
+                    if (rect.top < containerRect.top || rect.bottom > containerRect.bottom) {
+                        activeEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }
+                }
+            });
+        }
+
+        function closeMediaModal() {
+            const modal = document.getElementById('media-modal');
+            const content = document.getElementById('media-modal-content');
+            // 显式停掉录像, 避免后台继续播放
+            const videoEl = document.getElementById('media-video-player');
+            if (videoEl) { try { videoEl.pause(); } catch(e){} }
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                const body = document.getElementById('media-modal-body');
+                if (body) body.innerHTML = '';
+                const timelineListEl = document.getElementById('media-modal-timeline-list');
+                if (timelineListEl) timelineListEl.innerHTML = '';
+                // 把弹窗宽度清掉, 下次打开再按类型决定
+                content.style.maxWidth = '';
+            }, 300);
+        }
+
+        function openReportModal() {
+            if (!currentTaskData || !currentRecordData) return;
+            const modal = document.getElementById('report-modal');
+            const content = document.getElementById('report-modal-content');
+            const reportDate = new Date().toLocaleDateString('zh-CN');
+            
+            const alertsArray = currentRecordData.alerts || [];
+            let alertsHtml = '<div class="text-dark-2 text-sm py-4">本次巡检未发现任何异常告警。</div>';
+            if (alertsArray.length > 0) {
+                alertsHtml = `
+                    <table style="width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px;">
+                        <thead>
+                            <tr style="background-color: #F7F8FA; border: 1px solid #E5E6EB; color:#4E5969;">
+                                <th style="padding: 10px; border: 1px solid #E5E6EB; text-align: left;">关联点位</th>
+                                <th style="padding: 10px; border: 1px solid #E5E6EB; text-align: left;">异常类型</th>
+                                <th style="padding: 10px; border: 1px solid #E5E6EB; text-align: left;">级别</th>
+                                <th style="padding: 10px; border: 1px solid #E5E6EB; text-align: left;">发现时间</th>
+                                <th style="padding: 10px; border: 1px solid #E5E6EB; text-align: center;">现场照片</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${alertsArray.map(a => `
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #E5E6EB; color:#1D2129;">${PointRecognition.escape(PointRecognition.associatedPointName(a, currentRecordData) || '—')}</td>
+                                    <td style="padding: 10px; border: 1px solid #E5E6EB; font-weight: bold; color:#1D2129;">${a.type}</td>
+                                    <td style="padding: 10px; border: 1px solid #E5E6EB;">${a.level}</td>
+                                    <td style="padding: 10px; border: 1px solid #E5E6EB; color:#4E5969;">${a.time}</td>
+                                    <td style="padding: 10px; border: 1px solid #E5E6EB; text-align: center;">
+                                        <img src="${a.img}" style="width: 80px; height: 50px; object-fit: cover; border-radius: 4px; border: 1px solid #E5E6EB;">
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            content.innerHTML = `
+                <div style="text-align: center; border-bottom: 2px solid #1D2129; padding-bottom: 20px; margin-bottom: 30px;">
+                    <h1 style="font-size: 24px; font-weight: bold; color: #1D2129; margin: 0;">智能巡检标准任务报告</h1>
+                    <p style="color: #4E5969; margin-top: 10px; font-size: 14px;">生成日期: ${reportDate}</p>
+                </div>
+                
+                <h3 style="font-size: 16px; border-left: 4px solid #165DFF; padding-left: 10px; margin-bottom: 15px; color: #1D2129;">一、 任务基础信息</h3>
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 14px; color:#1D2129;">
+                    <tbody>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; background: #F7F8FA; font-weight: bold; width: 15%; color:#4E5969;">任务名称</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; width: 35%;">${currentTaskData.name}</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; background: #F7F8FA; font-weight: bold; width: 15%; color:#4E5969;">巡逻地图</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; width: 35%;">${currentTaskData.mapName}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; background: #F7F8FA; font-weight: bold; color:#4E5969;">执行设备</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB;">${currentTaskData.device}</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; background: #F7F8FA; font-weight: bold; color:#4E5969;">执行状态</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB;">${currentRecordData.status}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; background: #F7F8FA; font-weight: bold; color:#4E5969;">开始时间</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB;">${currentRecordData.start}</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB; background: #F7F8FA; font-weight: bold; color:#4E5969;">结束时间</td>
+                            <td style="padding: 10px; border: 1px solid #E5E6EB;">${currentRecordData.end}</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3 style="font-size: 16px; border-left: 4px solid #165DFF; padding-left: 10px; margin-bottom: 15px; color: #1D2129;">二、 巡检完成情况</h3>
+                <p style="font-size: 14px; line-height: 1.8; color: #4E5969; margin-bottom: 30px;">
+                    本次任务共计巡检点位 <strong class="text-dark">${currentRecordData.totalPoints}</strong> 个，
+                    成功完成 <strong class="text-dark">${currentRecordData.successPoints}</strong> 个，
+                    未完成/异常点位 <strong class="text-dark">${currentRecordData.failPoints}</strong> 个。
+                    整体巡检覆盖率为 <strong class="text-dark">${((currentRecordData.successPoints / currentRecordData.totalPoints) * 100 || 0).toFixed(0)}%</strong>。
+                </p>
+
+                <h3 style="font-size: 16px; border-left: 4px solid #165DFF; padding-left: 10px; margin-bottom: 15px; color: #1D2129;">三、 异常告警明细</h3>
+                ${alertsHtml}
+
+                <div style="margin-top: 60px; display: flex; justify-content: space-between; font-size: 14px; color: #4E5969;">
+                    <div>制表单位：Smart Patrol 综合监控平台</div>
+                    <div>审核人签字：___________________</div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+        }
+
+        function closeReportModal() {
+            const modal = document.getElementById('report-modal');
+            const content = document.getElementById('report-modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        // 导出报表: format = 'pdf' | 'image'
+        function downloadReport(format) {
+            const element = document.getElementById('report-modal-content');
+            if (!element) { showToast('报表未就绪', 'error'); return; }
+
+            const taskName = currentTaskData ? currentTaskData.name : '未命名任务';
+            const rId = currentRecordData ? currentRecordData.rId : '';
+            const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+
+            // 当前点击的按钮 (loading 状态)
+            const btnId = format === 'image' ? 'report-img-btn' : 'report-pdf-btn';
+            const btn = document.getElementById(btnId);
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i>';
+
+            if (format === 'image') {
+                if (!window.html2canvas) {
+                    btn.disabled = false; btn.innerHTML = originalHtml;
+                    showToast('图片导出组件未就绪', 'error');
+                    return;
+                }
+                showToast('正在生成图片...', 'info');
+                html2canvas(element, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false })
+                    .then(canvas => {
+                        canvas.toBlob(blob => {
+                            if (!blob) {
+                                btn.disabled = false; btn.innerHTML = originalHtml;
+                                showToast('图片生成失败', 'error');
+                                return;
+                            }
+                            const filename = `智能巡检报告_${taskName}_${rId}_${stamp}.png`;
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url; a.download = filename;
+                            document.body.appendChild(a); a.click(); a.remove();
+                            URL.revokeObjectURL(url);
+                            btn.disabled = false; btn.innerHTML = originalHtml;
+                            showToast('图片已下载', 'success');
+                        }, 'image/png');
+                    })
+                    .catch(err => {
+                        console.error('图片导出失败', err);
+                        btn.disabled = false; btn.innerHTML = originalHtml;
+                        showToast('图片生成失败, 请重试', 'error');
+                    });
+                return;
+            }
+
+            // PDF 导出
+            if (!window.html2pdf) {
+                btn.disabled = false; btn.innerHTML = originalHtml;
+                showToast('PDF 组件未就绪, 请稍后再试', 'error');
+                return;
+            }
+            const filename = `智能巡检报告_${taskName}_${rId}_${stamp}.pdf`;
+            showToast('正在生成 PDF...', 'info');
+
+            const opt = {
+                margin:       [10, 12, 12, 12],
+                filename:     filename,
+                image:        { type: 'jpeg', quality: 0.96 },
+                html2canvas:  { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            html2pdf().set(opt).from(element).save()
+                .then(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    showToast('PDF 已下载', 'success');
+                })
+                .catch(err => {
+                    console.error('PDF 导出失败', err);
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    showToast('PDF 生成失败, 请重试', 'error');
+                });
+        }
+
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    if (this.id === 'report-modal') closeReportModal();
+                    if (this.id === 'media-modal') closeMediaModal();
+                    if (this.id === 'recognition-modal') closeRecognitionModal();
+                }
+            });
+        });
+
+        // ESC 关闭识别结果弹窗
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('recognition-modal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    closeRecognitionModal();
+                } else {
+                    closeMapPopover(true);
+                }
+            }
+        });
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('current-time').innerText = now.toLocaleString('zh-CN', { 
+                year: 'numeric', month: '2-digit', day: '2-digit', 
+                hour: '2-digit', minute: '2-digit', second: '2-digit' 
+            });
+        }, 1000);
+
+        window.onload = () => { 
+            initializeTaskResultsLinks();
+        };
+
+    </script>
+    <script src="platform-store.js?v=20261211-1"></script>
+</body>
+</html>

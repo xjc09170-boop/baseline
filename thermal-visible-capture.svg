@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+  <defs>
+    <linearGradient id="vlBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E2E8F0"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="cabGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="420" fill="url(#vlBg)"/>
+  <!-- Room Floor & Wall Seam -->
+  <line x1="0" y1="364" x2="640" y2="364" stroke="#94A3B8" stroke-width="1.5"/>
+  <!-- Switchgear Cabinet -->
+  <rect x="82" y="42" width="440" height="336" rx="6" fill="url(#cabGrad)" stroke="#64748B" stroke-width="2"/>
+  <line x1="302" y1="42" x2="302" y2="378" stroke="#94A3B8" stroke-width="2"/>
+  <!-- Top Meter & Breaker Panels -->
+  <rect x="112" y="84" width="160" height="86" rx="4" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="130" y="102" width="52" height="32" rx="3" fill="#0F172A"/>
+  <text x="156" y="122" text-anchor="middle" fill="#38BDF8" font-family="ui-monospace,monospace" font-size="11">380V</text>
+  <circle cx="216" cy="118" r="7" fill="#22C55E"/>
+  <circle cx="242" cy="118" r="7" fill="#EF4444"/>
+
+  <rect x="332" y="84" width="160" height="86" rx="4" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="350" y="102" width="52" height="32" rx="3" fill="#0F172A"/>
+  <text x="376" y="122" text-anchor="middle" fill="#F87171" font-family="ui-monospace,monospace" font-size="11">142A</text>
+  <circle cx="436" cy="118" r="7" fill="#EF4444"/>
+  <circle cx="462" cy="118" r="7" fill="#F59E0B"/>
+
+  <!-- Lower Vent & Busbar Inspection Window -->
+  <rect x="112" y="196" width="160" height="146" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="332" y="196" width="160" height="146" rx="4" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.5"/>
+  <!-- Copper Busbar Joint Highlight -->
+  <rect x="374" y="168" width="46" height="34" rx="4" fill="#B45309" opacity="0.22" stroke="#DC2626" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="397" y="160" text-anchor="middle" fill="#DC2626" font-family="-apple-system,PingFang SC,sans-serif" font-size="11" font-weight="600">母排测温点</text>
+
+  <!-- Vent Louvers -->
+  <g stroke="#94A3B8" stroke-width="2" stroke-linecap="round">
+    <line x1="132" y1="224" x2="252" y2="224"/>
+    <line x1="132" y1="242" x2="252" y2="242"/>
+    <line x1="132" y1="260" x2="252" y2="260"/>
+    <line x1="352" y1="224" x2="472" y2="224"/>
+    <line x1="352" y1="242" x2="472" y2="242"/>
+    <line x1="352" y1="260" x2="472" y2="260"/>
+  </g>
+  <!-- HUD Overlay -->
+  <rect x="16" y="14" width="128" height="26" rx="5" fill="rgba(15,23,42,0.72)"/>
+  <text x="26" y="31" fill="#FFFFFF" font-family="-apple-system,PingFang SC,sans-serif" font-size="12" font-weight="600">VL · 可见光抓拍</text>
+  <rect x="16" y="380" width="192" height="24" rx="4" fill="rgba(15,23,42,0.72)"/>
+  <text x="24" y="396" fill="#E2E8F0" font-family="ui-monospace,monospace" font-size="11">1号配电柜 · 4K 可见光通道</text>
+</svg>

@@ -1,0 +1,155 @@
+.al-badge{display:inline-block;padding:2px 7px;border-radius:4px;background:#f2f4f7;color:#475467;font-size:11px;line-height:1.5;white-space:nowrap}
+.al-success{background:#ecfdf3;color:#166534}
+.al-running,.al-pending{background:#eff6ff;color:#1d4ed8}
+.al-partial,.al-timeout{background:#fff7ed;color:#9a3412}
+.al-failed{background:#fef2f2;color:#b91c1c}
+.al-panel{min-width:0;margin-top:10px;padding:12px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;color:#344054;font-size:12px}
+.al-panel li{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.al-panel p{margin:5px 0 0;color:#667085;overflow-wrap:anywhere}
+.al-panel ul{list-style:none;padding:0;margin:8px 0 0}
+.al-panel li{padding:8px 0;border-top:1px solid #edf0f4}
+.al-panel li>strong{min-width:0;overflow-wrap:anywhere}
+.al-panel li>.al-badge{flex:none}
+.al-panel li:last-child{padding-bottom:0}
+.al-layout{display:flex;flex-direction:column;gap:14px;min-height:0}
+.al-lower{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
+.al-lower .al-panel,.al-point-layout .al-panel{margin-top:0}
+.al-capture :is(.img-preview,.img-preview-rec,.stats-alert-image-wrap,.rr-detail-photo),
+#alert-modal .al-capture>div{width:100%;height:auto;aspect-ratio:16/9;position:relative;overflow:hidden;background:#f1f5f9}
+.al-capture img{width:100%;height:100%;object-fit:contain}
+.al-map-view,#modal-grid-map,.al-point-layout #recognition-modal-map-body,.al-lower .stats-alert-map{position:relative;width:100%;height:auto!important;aspect-ratio:16/9;min-height:0}
+.al-map-empty{position:absolute;inset:0;display:grid;place-items:center;color:#667085;font-size:12px}
+#recognition-modal .al-point-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
+.al-point-layout>.detail-col-rec{display:contents}
+.al-point-layout .info-card-rec:first-child{grid-column:1/-1;grid-row:1}
+.al-point-layout .al-capture{grid-column:1/-1;grid-row:2}
+.al-point-layout #recognition-linkage,.al-point-layout #recognition-modal-map-card{grid-row:3}
+#recognition-modal .al-point-layout .info-grid-rec,#stats-alert-content .al-layout .stats-alert-info dl{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+@media(max-width:640px){
+  .al-lower,#recognition-modal .al-point-layout{grid-template-columns:minmax(0,1fr)}
+  .al-point-layout #recognition-linkage,.al-point-layout #recognition-modal-map-card{grid-row:auto}
+}
+.al-point-layout>.detail-col-rec.al-capture{display:flex}
+.al-layout .stats-alert-photo{max-width:none;margin:0;width:100%}
+.al-layout .rr-detail-photo{display:block;min-height:0}
+.al-map-card{border:1px solid #e5e7eb;border-radius:8px;overflow:hidden}
+.al-map-card>strong{display:block;padding:10px 12px;font-size:12px}
+.al-map-card .al-map-view{background-color:#f8fafc;background-image:linear-gradient(#e5e7eb 1px,transparent 1px),linear-gradient(90deg,#e5e7eb 1px,transparent 1px);background-size:20px 20px}
+.al-map-pin{position:absolute;width:12px;height:12px;border-radius:50%;background:#dc2626;transform:translate(-50%,-50%)}
+
+.al-alarm-overlay{position:fixed;inset:0;z-index:1400;display:grid;place-items:center;padding:16px;background:rgba(15,23,42,.42)}
+.al-alarm-overlay[hidden]{display:none}
+.al-alarm-dialog{display:flex;flex-direction:column;width:min(100%,1100px);max-height:calc(100dvh - 32px);min-height:0;overflow:hidden;border-radius:12px;background:#fff;color:#1d2129;box-shadow:0 24px 72px #0f172a33;font-size:13px;line-height:1.5}
+.al-alarm-dialog:focus{outline:none}
+.al-alarm-header{flex:none;padding:14px 20px 12px;border-bottom:1px solid #e5e7eb}
+.al-alarm-heading{display:flex;align-items:center;gap:8px;min-height:32px}
+.al-alarm-heading h2{margin:0;font-size:17px;font-weight:650;line-height:1.35}
+.al-alarm-close{flex:none;width:32px;height:32px;margin-left:auto;border:0;border-radius:6px;background:transparent;color:#667085;font-size:20px;line-height:1;cursor:pointer}
+.al-alarm-close:hover{background:#f2f4f7;color:#1d2129}
+.al-alarm-fields{display:flex;gap:8px 12px;margin:8px 0 0}
+.al-alarm-fields>div{flex:1 1 0;min-width:0}
+.al-alarm-fields>.al-alarm-time{flex:0 0 132px}
+.al-alarm-fields dt{margin:0 0 2px;color:#667085;font-size:11px}
+.al-alarm-fields dd{overflow:hidden;margin:0;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.al-alarm-time dd{font-variant-numeric:tabular-nums}
+.al-alarm-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:stretch;gap:12px;min-height:0;padding:12px 16px;overflow:auto}
+.al-alarm-photo{display:grid;place-items:center;min-width:0;aspect-ratio:16/9;max-height:50vh;overflow:hidden;border:1px solid #e1e6ee;border-radius:8px;background:#f1f5f9;color:#667085}
+.al-alarm-photo>*{grid-area:1/1}
+.al-alarm-photo img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.al-alarm-photo img[hidden]{display:none}
+.al-alarm-photo:has(img:not([hidden]))>span{visibility:hidden}
+.al-thermal-capture{position:relative}
+.al-thermal-capture>img[hidden],
+.al-thermal-capture>img[hidden]~.img-overlay,
+.al-thermal-capture>img:not([hidden])~.no-image-large{display:none}
+.al-thermal-layer,al-thermal-hotspot{position:absolute;inset:0;pointer-events:none}
+al-thermal-hotspot{z-index:1}
+al-thermal-hotspot[hidden]{display:none}
+.al-thermal-dot{position:absolute;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#ef4444;box-shadow:0 0 0 3px #ef444466;transform:translate(-50%,-50%)}
+.al-thermal-label{position:absolute;padding:4px 8px;border-radius:4px;background:#111827e8;color:#fff;font-size:12px;font-weight:600;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.al-alarm-side{display:grid;grid-template-rows:124px minmax(160px,1fr);gap:8px;min-width:0}
+.al-alarm-side .al-panel{display:flex;flex-direction:column;min-height:0;overflow:hidden;margin:0}
+.al-alarm-side .al-panel>header{flex:none}
+.al-alarm-side .al-panel>ul{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.al-alarm-side .al-map-card{display:flex;flex-direction:column;min-height:0}
+.al-alarm-side .al-map-card>strong{border-bottom:1px solid #edf0f4}
+.al-alarm-side .al-map-view{flex:1 1 auto;aspect-ratio:auto;min-height:0}
+.al-alarm-side .al-map-pin{box-shadow:0 0 0 5px #dc262629}
+.al-alarm-footer{display:flex;flex:none;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #e5e7eb;background:#f8fafc}
+.al-alarm-button{min-height:34px;padding:0 12px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#344054;font:inherit;white-space:nowrap;cursor:pointer}
+.al-alarm-button:hover{background:#f2f4f7}
+.al-alarm-button.primary{border-color:#165dff;background:#165dff;color:#fff}
+.al-alarm-button.primary:hover{background:#0f4fd6}
+.al-alarm-button.success{border-color:#16a34a;background:#16a34a;color:#fff}
+.al-alarm-button.success:hover{background:#15803d}
+@media(max-width:850px){.al-alarm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}}
+@media(max-width:620px){.al-alarm-body{grid-template-columns:minmax(0,1fr)}.al-alarm-photo{max-height:none}.al-alarm-side{grid-template-rows:124px 196px}.al-alarm-header{padding-inline:16px}}
+.al-alarm-side-map-only{grid-template-rows:minmax(196px,1fr)}
+
+/* Compact alarm details. The header owns the summary and the body scrolls only on overflow. */
+.al-head-info{flex:0 0 100%;min-width:0;font-size:12px}
+:is(header,.modal-header,#alert-modal-content>div:first-child,#recognition-modal-content>div:first-child):has(>.al-head-info){flex-wrap:wrap;row-gap:6px;padding:10px 16px}
+.al-head-info:empty{display:none}
+.al-head-info :is(.info-card,.info-card-rec,.stats-alert-info){background:transparent;border:0;padding:0;box-shadow:none}
+.al-head-info>#alert-linkage{display:none}
+.al-head-info :is(.info-card-title,.info-card-title-rec,.stats-alert-info h3){display:none}
+.al-head-info :is(.alert-header,.alert-header-rec,.stats-alert-event){margin:0 0 6px;padding:0;border:0;background:none}
+.al-head-info :is(.info-grid,.info-grid-rec,dl){display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px 12px;margin:0}
+.al-head-info :is(.info-grid,.info-grid-rec,dl)>div{min-width:0;overflow-wrap:anywhere}
+.al-head-info dt{margin-bottom:2px}
+#alert-modal-content .al-head-info>div{padding:0;gap:6px;background:transparent;border:0;box-shadow:none}
+#alert-modal-content .al-head-info>div>div:first-child{padding-bottom:4px}
+#alert-modal-content .al-head-info .grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:6px 12px}
+#alert-modal-content .al-head-info .col-span-2{grid-column:auto}
+.al-layout.al-columns,.al-compact-body .al-columns,#recognition-modal .al-point-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}
+.al-columns>.al-lower,.al-columns>.al-side{
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0
+}
+.al-columns>:is(.al-lower,.al-side)>*,
+.al-columns .al-panel,
+#recognition-modal .al-point-layout :is(#recognition-linkage,#recognition-modal-map-card){
+  width:100%;min-width:0;box-sizing:border-box;justify-self:stretch
+}
+.al-side .al-panel{margin:0}
+.al-columns .al-capture,.al-point-layout .al-capture{min-width:0}
+.al-columns .al-capture :is(.img-preview,.img-preview-rec,.stats-alert-image-wrap,.rr-detail-photo),
+#alert-modal .al-capture>div,.al-point-layout .img-preview-rec{max-height:44vh}
+#recognition-modal .al-point-layout{grid-template-rows:auto 1fr}
+#recognition-modal .al-point-layout .al-capture{grid-column:1;grid-row:1/3}
+#recognition-modal .al-point-layout #recognition-linkage{grid-column:2;grid-row:1}
+#recognition-modal .al-point-layout #recognition-modal-map-card{grid-column:2;grid-row:2}
+.al-columns .al-map-view,.al-columns #modal-grid-map,.al-columns .stats-alert-map,.al-point-layout #recognition-modal-map-body{max-height:22vh}
+#alert-modal-content .al-layout,.al-compact-body,#stats-alert-content:has(.al-columns),.rr-detail-content:has(.al-columns){min-height:0;padding:12px 16px;overflow:auto}
+@media(max-width:640px){
+  .al-layout.al-columns,.al-compact-body .al-columns,#recognition-modal .al-point-layout{grid-template-columns:minmax(0,1fr)}
+  #recognition-modal .al-point-layout :is(.al-capture,#recognition-linkage,#recognition-modal-map-card){grid-column:auto;grid-row:auto}
+}
+
+.al-head-info .al-fields{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 12px}
+.al-head-info .al-fields dt,.al-head-info .al-fields .lbl{margin:0 0 2px;color:#667085;font-size:11px}
+.al-head-info .al-fields dd{margin:0;color:#1d2129;font-size:12px}
+.al-head-info .al-fields>div:not(.reading-row-rec){grid-column:auto!important}
+.al-columns .al-capture :is(.img-preview,.stats-alert-image-wrap,.rr-detail-photo),
+#alert-modal .al-capture>div,.al-point-layout .img-preview-rec{max-height:min(52vh,480px)}
+@media(max-width:850px){.al-head-info .al-fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.al-head-info .al-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Match the right column to the capture height, with the map taking spare room. */
+.al-panel > header{padding:0 0 8px;border:0;border-bottom:1px solid #edf0f4;background:transparent}
+.al-panel ul{margin-top:4px}
+.al-panel li{padding-block:6px}
+.al-panel li:first-child{border-top:0}
+.al-side>.info-card,.al-lower>.al-map-card,.al-lower>.stats-alert-map-section,#recognition-modal .al-point-layout #recognition-modal-map-card{
+  display:flex;flex-direction:column;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;background:#fff
+}
+.al-lower>.stats-alert-map-section h3{margin:0;padding:10px 12px;border-bottom:1px solid #edf0f4}
+.al-lower>.stats-alert-map-section .stats-alert-map{border:0;border-radius:0}
+@media(min-width:641px){
+  .al-columns>.al-lower,.al-columns>.al-side{align-self:stretch}
+  .al-columns>.al-lower>:last-child,.al-columns>.al-side>:last-child{flex:1 0 auto;min-height:0}
+  #recognition-modal .al-point-layout #recognition-modal-map-card{align-self:stretch}
+  .al-columns :is(.al-map-view,#modal-grid-map,.stats-alert-map),
+  #recognition-modal .al-point-layout #recognition-modal-map-body{
+    flex:1 0 auto;max-height:none;aspect-ratio:auto;min-height:clamp(110px,18vh,180px)
+  }
+}
