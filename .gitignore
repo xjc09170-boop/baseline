@@ -4,3 +4,7 @@ node_modules/
 .env.*
 *.log
 .cache/
+deploy/*.pid
+deploy/.public-tunnel.url
+deploy/auto-sync.pid
+deploy/auto-sync.log
