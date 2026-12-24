@@ -68,40 +68,52 @@ def snapshot_tree() -> dict[str, tuple[int, int]]:
     return snap
 
 
+def has_unpushed_commits() -> bool:
+    res = run_git("rev-list", "--count", "@{u}..HEAD")
+    return res.returncode == 0 and int((res.stdout or "0").strip() or "0") > 0
+
+
+def push_with_retry(project_label: str, desc: str, retries: int = 3) -> bool:
+    last_err = ""
+    for attempt in range(1, retries + 1):
+        push_res = run_git("push", "origin", "main")
+        if push_res.returncode == 0:
+            log(f"Successfully pushed ({desc}) to origin/main")
+            notify(f"{project_label} 已同步", f"已自动推送 {desc}，约 1 分钟后线上更新")
+            return True
+        last_err = push_res.stderr.strip() or push_res.stdout.strip()
+        log(f"git push attempt {attempt}/{retries} failed: {last_err}")
+        if attempt < retries:
+            time.sleep(5)
+    notify(f"{project_label} 同步失败", "git push 重试失败，请查看 deploy/auto-sync.log")
+    return False
+
+
 def sync_now(project_label: str) -> bool:
     status = run_git("status", "--porcelain")
     if status.returncode != 0:
         log(f"git status failed: {status.stderr.strip()}")
         return False
     changed = [line for line in status.stdout.splitlines() if line.strip()]
-    if not changed:
-        return True
+    if changed:
+        log(f"Detected {len(changed)} changed item(s), committing and pushing...")
+        add_res = run_git("add", "-A")
+        if add_res.returncode != 0:
+            log(f"git add failed: {add_res.stderr.strip()}")
+            return False
 
-    log(f"Detected {len(changed)} changed item(s), committing and pushing...")
-    add_res = run_git("add", "-A")
-    if add_res.returncode != 0:
-        log(f"git add failed: {add_res.stderr.strip()}")
-        return False
+        diff_res = run_git("diff", "--cached", "--quiet")
+        if diff_res.returncode != 0:
+            ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            commit_res = run_git("commit", "-m", f"auto: sync prototype {ts}")
+            if commit_res.returncode != 0:
+                log(f"git commit failed: {commit_res.stderr.strip()}")
+                return False
+        return push_with_retry(project_label, f"{len(changed)} 项变更")
 
-    diff_res = run_git("diff", "--cached", "--quiet")
-    if diff_res.returncode == 0:
-        return True
-
-    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    commit_res = run_git("commit", "-m", f"auto: sync prototype {ts}")
-    if commit_res.returncode != 0:
-        log(f"git commit failed: {commit_res.stderr.strip()}")
-        return False
-
-    push_res = run_git("push", "origin", "main")
-    if push_res.returncode != 0:
-        err = push_res.stderr.strip() or push_res.stdout.strip()
-        log(f"git push failed: {err}")
-        notify(f"{project_label} 同步失败", "git push 失败，请查看 deploy/auto-sync.log")
-        return False
-
-    log(f"Successfully pushed {len(changed)} item(s) to origin/main")
-    notify(f"{project_label} 已同步", f"已自动推送 {len(changed)} 项变更，约 1 分钟后线上更新")
+    if has_unpushed_commits():
+        log("Found unpushed local commit(s), retrying push...")
+        return push_with_retry(project_label, "未推送提交")
     return True
 
 
