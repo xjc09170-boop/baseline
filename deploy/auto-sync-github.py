@@ -43,13 +43,17 @@ def notify(title: str, message: str) -> None:
         pass
 
 
-def run_git(*args: str) -> subprocess.CompletedProcess:
+def run_git_in(repo_dir: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["git", *args],
-        cwd=str(REPO_DIR),
+        cwd=str(repo_dir),
         capture_output=True,
         text=True,
     )
+
+
+def run_git(*args: str) -> subprocess.CompletedProcess:
+    return run_git_in(REPO_DIR, *args)
 
 
 def snapshot_tree() -> dict[str, tuple[int, int]]:
@@ -89,12 +93,54 @@ def push_with_retry(project_label: str, desc: str, retries: int = 3) -> bool:
     return False
 
 
-def sync_now(project_label: str) -> bool:
+def sync_downstream(downstream_dir: Path) -> bool:
+    if not downstream_dir.exists() or not (downstream_dir / ".git").exists():
+        log(f"Downstream repo not found, skipping: {downstream_dir}")
+        return False
+
+    log(f"Syncing downstream repo: {downstream_dir.name} ...")
+    # Save any pending uncommitted local edits in downstream so merge is clean
+    st = run_git_in(downstream_dir, "status", "--porcelain")
+    if st.returncode == 0 and any(line.strip() for line in st.stdout.splitlines()):
+        run_git_in(downstream_dir, "add", "-A")
+        diff_res = run_git_in(downstream_dir, "diff", "--cached", "--quiet")
+        if diff_res.returncode != 0:
+            ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            run_git_in(downstream_dir, "commit", "-m", f"auto: save local changes before baseline sync {ts}")
+
+    fetch_res = run_git_in(downstream_dir, "fetch", "baseline")
+    if fetch_res.returncode != 0:
+        log(f"Downstream git fetch failed: {fetch_res.stderr.strip()}")
+        return False
+
+    merge_res = run_git_in(downstream_dir, "merge", "baseline/main", "--no-edit")
+    if merge_res.returncode != 0:
+        log(f"Downstream merge conflict, aborting: {merge_res.stderr.strip() or merge_res.stdout.strip()}")
+        run_git_in(downstream_dir, "merge", "--abort")
+        notify(f"{downstream_dir.name} 同步冲突", "从 ui优化统一版 合并时发生冲突，已自动取消合并，请手动处理")
+        return False
+
+    # Push downstream to its own origin/main
+    for attempt in range(1, 4):
+        push_res = run_git_in(downstream_dir, "push", "origin", "main")
+        if push_res.returncode == 0:
+            log(f"Successfully synced & pushed downstream ({downstream_dir.name}) to origin/main")
+            notify(f"{downstream_dir.name} 已联动同步", "已自动合并基线更新并推送到 GitHub")
+            return True
+        log(f"Downstream push attempt {attempt}/3 failed: {push_res.stderr.strip() or push_res.stdout.strip()}")
+        if attempt < 3:
+            time.sleep(5)
+    notify(f"{downstream_dir.name} 推送失败", "已合并基线更新，但推送 GitHub 失败")
+    return False
+
+
+def sync_now(project_label: str, downstream_dirs: list[Path] | None = None) -> bool:
     status = run_git("status", "--porcelain")
     if status.returncode != 0:
         log(f"git status failed: {status.stderr.strip()}")
         return False
     changed = [line for line in status.stdout.splitlines() if line.strip()]
+    pushed = False
     if changed:
         log(f"Detected {len(changed)} changed item(s), committing and pushing...")
         add_res = run_git("add", "-A")
@@ -109,20 +155,42 @@ def sync_now(project_label: str) -> bool:
             if commit_res.returncode != 0:
                 log(f"git commit failed: {commit_res.stderr.strip()}")
                 return False
-        return push_with_retry(project_label, f"{len(changed)} 项变更")
-
-    if has_unpushed_commits():
+        pushed = push_with_retry(project_label, f"{len(changed)} 项变更")
+        if not pushed:
+            return False
+    elif has_unpushed_commits():
         log("Found unpushed local commit(s), retrying push...")
-        return push_with_retry(project_label, "未推送提交")
+        pushed = push_with_retry(project_label, "未推送提交")
+        if not pushed:
+            return False
+
+    if pushed and downstream_dirs:
+        for d in downstream_dirs:
+            sync_downstream(d)
     return True
 
 
 def main() -> None:
-    project_label = sys.argv[1] if len(sys.argv) > 1 else REPO_DIR.name
-    once = "--once" in sys.argv
+    args = sys.argv[1:]
+    once = False
+    downstream_dirs: list[Path] = []
+    positional: list[str] = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--once":
+            once = True
+            i += 1
+        elif args[i] == "--downstream" and i + 1 < len(args):
+            downstream_dirs.append(Path(args[i + 1]).resolve())
+            i += 2
+        else:
+            positional.append(args[i])
+            i += 1
+
+    project_label = positional[0] if positional else REPO_DIR.name
 
     if once:
-        ok = sync_now(project_label)
+        ok = sync_now(project_label, downstream_dirs)
         sys.exit(0 if ok else 1)
 
     DEPLOY_DIR.mkdir(parents=True, exist_ok=True)
@@ -141,7 +209,9 @@ def main() -> None:
     signal.signal(signal.SIGINT, cleanup)
 
     log(f"Auto-sync watcher started for {project_label} ({REPO_DIR})")
-    sync_now(project_label)
+    if downstream_dirs:
+        log("Downstream sync targets: " + ", ".join(str(d) for d in downstream_dirs))
+    sync_now(project_label, downstream_dirs)
 
     prev = snapshot_tree()
     dirty_since: float | None = None
@@ -154,7 +224,7 @@ def main() -> None:
             dirty_since = time.monotonic()
         elif dirty_since is not None and (time.monotonic() - dirty_since) >= DEBOUNCE_SECONDS:
             dirty_since = None
-            sync_now(project_label)
+            sync_now(project_label, downstream_dirs)
             prev = snapshot_tree()
 
 
