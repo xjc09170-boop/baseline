@@ -1556,6 +1556,7 @@
   <link rel="stylesheet" href="patrol-ui.css?v=20261016-1">
   <script defer src="patrol-ui.js?v=20261016-1"></script>
     <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+<link rel="stylesheet" href="teleop-charging.css">
 </head>
 <body data-ui="true" data-patrol-ui="remote" data-ui-theme="dark">
 <div class="h-screen w-screen flex flex-col p-3 gap-3">
@@ -1592,7 +1593,8 @@
     </select>
   </div>
   <button id="topMapBtn" class="btn rounded-lg px-2.5 py-1.5 text-xs flex items-center gap-1.5 border border-blue-500/60 text-blue-300" title="打开现场地图（可拖动）" onclick="openMapFloating()"><iconify-icon icon="lucide:map"></iconify-icon>地图</button>
-  <button id="topChargeBtn" class="console-charge-btn rounded-lg px-3 py-1.5 text-xs font-semibold" title="返航充电" onclick="remoteCharge()"><iconify-icon icon="lucide:battery-charging"></iconify-icon>返航充电</button>
+  <button id="topDockBtn" type="button" class="btn rounded-lg border border-blue-500/60 text-blue-300">进桩</button>
+  <button id="topChargeBtn" type="button" class="console-charge-btn rounded-lg">返航充电</button>
   <button class="btn rounded-lg px-2.5 py-1.5 text-xs flex items-center gap-1.5 border border-cyan-500/60 text-cyan-300" title="点云" onclick="openPage('pointcloud')"><iconify-icon icon="lucide:cloud"></iconify-icon>点云</button>
   <button class="btn rounded-lg px-4 py-2 text-sm font-bold flex items-center gap-2 border-2 border-rose-500 bg-rose-500/30 text-rose-100 hover:bg-rose-500/40 transition-all" title="紧急停止机器人" style="animation:emergencyPulse 1.5s ease-in-out infinite;box-shadow:0 0 16px rgba(244,63,94,.6),inset 0 0 12px rgba(244,63,94,.2);" onclick="emergencyStop()"><iconify-icon icon="lucide:octagon-alert" class="text-base"></iconify-icon>急停</button>
   <button class="btn text-xl text-slate-300" id="fullBtn" title="全屏"><iconify-icon icon="lucide:maximize"></iconify-icon></button>
@@ -2018,14 +2020,16 @@ function persist(){
 // 一键启动未启动：除一键启动外，面板操作均不可用，提示"设备未启动，命令下发失败"
 
 // 外部信号：设备连接成功时调用 on=true，断开时调用 on=false
-function setDeviceConnected(on){
+function setDeviceConnected(on, preview = false){
   const wasOn = !!state.deviceConnected;
   state.deviceConnected = !!on;
-  persist();
+  if(!preview) persist();
   updateDeviceStatusUI();
   applyPanelLockState();
   setTopBarOffline(!state.deviceConnected);
   window.teleopSiteMap?.connectionChanged();
+  if(preview) return;
+  window.chargingDemo?.connectionChanged();
   if(!wasOn && on){
     showToast('设备已连接');
   }else if(wasOn && !on){
@@ -2316,7 +2320,7 @@ function monitorBattery(elId, lastKey, label){
 setInterval(()=>{
   if(!state) return;
   // 机器人：前后两块电池各自监控
-  monitorBattery('topBatRobotFront', 'robotFront', '机器人前电池');
+  if(!window.chargingDemo?.previewing()) monitorBattery('topBatRobotFront', 'robotFront', '机器人前电池');
   monitorBattery('topBatRobotRear',  'robotRear',  '机器人后电池');
   // VR：单电池
   const vb = document.getElementById('topBatVR');
@@ -4217,21 +4221,6 @@ function initGasCardDrag(){
 // 启动顶栏气体循环（页面加载即开始）
 startTopGasCycle();
 
-// ============ 返航充电 ============
-// 点击下发充电指令：toast + 语音播报；按钮进入 charging 视觉态 3 秒后复原
-function remoteCharge(){
-  if(window.teleopSiteMap?.isNavigating() || !guardPanel()) return;
-  showToast('已发送返航充电指令');
-  const btn = document.getElementById('topChargeBtn');
-  if(!btn) return;
-  if(btn._chargeTimer) clearTimeout(btn._chargeTimer);
-  btn.classList.add('charging');
-  btn._chargeTimer = setTimeout(()=>{
-    btn.classList.remove('charging');
-    btn._chargeTimer = null;
-  }, 3000);
-}
-
 // ============ 数字机器人图标 ============
 // 图标按钮直接通过 onclick 触发，无需额外脚本
 
@@ -4437,6 +4426,7 @@ function resetLegPosition(){
 window.resetLegPosition = resetLegPosition;
 </script>
 <script src="single-point-navigation-records.js?v=2"></script>
-<script src="teleop-site-map.js?v=3"></script>
+<script src="teleop-site-map.js?v=4"></script>
+<script src="teleop-charging.js"></script>
     <script src="platform-store.js?v=20261211-1"></script>
 </body></html>

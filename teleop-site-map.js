@@ -12,7 +12,7 @@
   const cancelButton = document.getElementById('siteMapCancel');
   const confirm = document.getElementById('siteMapConfirm');
   const navigationStatus = document.getElementById('teleopNavigationStatus');
-  const motionControls = document.querySelectorAll('#directionWasd .direction-key, #topChargeBtn');
+  const motionControls = document.querySelectorAll('#directionWasd .direction-key');
   const device = document.getElementById('currentDeviceName').textContent.trim();
   const records = window.SinglePointNavigationRecords;
 
@@ -32,6 +32,7 @@
   function showNavigationStatus(message, outcome = 'running') {
     clearTimeout(statusTimer);
     for (const control of motionControls) control.disabled = Boolean(activeNavigation);
+    window.chargingDemo?.render();
     navigationStatus.dataset.outcome = outcome;
     navigationStatus.hidden = false;
     navigationStatus.textContent = message;
@@ -84,6 +85,7 @@
   }
 
   function start(nextMode) {
+    if (window.chargingDemo?.blocksNavigation()) return showToast('当前演示场景不可发起导航，请先切换至设备待机');
     if (!state.deviceConnected || activeNavigation || (nextMode === 'navigate') !== located) return;
     mode = nextMode;
     phase = 'point';
@@ -193,6 +195,7 @@
     }
   });
   confirm.onclick = () => {
+    if (window.chargingDemo?.blocksNavigation()) return cancel();
     if (phase !== 'review' || !candidate || !state.deviceConnected) return;
     // Prototype feedback. The production page sends the pose and waits for device status.
     const relocating = mode === 'relocate';

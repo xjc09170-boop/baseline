@@ -1,0 +1,26 @@
+header #topDockBtn,header #topChargeBtn{gap:5px;white-space:nowrap;min-width:94px;padding:0 9px;font-weight:600}
+header #topChargeBtn[hidden],#chargeLabel:empty{display:none!important}
+header #topDockBtn:disabled,header #topChargeBtn:disabled{background:#132237;color:#8295ad;border:1px solid #344861;opacity:1;cursor:not-allowed;transform:none;box-shadow:none}
+#chargeLabel{font-size:12px;font-weight:600;white-space:nowrap}
+#chargePicker{display:inline-flex;align-items:center;gap:5px;border:1px dashed #4c719b;color:#abcdf8;padding:4px 8px;border-radius:6px;background:#122740;white-space:nowrap;font-size:12px;cursor:pointer}
+#chargePicker:hover,#chargePicker[aria-expanded=true]{background:#193c63;color:white;border-color:#73baff}
+#chargeMenu{position:fixed;inset:82px auto auto 24px;margin:0;width:min(562px,96vw);max-height:calc(100vh - 104px);overflow:auto;color:#e0eeff;background:#0a192c;border:1px solid #345677;border-radius:14px;padding:16px;box-shadow:0 16px 50px #0009;font-size:13px;z-index:9999}
+#chargeMenu .chargeHead{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+#chargeMenu h4{margin:14px 0 6px;font-weight:500;color:#8eabc9;font-size:12px}
+#chargeMenu section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#chargeMenu button{cursor:pointer;color:#cbdcf0;border:1px solid transparent;padding:7px 8px;text-align:left;border-radius:6px;line-height:18px;background:#10233b}
+#chargeMenu button:hover,#chargeMenu button:focus-visible{background:#1b3756}
+#chargeMenu button[aria-pressed=true]{background:#123969;border-color:#498fe3;color:white}
+#chargeMenu small{color:#78b5ff;font-variant-numeric:tabular-nums;margin-right:9px}
+#chargeMenu footer{margin-top:12px;color:#98b3cf;font-size:12px}
+header.glass .ml-auto{flex-shrink:0}
+@media(max-width:1650px){
+ header.glass .ml-auto>button:not(#fullBtn){padding:0 7px}
+ header.glass,header.glass .ml-auto{gap:5px}
+ header.glass .chargeBattery{display:grid;grid-template-columns:auto auto;gap:2px 5px}
+ #chargeLabel{grid-column:1/-1;text-align:center}
+}
+@media(max-width:1490px){
+ header.glass{flex-wrap:wrap;height:auto;min-height:68px;padding-block:7px}
+ header.glass .ml-auto{margin-left:auto}
+}
