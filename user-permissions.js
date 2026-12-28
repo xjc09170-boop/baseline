@@ -62,7 +62,7 @@
       {
         "id": "dev_return",
         "name": "设置自主回充",
-        "desc": "修改设备自主回充开关；返航及停止充电的电量阈值由配置中心单独授权。",
+        "desc": "修改设备自主回充开关；低电量回充阈值和任务恢复执行阈值由配置中心单独授权。",
         "dependencies": [
           "dev_view"
         ],
@@ -468,7 +468,7 @@
       {
         "id": "config_return_view",
         "name": "查看设备返航配置",
-        "desc": "查看低电量返航阈值及自主充电停止阈值。",
+        "desc": "查看低电量回充阈值及任务恢复执行阈值。",
         "dependencies": [],
         "defaultEnabled": true,
         "shortDesc": "查看返航与充电电量阈值"
@@ -476,12 +476,12 @@
       {
         "id": "config_return_edit",
         "name": "管理设备返航配置",
-        "desc": "设置低电量返航阈值、自主充电停止阈值；与设备自主回充开关分别授权。",
+        "desc": "设置低电量回充阈值、任务恢复执行阈值；与设备自主回充开关分别授权。",
         "dependencies": [
           "config_return_view"
         ],
         "defaultEnabled": true,
-        "shortDesc": "设置返航与停止充电阈值"
+        "shortDesc": "设置低电量回充阈值和任务恢复执行阈值"
       }
     ]
   },

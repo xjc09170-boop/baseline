@@ -534,8 +534,8 @@
             detailLibraryId: null,
 
             // 设备返航与充电阈值 (统一一组, 全设备适用)
-//   low:       低电量返航阈值 - 电量低于此值时自动返航
-//   chargeStop: 自主充电停止阈值 - 电量充到此值后自动停止充电 (必须 > low)
+//   low:       低电量回充阈值 - 电量低于此值时自动返航
+//   chargeStop: 任务恢复执行阈值 - 中途回充至此值后恢复原任务 (必须 > low)
             deviceReturn: DeviceReturnSettings.read(),
 
             // 当前上传的音频文件临时存储
@@ -1441,7 +1441,7 @@ function moveDeviceToSelected(deviceName) {
             const scope = state.activeSub === 'types' ? 'types' : state.activeMain;
             const sVal = document.getElementById('searchInput')?.value.trim().toLowerCase() || '';
 
-            // === 0. 设备返航 - 低电量/充电停止阈值 (单卡片配置, 不是列表) ===
+            // === 0. 设备返航 - 低电量/任务恢复执行阈值 (单卡片配置, 不是列表) ===
             if (state.activeMain === 'device-return') {
                 thead.innerHTML = '';
                 paginationArea.innerHTML = '';
@@ -1452,8 +1452,8 @@ function moveDeviceToSelected(deviceName) {
                         <td style="padding:32px;">
                             <div style="max-width:560px;">
                                 <div>
-                                    <h3 style="font-size:15px; font-weight:600; color:#111827; margin-bottom:4px;">设备低电量返航阈值</h3>
-                                    <p style="font-size:13px; color:#6b7280; margin-bottom:20px;">所有受控设备电量低于该阈值时，系统将自动中断任务并返回最近充电桩。</p>
+                                    <h3 style="font-size:15px; font-weight:600; color:#111827; margin-bottom:4px;">低电量回充阈值</h3>
+                                    <p style="font-size:13px; color:#6b7280; margin-bottom:20px;">任务执行过程中，当设备电量低于该阈值时，设备将自动返回充电桩充电。</p>
                                     <div style="display:flex; align-items:center; gap:12px;">
                                         <input type="number" id="battery-low-input" min="5" max="95" step="1" value="${low}" style="width:90px; padding:8px 10px; font-size:14px; border:1px solid #d1d5db; border-radius:6px; outline:none; color:#111827; background:#fff; text-align:center;">
                                         <span style="font-size:14px; color:#374151;">%</span>
@@ -1465,14 +1465,14 @@ function moveDeviceToSelected(deviceName) {
                                 <hr style="margin:28px 0; border:none; border-top:1px dashed #e5e7eb;">
 
                                 <div>
-                                    <h3 style="font-size:15px; font-weight:600; color:#111827; margin-bottom:4px;">自主充电停止阈值</h3>
-                                    <p style="font-size:13px; color:#6b7280; margin-bottom:20px;">自主充电模式下，设备电量充至该阈值后自动停止充电；若仍有任务，将继续执行后续任务。</p>
+                                    <h3 style="font-size:15px; font-weight:600; color:#111827; margin-bottom:4px;">任务恢复执行阈值</h3>
+                                    <p style="font-size:13px; color:#6b7280; margin-bottom:20px;">任务执行过程中因低电量自动回充时，设备电量达到该阈值后，将自动离桩并继续执行原任务。任务结束后的回充不受该阈值限制。</p>
                                     <div style="display:flex; align-items:center; gap:12px;">
                                         <input type="number" id="battery-chargestop-input" min="50" max="100" step="1" value="${chargeStop}" style="width:90px; padding:8px 10px; font-size:14px; border:1px solid #d1d5db; border-radius:6px; outline:none; color:#111827; background:#fff; text-align:center;">
                                         <span style="font-size:14px; color:#374151;">%</span>
                                         <span style="margin-left:auto; font-size:12px; color:#9ca3af;">当前阈值：<b id="battery-chargestop-current" style="color:#374151; font-weight:600;">${chargeStop}</b>%</span>
                                     </div>
-                                    <div style="margin-top:12px; font-size:12px; color:#9ca3af;">取值范围 50%～100%，建议 70%～90%，且必须高于返航阈值 ${low}%</div>
+                                    <div style="margin-top:12px; font-size:12px; color:#9ca3af;">取值范围 50%～100%，建议 70%～90%，且必须高于低电量回充阈值 <span id="battery-limit-low">${low}</span>%</div>
                                 </div>
 
                                 <div style="margin-top:28px; padding-top:20px; border-top:1px dashed #e5e7eb; display:flex; justify-content:flex-end;">
@@ -3580,21 +3580,21 @@ function moveDeviceToSelected(deviceName) {
         }
 
         // ============== 设备返航 - 统一保存阈值 ==============
-        // 同时校验并保存两个阈值: 低电量返航阈值 + 自主充电停止阈值
+        // 同时校验并保存两个阈值: 低电量回充阈值 + 任务恢复执行阈值
         function saveDeviceReturnConfig() {
-            // 1. 校验低电量返航阈值
+            // 1. 校验低电量回充阈值
             const lowRaw = document.getElementById('battery-low-input').value;
             const lowVal = parseInt(lowRaw, 10);
-            if (lowRaw === '' || isNaN(lowVal)) { alert('请输入有效的低电量返航阈值'); return; }
-            if (lowVal < 5 || lowVal > 95) { alert('低电量返航阈值范围 5% ~ 95%'); return; }
+            if (lowRaw === '' || isNaN(lowVal)) { alert('请输入有效的低电量回充阈值'); return; }
+            if (lowVal < 5 || lowVal > 95) { alert('低电量回充阈值范围 5% ~ 95%'); return; }
 
-            // 2. 校验充电停止阈值
+            // 2. 校验任务恢复执行阈值
             const stopRaw = document.getElementById('battery-chargestop-input').value;
             const stopVal = parseInt(stopRaw, 10);
-            if (stopRaw === '' || isNaN(stopVal)) { alert('请输入有效的自主充电停止阈值'); return; }
-            if (stopVal < 50 || stopVal > 100) { alert('自主充电停止阈值范围 50% ~ 100%'); return; }
+            if (stopRaw === '' || isNaN(stopVal)) { alert('请输入有效的任务恢复执行阈值'); return; }
+            if (stopVal < 50 || stopVal > 100) { alert('任务恢复执行阈值范围 50% ~ 100%'); return; }
             if (stopVal <= lowVal) {
-                alert(`充电停止阈值 (${stopVal}%) 必须高于「低电量返航阈值」(${lowVal}%)\n\n请调整后重试`);
+                alert(`任务恢复执行阈值 (${stopVal}%) 必须高于「低电量回充阈值」(${lowVal}%)\n\n请调整后重试`);
                 return;
             }
 
@@ -3603,7 +3603,7 @@ function moveDeviceToSelected(deviceName) {
             try {
                 DeviceReturnSettings.save(settings);
             } catch {
-                alert('无法保存返航和充电阈值，请检查浏览器存储权限。');
+                alert('无法保存低电量回充阈值和任务恢复执行阈值，请检查浏览器存储权限。');
                 return;
             }
             state.deviceReturn = settings;
@@ -3611,9 +3611,10 @@ function moveDeviceToSelected(deviceName) {
             const elLow = document.getElementById('battery-current');
             const elStop = document.getElementById('battery-chargestop-current');
             if (elLow) elLow.textContent = lowVal;
+            document.getElementById('battery-limit-low').textContent = lowVal;
             if (elStop) elStop.textContent = stopVal;
 
-            showToast(`配置已保存: 低电量返航 ${lowVal}% · 自主充电停止 ${stopVal}%`, 'success');
+            showToast(`配置已保存，低电量回充阈值 ${lowVal}% · 任务恢复执行阈值 ${stopVal}%`, 'success');
         }
 
         // 通用 Modal 逻辑

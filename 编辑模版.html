@@ -153,7 +153,6 @@
   <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
   <script defer src="patrol-ui.js?v=20261016-1"></script>
 <link rel="stylesheet" href="observation-linkage.css">
-<script src="device-return-settings.js"></script>
 <script src="task-template-copies.js"></script>
     <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
 </head>
@@ -452,15 +451,12 @@
                             <span aria-hidden="true" class="pointer-events-none absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4"></span>
                         </span>
                     </label>
-                    <div id="returnChargeFields" class="hidden mt-3 grid grid-cols-[minmax(0,1fr)_112px] gap-3 rounded-md border border-light-2 bg-gray-50 p-2.5">
+                    <div id="returnChargeFields" class="hidden mt-3 grid grid-cols-1 gap-2 rounded-md border border-light-2 bg-gray-50 p-2.5">
                         <label class="min-w-0 text-dark-2">
                             <span class="block mb-1.5 font-medium">回充充电桩</span>
                             <select id="returnChargeStation" class="input-std h-8 w-full py-1 bg-white" onchange="selectReturnChargeStation(this.value)"></select>
                         </label>
-                        <div class="min-w-0 text-dark-2">
-                            <span class="block mb-1.5 whitespace-nowrap font-medium">自主充电停止阈值</span>
-                            <span id="returnChargeThresholdValue" class="flex h-8 items-center rounded-md border border-light-2 bg-light-1 px-2 font-bold text-dark"></span>
-                        </div>
+                        <p class="text-xs leading-5 text-dark-2">全部轮次结束后回充。返航或充电期间，设备可直接执行新任务，无需等待电量达到任务恢复执行阈值。</p>
                     </div>
                 </div>
 
@@ -1002,11 +998,6 @@
         });
         window.addEventListener('resize', () => returnChargePanel.hidePopover());
         window.addEventListener('resize', resizeCanvas);
-        window.addEventListener('storage', event => {
-            if (event.key !== DeviceReturnSettings.key) return;
-            renderReturnChargeSettings();
-            renderList();
-        });
         initSettingsUI();
 
         document.getElementById('deviceSelector').addEventListener('change', (e) => {
@@ -2206,7 +2197,7 @@
 
                     ${isCharge ? `
                     <div class="flex items-center gap-1.5 text-xs text-dark-2">
-                        <i class="fa fa-battery-three-quarters text-light-3" aria-hidden="true"></i>充电至 ${DeviceReturnSettings.read().chargeStop}%
+                        <i class="fa fa-battery-three-quarters text-light-3" aria-hidden="true"></i>返航及充电期间可执行新任务
                     </div>
                     ` : `
                     <div class="bg-primary/5 rounded p-2.5 border border-primary/20">
@@ -3350,7 +3341,6 @@
         ).join('');
         const point = appState.points.at(-1);
         select.value = point?.chargeStationId || '';
-        document.getElementById('returnChargeThresholdValue').textContent = DeviceReturnSettings.read().chargeStop + '%';
     }
 
     function removeReturnChargePoint() {
