@@ -33,7 +33,6 @@
   header.offline [data-telemetry-svg] rect[fill="#34d399"],
   header.offline [data-telemetry-svg] rect[stroke="#34d399"]{fill:#475569!important;stroke:#475569!important}
   header.offline [data-telemetry-svg] rect[fill="rgba(8,22,39,0.55)"]{fill:rgba(8,22,39,0.55)!important}
-  #topGait{display:inline-block;min-width:40px;padding:0 6px;text-align:left}
   /* 通用提示弹窗 */
   .alert-backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   .alert-modal{animation:alertIn .2s ease}
@@ -1567,9 +1566,6 @@
 <div class="flex items-center gap-1.5 justify-center"><svg data-telemetry-svg width="28" height="14" viewBox="0 0 32 14" xmlns="http://www.w3.org/2000/svg" class="shrink-0"><rect x="0.75" y="0.75" width="26" height="12.5" rx="2" fill="rgba(8,22,39,0.55)" stroke="#34d399" stroke-width="1.2"/><rect x="27.5" y="4.5" width="3" height="5" rx="0.8" fill="#34d399"/><rect x="2" y="2" width="17.16" height="10" rx="1" fill="#34d399"/></svg><span class="text-xs whitespace-nowrap"><b class="text-emerald-400" data-telemetry id="topBatRobotFront">78%</b></span></div>
 <div class="flex items-center gap-1.5 text-xs whitespace-nowrap"><iconify-icon class="text-cyan-300 text-sm" icon="lucide:signal"></iconify-icon><span class="text-slate-400">网络</span><b class="text-cyan-300" data-telemetry id="topNet">5G</b></div>
 <div class="h-7 w-px bg-slate-700"></div>
-<!-- 步态（与控制台同步） -->
-<div class="text-xs"><span class="tiny-label block">步态</span><b data-telemetry id="topGait">平地斜坡</b></div>
-<div class="h-7 w-px bg-slate-700"></div>
 <!-- 气体（顶栏按钮：循环显示数据；点击弹出全部气体卡片弹窗） -->
 <button id="topGasBtn" class="gas-top-btn" title="气体传感器 · 点击查看全部" onclick="toggleGasFloating()">
   <iconify-icon id="topGasIcon" icon="lucide:wind"></iconify-icon>
@@ -2061,12 +2057,10 @@ function setTopBarOffline(offline){
     setText('topBatRobotFront', '--%');
     setText('topBatRobotRear', '--%');
     setText('topNet',        '--');
-    setText('topGait',       '--');
   }else{
     setText('topBatRobotFront', TOP_BAR_DEFAULT.topBatRobotFront);
     setText('topBatRobotRear',  TOP_BAR_DEFAULT.topBatRobotRear);
     setText('topNet',        TOP_BAR_DEFAULT.topNet);
-    setText('topGait', state.gait);
   }
 }
 
@@ -2814,7 +2808,6 @@ function updateD2MaxFieldUI(field){
     });
     updateD2MaxSpeedUI();
   }
-  if(field === 'gait') setText('topGait', state.deviceConnected ? selected : '--');
 }
 
 // X 快捷键：按控制台显示顺序循环切换姿态。
@@ -4431,6 +4424,6 @@ window.resetLegPosition = resetLegPosition;
 </script>
 <script src="single-point-navigation-records.js?v=2"></script>
 <script src="teleop-site-map.js?v=4"></script>
-<script src="teleop-charging.js"></script>
+<script src="teleop-charging.js?v=2"></script>
     <script src="platform-store.js?v=20261211-1"></script>
 </body></html>

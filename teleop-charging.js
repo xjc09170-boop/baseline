@@ -88,7 +88,8 @@
     picker.textContent=preview?'状态演示 '+String(current).padStart(2,'0')+' ▾':'状态演示 ▾';
     picker.title='当前场景 · '+title+'（仅原型演示）';
     menu.querySelectorAll('[data-scene]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.scene)===current));
-    const fallback=[7,23,24].includes(current)?'进退桩':current===14?'退桩':
+    // 无法确认是否在桩时使用禁用的进桩按钮，等待状态同步。
+    const fallback=current===14?'退桩':
       ['进桩中','退桩中'].includes(status)?status:'进桩';
     button(dock,blue,fallback,reason);
     home.hidden=[19,20,21].includes(origin);

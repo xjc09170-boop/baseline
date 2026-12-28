@@ -34,7 +34,6 @@
   header.offline [data-telemetry-svg] rect[stroke="#34d399"]{fill:#475569!important;stroke:#475569!important}
   header.offline [data-telemetry-svg] rect[fill="rgba(8,22,39,0.55)"]{fill:rgba(8,22,39,0.55)!important}
   /* 顶栏显示：控制模式 / 步态 两模块一致宽度 + 左对齐（避免切换步态时宽度跳动） */
-  #topControlMode,#topGait{display:inline-block;min-width:40px;padding:0 6px;text-align:left}
   /* 通用提示弹窗 */
   .alert-backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   .alert-modal{animation:alertIn .2s ease}
@@ -1596,23 +1595,7 @@
 <div class="flex items-center gap-1.5" id="deviceStatusBtn" title="点击切换设备连接状态（演示）" onclick="toggleDeviceConnected()"><div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" id="deviceStatusDot"></div><div><div class="font-semibold tracking-wide" id="currentDeviceName">Arcvideo_D1MAX_001</div><div class="text-[10px] text-emerald-400" id="deviceStatusText">ONLINE · 已连接</div></div></div>
 <div class="h-7 w-px bg-slate-700"></div>
 <div class="flex items-center gap-1.5 justify-center"><svg data-telemetry-svg width="28" height="14" viewBox="0 0 32 14" xmlns="http://www.w3.org/2000/svg" class="shrink-0"><rect x="0.75" y="0.75" width="26" height="12.5" rx="2" fill="rgba(8,22,39,0.55)" stroke="#34d399" stroke-width="1.2"/><rect x="27.5" y="4.5" width="3" height="5" rx="0.8" fill="#34d399"/><rect x="2" y="2" width="17.16" height="10" rx="1" fill="#34d399"/></svg><span class="text-xs whitespace-nowrap"><b class="text-emerald-400" data-telemetry id="topBatRobotFront">78%</b></span></div>
-<!-- 网络 / 指令延时：合并为上下两行；紧邻上下行速率，同为两行结构 -->
-<div class="flex items-center gap-4">
-  <div class="flex flex-col gap-1 justify-center text-xs whitespace-nowrap">
-    <div class="flex items-center gap-1.5"><iconify-icon class="text-cyan-300 text-sm" icon="lucide:signal"></iconify-icon><span class="text-slate-400">网络</span><b class="text-cyan-300" data-telemetry id="topNet">5G</b></div>
-    <div class="flex items-center gap-1.5"><iconify-icon class="text-emerald-400 text-sm" icon="lucide:timer"></iconify-icon><span class="text-slate-400">延时</span><b class="font-mono text-emerald-400" data-telemetry id="topLatency">23<small class="text-slate-400 ml-0.5">ms</small></b></div>
-  </div>
-  <div class="flex flex-col gap-1 justify-center text-xs whitespace-nowrap font-mono">
-    <div class="flex items-center gap-1.5"><span class="text-emerald-400 font-bold text-sm leading-none" data-telemetry>↓</span><b class="text-slate-200" data-telemetry id="topDownSpeed">12.4</b><small class="text-slate-400">Mbps</small></div>
-    <div class="flex items-center gap-1.5"><span class="text-amber-300 font-bold text-sm leading-none" data-telemetry>↑</span><b class="text-slate-200" data-telemetry id="topUpSpeed">3.8</b><small class="text-slate-400">Mbps</small></div>
-  </div>
-</div>
-<div class="h-7 w-px bg-slate-700"></div>
-<!-- 控制模式（与控制台同步） -->
-<div class="flex items-center gap-1.5"><div class="text-xs"><span class="tiny-label block">控制模式</span><b data-telemetry id="topControlMode">通用模式</b></div>
-<div class="h-7 w-px bg-slate-700"></div>
-<!-- 步态（与控制台同步） -->
-<div class="text-xs"><span class="tiny-label block">步态</span><b data-telemetry id="topGait">基础</b></div>
+<div class="flex items-center gap-1.5 text-xs whitespace-nowrap"><iconify-icon class="text-cyan-300 text-sm" icon="lucide:signal"></iconify-icon><span class="text-slate-400">网络</span><b class="text-cyan-300" data-telemetry id="topNet">5G</b></div>
 <div class="h-7 w-px bg-slate-700"></div>
 <!-- 气体（顶栏按钮：循环显示数据；点击弹出全部气体卡片弹窗） -->
 <button id="topGasBtn" class="gas-top-btn" title="气体传感器 · 点击查看全部" onclick="toggleGasFloating()">
@@ -1625,7 +1608,6 @@
   </span>
   <span class="gas-top-dot" id="topGasDot"></span>
 </button>
-</div>
 <div class="ml-auto flex items-center gap-2">
   <!-- 视角选择 -->
   <div class="h-7 w-px bg-slate-700"></div>
@@ -2063,8 +2045,6 @@ const TOP_BAR_DEFAULT = {
   topBatRobotFront: '78%',
   topBatRobotRear: '78%',
   topNet: '5G',
-  topLatency: '23',
-  topDownSpeed: '12.4', topUpSpeed: '3.8'
 };
 function setText(id, val){ const el = document.getElementById(id); if(el) el.textContent = val; }
 function setHTML(id, html){ const el = document.getElementById(id); if(el) el.innerHTML = html; }
@@ -2075,19 +2055,10 @@ function setTopBarOffline(offline){
     setText('topBatRobotFront', '--%');
     setText('topBatRobotRear', '--%');
     setText('topNet',        '--');
-    setText('topLatency',    '--');
-    setText('topDownSpeed',  '--');
-    setText('topUpSpeed',    '--');
-    setText('topControlMode','--');
-    setText('topGait',       '--');
   }else{
     setText('topBatRobotFront', TOP_BAR_DEFAULT.topBatRobotFront);
     setText('topBatRobotRear',  TOP_BAR_DEFAULT.topBatRobotRear);
     setText('topNet',        TOP_BAR_DEFAULT.topNet);
-    setText('topLatency',    TOP_BAR_DEFAULT.topLatency);
-    setText('topDownSpeed',  TOP_BAR_DEFAULT.topDownSpeed);
-    setText('topUpSpeed',    TOP_BAR_DEFAULT.topUpSpeed);
-    setText('topGait', '基础');
     // 控制模式：从 state 还原
     updateControlModeUI();
   }
@@ -4215,8 +4186,6 @@ function updateControlModeUI(){
   document.querySelectorAll('#consoleModeList .console-mode-btn').forEach(b=>{
     b.classList.toggle('active', b.dataset.mode === state.controlMode);
   });
-  const top = document.getElementById('topControlMode');
-  if(top) top.textContent = state.controlMode || '--';
 }
 
 // ============ 速度档位（3 节点：低速 / 中速 / 高速） ============
@@ -4447,6 +4416,6 @@ window.resetLegPosition = resetLegPosition;
 </script>
 <script src="single-point-navigation-records.js?v=2"></script>
 <script src="teleop-site-map.js?v=4"></script>
-<script src="teleop-charging.js"></script>
+<script src="teleop-charging.js?v=2"></script>
     <script src="platform-store.js?v=20261211-1"></script>
 </body></html>
