@@ -1887,6 +1887,7 @@
 <script>
 // ============ 全局配置与状态 ============
 const STORAGE_KEY = 'wbzn_cockpit_v3';
+let previewConnection = null;
 let runSeconds=5025, powerOn=true, working=true; // 一键启动按钮已移除，默认进入"已启动"状态以保证面板可用
 
 const D2MAX_FIELDS = {
@@ -2012,7 +2013,9 @@ function loadState(){
 }
 
 function persist(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
+  // 演示离线状态只影响当前页面，保留原来的设备连接设置。
+  const saved = previewConnection === null ? state : {...state,deviceConnected:previewConnection};
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); }catch(e){}
 }
 
 // ============ 设备连接 / 面板守卫 ============
@@ -2022,6 +2025,7 @@ function persist(){
 // 外部信号：设备连接成功时调用 on=true，断开时调用 on=false
 function setDeviceConnected(on, preview = false){
   const wasOn = !!state.deviceConnected;
+  previewConnection = preview ? (previewConnection ?? wasOn) : null;
   state.deviceConnected = !!on;
   if(!preview) persist();
   updateDeviceStatusUI();
