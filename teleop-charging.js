@@ -85,6 +85,7 @@
     battery.style.color=tint;fill.setAttribute('fill',tint);
     label.textContent=status;label.style.color=colors[status]||'#60a5fa';
     label.title=current===18?'任务结束后回充，收到新任务可直接结束充电':current===14||current===8||current===7?reason:title;
+    picker.textContent=preview?'状态演示 '+String(current).padStart(2,'0')+' ▾':'状态演示 ▾';
     picker.title='当前场景 · '+title+'（仅原型演示）';
     menu.querySelectorAll('[data-scene]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.scene)===current));
     const fallback=[7,23,24].includes(current)?'进退桩':current===14?'退桩':
@@ -101,10 +102,14 @@
     stop();
     window.teleopSiteMap?.cancel();
     preview=!reset;
-    if(reset) next=new URLSearchParams(location.search).get('localization')==='failed'?22:1;
+    if(reset){
+      const connected=previewConnection ?? state.deviceConnected;
+      next=connected?(new URLSearchParams(location.search).get('localization')==='failed'?22:1):23;
+    }
     origin=id=next;
     power=reset?initialPower:rows[id-1][1];
     if((id!==23)!==state.deviceConnected)setDeviceConnected(id!==23,true);
+    if(reset)previewConnection=null;
     render();
   }
   menu.onclick=e=>{
