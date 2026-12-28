@@ -1177,11 +1177,19 @@
         });
         allRecords.sort((a, b) => new Date(b.start.replace(/-/g, '/')) - new Date(a.start.replace(/-/g, '/')));
 
+        // 仅在执行记录中展示，避免将示例写入遥操产生的本地记录。
+        const navigationExample = {
+            rId: 'demo-navigation-01', executionType: 'navigation', taskName: '单点导航（示例）',
+            device: '四足机器狗-Dog01', mapName: '一号厂区总平图', operator: '系统管理员',
+            point: {x: 420, y: 180, angle: 0}, status: '已完成',
+            start: TASK_STATS_DEMO_TODAY + ' 10:32:00', end: TASK_STATS_DEMO_TODAY + ' 10:32:08'
+        };
+
         function getExecutionRecords() {
             const patrolRecords = getTaskLaunches();
             const params = new URLSearchParams(location.search);
             if (params.get('fromStats') === '1' || params.get('taskId')) return patrolRecords;
-            return [...patrolRecords, ...SinglePointNavigationRecords.list()].sort((a, b) => b.start.localeCompare(a.start));
+            return [...patrolRecords, navigationExample, ...SinglePointNavigationRecords.list()].sort((a, b) => b.start.localeCompare(a.start));
         }
 
         function renderTaskList(recordsToRender = getExecutionRecords(), page = 1) {
@@ -1261,7 +1269,7 @@
         }
 
         function showNavigationDetails(recordId) {
-            const record = SinglePointNavigationRecords.read(recordId);
+            const record = recordId === navigationExample.rId ? navigationExample : SinglePointNavigationRecords.read(recordId);
             if (!record) return;
             const dialog = document.getElementById('navigation-record-dialog');
             const {x, y, angle} = record.point;
