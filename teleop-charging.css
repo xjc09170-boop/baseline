@@ -1,4 +1,5 @@
-header #topDockBtn,header #topChargeBtn{gap:5px;white-space:nowrap;min-width:94px;padding:0 9px;font-weight:600}
+header #topDockBtn{white-space:nowrap}
+header #topChargeBtn{gap:5px;white-space:nowrap;min-width:94px;padding:0 9px;font-weight:600}
 header #topChargeBtn[hidden],#chargeLabel:empty{display:none!important}
 header #topDockBtn:disabled,header #topChargeBtn:disabled{background:#132237;color:#8295ad;border:1px solid #344861;opacity:1;cursor:not-allowed;transform:none;box-shadow:none}
 #chargeLabel{font-size:12px;font-weight:600;white-space:nowrap}
