@@ -30,9 +30,6 @@
   .panel-disabled{opacity:.4;cursor:not-allowed!important;filter:grayscale(.4)}
   /* 顶部状态栏离线：设备未连接时，遥操数据全部置灰 + 显示 "--" */
   header.offline [data-telemetry]{color:#475569!important}
-  header.offline [data-telemetry-svg] rect[fill="#34d399"],
-  header.offline [data-telemetry-svg] rect[stroke="#34d399"]{fill:#475569!important;stroke:#475569!important}
-  header.offline [data-telemetry-svg] rect[fill="rgba(8,22,39,0.55)"]{fill:rgba(8,22,39,0.55)!important}
   /* 通用提示弹窗 */
   .alert-backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   .alert-modal{animation:alertIn .2s ease}
@@ -1543,6 +1540,7 @@
   <script defer src="patrol-ui.js?v=20261016-1"></script>
     <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
 <link rel="stylesheet" href="teleop-charging.css?v=3">
+<script src="battery-display.js"></script>
 </head>
 <body data-ui="true" data-patrol-ui="remote" data-ui-theme="dark">
 <div class="h-screen w-screen flex flex-col p-3 gap-3">
@@ -4411,6 +4409,6 @@ window.resetLegPosition = resetLegPosition;
 </script>
 <script src="single-point-navigation-records.js?v=2"></script>
 <script src="teleop-site-map.js?v=5"></script>
-<script src="teleop-charging.js?v=3"></script>
+<script src="teleop-charging.js?v=4"></script>
     <script src="platform-store.js?v=20261211-1"></script>
 </body></html>

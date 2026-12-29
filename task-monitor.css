@@ -93,7 +93,7 @@ body.task-monitor-light .task-monitor-meta>span,body.task-monitor-light .task-mo
 body.task-monitor-light .task-monitor-network b,body.task-monitor-light #currentDeviceName{color:#344054!important}
 body.task-monitor-light #exitBtn{color:#4e5969!important}
 body.task-monitor-light #deviceStatusText{color:#187348!important}
-body.task-monitor-light .task-monitor-battery b{color:#187348!important}
+body.task-monitor-light .task-monitor-battery{background:#102239;border-radius:6px;padding:4px 7px}
 body.task-monitor-light .task-monitor-device-group{border-color:#e5e6eb}
 body.task-monitor-light .task-monitor-state{color:#165dff}
 body.task-monitor-light .task-monitor-state.paused{color:#915900}

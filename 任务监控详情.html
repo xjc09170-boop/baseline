@@ -30,9 +30,6 @@
   .panel-disabled{opacity:.4;cursor:not-allowed!important;filter:grayscale(.4)}
   /* 顶部状态栏离线：设备未连接时，遥操数据全部置灰 + 显示 "--" */
   header.offline [data-telemetry]{color:#475569!important}
-  header.offline [data-telemetry-svg] rect[fill="#34d399"],
-  header.offline [data-telemetry-svg] rect[stroke="#34d399"]{fill:#475569!important;stroke:#475569!important}
-  header.offline [data-telemetry-svg] rect[fill="rgba(8,22,39,0.55)"]{fill:rgba(8,22,39,0.55)!important}
   /* 顶栏显示：控制模式 / 步态 两模块一致宽度 + 左对齐（避免切换步态时宽度跳动） */
   #topControlMode,#topGait{display:inline-block;min-width:40px;padding:0 6px;text-align:left}
   /* 通用提示弹窗 */
@@ -1589,12 +1586,13 @@
 </style>
   <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
   <script defer src="patrol-ui.js?v=20261016-1"></script>
-<link rel="stylesheet" href="task-monitor.css">
+<link rel="stylesheet" href="task-monitor.css?v=2">
 <link rel="stylesheet" href="task-point-tooltip.css">
 <script src="task-point-tooltip.js"></script>
 <link rel="stylesheet" href="point-recognition.css?v=record-labels"><script src="point-recognition.js?v=associated-point"></script><script src="recognition-records-ui.js?v=associated-point"></script><script src="point-recognition-demo.js"></script>
 <link rel="stylesheet" href="alert-linkage-ui.css?v=alarm-panel-height"><script src="alert-linkage-ui.js?v=thermal-value-only"></script>
     <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+<script src="battery-display.js"></script>
 </head>
 <body data-ui="true" data-patrol-ui="remote" data-ui-theme="light">
 <div class="h-screen w-screen flex flex-col p-3 gap-3">

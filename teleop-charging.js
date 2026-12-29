@@ -41,7 +41,7 @@
   ];
   const rows = scenes.flatMap(([,items])=>items);
   const names = {enter:'进桩',exit:'退桩',cancelDock:'取消进桩',cancelExit:'取消退桩',return:'返航充电',cancelReturn:'取消返航'};
-  const colors = {'充电中':'#34d399','已充满':'#34d399','充电异常':'#fb7185','在桩未充':'#fbbf24','状态未知':'#94a3b8'};
+  const colors = BatteryDisplay.statuses;
   const initialMap=window.teleopSiteMap.isLocated()?'ready':'lost';
   let mapMode=initialMap, id=state.deviceConnected?1:19, previousDock=5;
   let power=initialPower, timer, pending='', preview=false;
@@ -85,11 +85,7 @@
     const [title,,status,blue,green,reason]=rows[current-1];
     const level=current>=19?null:power;
     battery.textContent=level==null?'--':level+'%';
-    const fill=group.querySelector('svg rect:last-child');
-    fill.setAttribute('width',22*(level||0)/100);
-    const tint=level==null?'#94a3b8':level<=20?'#fbbf24':'#34d399';
-    battery.style.color=tint;fill.setAttribute('fill',tint);
-    label.textContent=status;label.style.color=colors[status]||'#60a5fa';
+    label.textContent=status;label.style.color=colors[status]||'';
     label.title=current===16?'任务结束后回充，收到新任务可直接结束充电':current===12||current===18||current===17?reason:title;
     picker.textContent=preview?'状态演示 '+String(current).padStart(2,'0')+' ▾':'状态演示 ▾';
     picker.title='当前场景 · '+title+'（仅原型演示）';
