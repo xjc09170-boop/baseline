@@ -1545,7 +1545,7 @@
 <body data-ui="true" data-patrol-ui="remote" data-ui-theme="dark">
 <div class="h-screen w-screen flex flex-col p-3 gap-3">
 <header class="glass relative rounded-xl h-[68px] flex-none px-3 flex items-center gap-2">
-<button id="exitBtn" class="btn flex items-center gap-1.5 border border-rose-500/60 text-rose-300 hover:text-white rounded-lg px-3 py-1.5 text-xs" title="退出驾驶舱" onclick="exitConsole()"><iconify-icon icon="lucide:log-out"></iconify-icon>退出</button>
+<button id="exitBtn" class="btn flex items-center gap-1.5 border border-rose-500/60 text-rose-300 hover:text-white rounded-lg px-3 py-1.5 text-xs" title="退出并返回设备管理" onclick="exitConsole()"><iconify-icon icon="lucide:log-out"></iconify-icon>退出</button>
 <div class="flex items-center gap-1.5" id="deviceStatusBtn" title="点击切换设备连接状态（演示）" onclick="toggleDeviceConnected()"><div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" id="deviceStatusDot"></div><div><div class="font-semibold tracking-wide" id="currentDeviceName">Arcvideo_D2MAX_001</div><div class="text-[10px] text-emerald-400" id="deviceStatusText">ONLINE · 已连接</div></div></div>
 <div class="h-7 w-px bg-slate-700"></div>
 <div class="flex items-center gap-1.5 justify-center"><svg data-telemetry-svg width="28" height="14" viewBox="0 0 32 14" xmlns="http://www.w3.org/2000/svg" class="shrink-0"><rect x="0.75" y="0.75" width="26" height="12.5" rx="2" fill="rgba(8,22,39,0.55)" stroke="#34d399" stroke-width="1.2"/><rect x="27.5" y="4.5" width="3" height="5" rx="0.8" fill="#34d399"/><rect x="2" y="2" width="17.16" height="10" rx="1" fill="#34d399"/></svg><span class="text-xs whitespace-nowrap"><b class="text-emerald-400" data-telemetry id="topBatRobotFront">78%</b></span></div>
@@ -2410,10 +2410,10 @@ window.triggerContact = triggerContact;
 
 // 退出驾驶舱
 async function exitConsole(){
-  if(await PatrolUI.confirm('确认退出驾驶舱？\n当前遥操作链路将断开。')){
-    try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
-    showToast('已退出驾驶舱');
-    // 实际产品此处应跳转登录页或关闭窗口
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+  } finally {
+    window.location.replace('./设备管理-侧边导航统一版.html');
   }
 }
 
