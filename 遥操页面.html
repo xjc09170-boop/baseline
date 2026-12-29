@@ -1563,24 +1563,17 @@
   .view-mode-1 #videoSection1{flex:1 1 auto}
   /* 视角选择按键（顶栏） */
   .view-selector{display:flex;align-items:center;gap:3px}
-  /* 视角下拉选择：与顶栏其他按钮风格统一（rounded-lg、相同内边距、字号 12px） */
-  .view-select{
-    padding:6px 26px 6px 12px;
-    font-size:12px;font-weight:600;line-height:1.4;
-    background:rgba(8,22,39,.85);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    border:1px solid rgba(74,144,226,.55);
-    border-radius:0.5rem;color:#d8e8ff;
-    cursor:pointer;outline:none;
-    box-shadow:0 2px 8px rgba(0,0,0,.45);
-    appearance:none;-webkit-appearance:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%2372b5ff' d='M5 6L0 0h10z'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;
-    background-position:right 9px center;
-    transition:border-color .15s ease,color .15s ease;
+  header #viewCountSelect{
+    appearance:none;-webkit-appearance:none;cursor:pointer;
+    box-sizing:border-box;height:32px;padding:0 29px 0 12px;
+    border:1px solid rgba(59,130,246,.6);border-radius:8px;
+    color:#93c5fd;font-size:12px;font-weight:400;line-height:normal;
+    background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%2393c5fd' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 10px center no-repeat;
+    box-shadow:none;transition:border-color .18s,color .18s,box-shadow .18s;
   }
-  .view-select:hover{border-color:#72b5ff;color:#fff}
-  .view-select:focus{border-color:#72b5ff;box-shadow:0 2px 8px rgba(26,106,255,.5)}
+  header #viewCountSelect:is(:hover,:focus-visible){
+    border-color:#4b9dff;color:white;box-shadow:0 0 14px rgba(26,106,255,.42);
+  }
   .view-select option{background:#0f172a;color:#d8e8ff}
 </style>
   <link rel="stylesheet" href="patrol-ui.css?v=20261130-3">
