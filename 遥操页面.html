@@ -109,13 +109,14 @@
   .floating-panel{flex:none;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:rgba(8,22,39,.275);backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);border:1px solid rgba(74,144,226,.4);border-radius:12px;box-shadow:0 -6px 20px rgba(0,0,0,.35);transition:height .3s ease,opacity .25s ease,border-color .3s ease}
   .floating-panel-hidden{height:0!important;border-color:transparent;opacity:0;pointer-events:none}
   /* 驾驶舱网格布局：左 7fr（CAM 01 + 浮层控制台），右 5fr（CAM 02 + CAM 03 上下分布） */
-  .cockpit-grid{display:grid;grid-template-columns:7fr 5fr;gap:0;flex:1;min-height:0}
+  .cockpit-grid{display:grid;grid-template-columns:7fr 5fr;--camera-gap:8px;gap:var(--camera-gap);flex:1;min-height:0}
   /* 左列：CAM 01 常态拉伸，控制台作为浮层叠加在视频之上（不挤占视频空间） */
   .left-col{display:flex;flex-direction:column;position:relative;min-height:0;min-width:0;gap:0}
   .left-col.console-hidden{display:flex;flex-direction:column;position:relative;min-height:0;min-width:0;gap:0}
-  .right-col{display:grid;grid-template-rows:1fr 1fr;gap:0;min-height:0;min-width:0}
+  .right-col{display:grid;grid-template-rows:1fr 1fr;gap:var(--camera-gap);min-height:0;min-width:0}
   /* CAM 01 占满整个左列高度（恢复圆角，不再与控制台拼接） */
-  .left-col > .video-tile-main{flex:1 1 auto;border-radius:12px}
+  .left-col > .video-tile-main{flex:1 1 auto}
+  .video-frame > .grid-bg{border-radius:11px}
   /* 控制台：固定定位在整个页面（视口）底部中央；脱离 left-col 布局 */
   #consolePanel{
     position:fixed;left:0;right:0;bottom:14px;
@@ -344,10 +345,6 @@
     word-break:break-all;
   }
   .device-info-tile .meta-map{color:#34d399}
-  .right-col > .video-tile:first-child{border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
-  .right-col > .video-tile:last-child{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
-  .left-col > *:not(#consolePullHandle):not(#consolePanel){border-right:0;border-top-right-radius:0;border-bottom-right-radius:0}
-  .right-col > *{border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
   .panel-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:3px 10px;border-bottom:1px solid rgba(74,144,226,.18);background:linear-gradient(180deg,rgba(26,106,255,.08),transparent);min-height:0}
 .panel-head .font-semibold{font-size:12px;line-height:1.2}
 .panel-head .tiny-label{font-size:9px}
@@ -1546,9 +1543,6 @@
   .map-pin::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
   .map-label{position:absolute;left:8px;bottom:8px;background:rgba(8,22,39,.65);border:1px solid rgba(74,144,226,.32);border-radius:6px;padding:3px 8px;font-size:10px;color:#9ec1ff;backdrop-filter:blur(6px)}
   .map-route{position:absolute;left:30%;top:30%;width:40%;height:40%;border:1px dashed rgba(120,170,235,.4);border-radius:50%}
-  @media(max-width:1320px){.cockpit-grid{gap:0}.left-col,.right-col{gap:0}}
-  @media(max-width:1180px){.cockpit-grid{gap:0}.left-col,.right-col{gap:0}}
-  @media(max-width:1100px){.cockpit-grid{grid-template-columns:7fr 5fr}.left-col,.right-col{gap:0}}
   /* ===== 视角数量切换 ===== */
   /* 3 视角：默认布局（CAM 01 大左 + CAM 02/CAM 03 上下右） */
   .view-mode-3 .cockpit-grid{grid-template-columns:7fr 5fr}
