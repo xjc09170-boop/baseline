@@ -25,3 +25,9 @@ header.glass .ml-auto{flex-shrink:0}
  header.glass{flex-wrap:wrap;height:auto;min-height:68px;padding-block:7px}
  header.glass .ml-auto{margin-left:auto}
 }
+header #unknownExitBtn[hidden]{display:none!important}
+header #unknownExitBtn:disabled,header #topMapBtn:disabled{background:#132237;color:#8295ad;border-color:#344861;cursor:not-allowed;box-shadow:none}
+#chargeMenu .mapCondition{display:flex;align-items:center;justify-content:space-between;margin:12px 0;padding:9px 12px;background:#112941;border-radius:7px}
+#chargeMap{color:#e4f2ff;background:#0b1e33;border:1px solid #4271a4;border-radius:6px;padding:6px 10px;width:58%}
+#chargeMenu button:disabled{color:#788ea5;background:#0d1f32;cursor:not-allowed}
+#chargeMenu button:disabled small{color:inherit}

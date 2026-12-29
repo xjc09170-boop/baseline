@@ -202,6 +202,7 @@
     if (relocating) {
       robotPose = candidate;
       located = true;
+      window.chargingDemo?.relocated();
     } else {
       try {
         activeNavigation = records.start({
@@ -251,7 +252,7 @@
     }
   }
 
-  window.teleopSiteMap = {render, cancel, connectionChanged, isNavigating: () => Boolean(activeNavigation)};
+  window.teleopSiteMap = {isLocated:()=>located, setLocated(value){located=value;cancel();}, render, cancel, connectionChanged, isNavigating: () => Boolean(activeNavigation)};
   if (activeNavigation) {
     if (state.deviceConnected) {
       showNavigationStatus('单点导航中');

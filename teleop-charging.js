@@ -4,50 +4,51 @@
   const battery = byId('topBatRobotFront'), group = battery.parentElement.parentElement;
   const dock = byId('topDockBtn'), home = byId('topChargeBtn');
   const initialPower = parseInt(battery.textContent,10) || 78;
-  const noMap = '未配置地图', noStation = '地图未配置充电桩';
   const taskLock = '巡检任务执行中，请先取消原任务';
   const busy = '正在对接充电桩，请等待进桩完成';
   const onDock = '设备已在充电桩上';
-  const inMotion = '设备正在退桩，请等待退桩完成';
   const idle = '设备待机', moving = '单点导航执行中';
   // 按钮动作由操作来源和阶段决定，不能仅依赖充电状态码。
   const scenes = [
-    ['常规操作', [
+    ['设备待机及手动操作', [
       [idle,65,'','enter','return'],
       ['手动进桩中',65,'进桩中','cancelDock',null,'正在手动进桩'],
       ['手动返航导航中',65,'返航中',null,'cancelReturn','正在返航，请先取消返航'],
-      ['返航后自动进桩',65,'进桩中',null,null,busy],
-      ['正常充电中',65,'充电中','exit',null,onDock],
-      ['正在退桩',65,'退桩中',null,null,inMotion],
-      ['充电异常',65,'充电异常',null,null,'设备充电异常，请检查设备及充电桩'],
-      ['在桩未充',65,'在桩未充','exit',null,'设备已在桩，未正常充电，请检查充电桩'],
-      ['已充满，仍在桩上',100,'已充满','exit',null,onDock]
+      ['手动返航到达后自动进桩',65,'进桩中','cancelDock',null,busy],
+      ['手动进桩或手动返航后充电中',65,'充电中','exit',null,onDock],
+      ['手动退桩中',65,'退桩中','cancelExit',null,'设备正在退桩'],
+      ['电量充满，仍在桩上',100,'','exit',null,onDock]
     ]],
-    ['任务与自主回充', [
-      ['巡检任务执行中',65,'',null,null,taskLock],
+    ['任务执行过程中', [
+      ['正常执行巡检任务',65,'',null,null,taskLock],
       [moving,65,'',null,null,moving+'，请先取消导航'],
       ['巡检途中低电量返航',20,'返航中',null,null,taskLock],
       ['巡检途中低电量自动进桩',18,'进桩中',null,null,taskLock],
       ['巡检途中低电量充电',45,'充电中',null,null,'低电量回充中，达到恢复阈值后继续原任务。如需手动退桩，请先取消原任务'],
-      ['恢复任务前自动退桩',80,'退桩中',null,null,taskLock],
-      ['任务结束后自动返航',45,'返航中',null,'cancelReturn','任务已结束，正在返航'],
-      ['任务结束后自动进桩',44,'进桩中',null,null,busy],
-      ['任务结束后充电',55,'充电中','exit',null,onDock]
+      ['达到任务恢复执行阈值，自动退桩',80,'退桩中',null,null,'正在自动退桩，即将恢复原任务']
     ]],
-    ['地图与连接', [
-      ['无地图 · 待机',65,'','enter',null,noMap],
-      ['无地图 · 充电中',65,'充电中','exit',null,noMap],
-      [noStation,65,'','enter',null,noStation],
-      ['定位失败',65,'','enter',null,'设备定位失败，请先重定位'],
+    ['全部任务结束后', [
+      ['全部任务结束后自动返航',45,'返航中',null,null,'任务结束后自动返航，不支持手动取消'],
+      ['全部任务结束后自动进桩',44,'进桩中',null,null,busy],
+      ['全部任务结束后充电',55,'充电中','exit',null,onDock]
+    ]],
+    ['设备异常及特殊状态', [
+      ['充电异常',65,'充电异常',null,null,'设备充电异常，请检查设备及充电桩'],
+      ['在桩未充',65,'在桩未充','exit',null,'设备已在桩，未正常充电，请检查充电桩'],
       ['设备离线',null,'',null,null,'设备未连接，请先恢复连接'],
-      ['充电状态获取失败',65,'状态未知',null,null,'无法确认设备充电状态，请等待状态同步']
+      ['设备在线，电量和充电状态均未知',null,'',null,null,'当前状态未知，进桩和退桩权限待确认']
     ]]
   ];
   const rows = scenes.flatMap(([,items])=>items);
-  const names = {enter:'进桩',exit:'退桩',cancelDock:'取消进桩',return:'返航充电',cancelReturn:'取消返航'};
+  const names = {enter:'进桩',exit:'退桩',cancelDock:'取消进桩',cancelExit:'取消退桩',return:'返航充电',cancelReturn:'取消返航'};
   const colors = {'充电中':'#34d399','已充满':'#34d399','充电异常':'#fb7185','在桩未充':'#fbbf24','状态未知':'#94a3b8'};
-  let id = state.deviceConnected ? (location.search.includes('localization=failed')?22:1) : 23;
-  let origin = id, power = initialPower, timer, pending = '', preview = false;
+  const initialMap=window.teleopSiteMap.isLocated()?'ready':'lost';
+  let mapMode=initialMap, id=state.deviceConnected?1:19, previousDock=5;
+  let power=initialPower, timer, pending='', preview=false;
+  const hasStation=()=>['ready','lost'].includes(mapMode);
+  const needsStation=new Set([3,4,10,11,14,15]);
+  const extra=dock.cloneNode(false);
+  extra.id='unknownExitBtn'; extra.hidden=true; dock.after(extra);
   group.classList.add('chargeBattery');
   group.insertAdjacentHTML('beforeend','<span id="chargeLabel" role="status"></span>');
   group.insertAdjacentHTML('afterend','<button id="chargePicker" type="button" aria-expanded="false" popovertarget="chargeMenu" title="切换设备状态（仅原型演示）">状态演示 ▾</button>');
@@ -56,9 +57,10 @@
   menu.id='chargeMenu'; menu.setAttribute('popover','auto');
   let index=0;
   menu.innerHTML='<div class="chargeHead"><strong>设备状态演示</strong><button type="button" data-reset>恢复默认</button></div>'+
+    '<label class="mapCondition">激活地图与定位<select id="chargeMap"><option value="ready">有充电桩 · 定位成功</option><option value="lost">有充电桩 · 定位失败</option><option value="empty">激活地图未配置充电桩</option><option value="none">无激活地图</option></select></label>'+
     scenes.map(([name,items])=>'<h4>'+name+'</h4><section>'+items.map(([title])=>
       '<button type="button" data-scene="'+(++index)+'"><small>'+String(index).padStart(2,'0')+'</small>'+title+'</button>'
-    ).join('')+'</section>').join('')+'<footer>仅用于原型预览。选择场景后保持当前状态，点击可用按钮可模拟操作流程。</footer>';
+    ).join('')+'</section>').join('')+'<footer>选择地图条件，再选择场景。置灰场景在当前地图条件下不适用。</footer>';
   document.body.append(menu);
   menu.addEventListener('toggle',()=>{
     picker.setAttribute('aria-expanded',menu.matches(':popover-open'));
@@ -75,27 +77,45 @@
     btn.onclick=action?()=>run(action):null;
   }
   function render() {
-    const current=!state.deviceConnected?23:navigating()?11:id;
+    const current=!state.deviceConnected?19:navigating()?9:id;
+    byId('chargeMap').value=mapMode;
+    byId('chargeMap').disabled=!!pending||navigating();
+    byId('topMapBtn').disabled=mapMode==='none';
+    byId('topMapBtn').title=mapMode==='none'?'无激活地图':'打开现场地图（可拖动）';
     const [title,,status,blue,green,reason]=rows[current-1];
-    const level=current===23?null:power;
-    battery.textContent=(level??'--')+'%';
+    const level=current>=19?null:power;
+    battery.textContent=level==null?'--':level+'%';
     const fill=group.querySelector('svg rect:last-child');
     fill.setAttribute('width',22*(level||0)/100);
-    const tint=level<=20?'#fbbf24':'#34d399';
+    const tint=level==null?'#94a3b8':level<=20?'#fbbf24':'#34d399';
     battery.style.color=tint;fill.setAttribute('fill',tint);
     label.textContent=status;label.style.color=colors[status]||'#60a5fa';
-    label.title=current===18?'任务结束后回充，收到新任务可直接结束充电':current===14||current===8||current===7?reason:title;
+    label.title=current===16?'任务结束后回充，收到新任务可直接结束充电':current===12||current===18||current===17?reason:title;
     picker.textContent=preview?'状态演示 '+String(current).padStart(2,'0')+' ▾':'状态演示 ▾';
     picker.title='当前场景 · '+title+'（仅原型演示）';
-    menu.querySelectorAll('[data-scene]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.scene)===current));
-    // 无法确认是否在桩时使用禁用的进桩按钮，等待状态同步。
-    const fallback=current===14?'退桩':
-      ['进桩中','退桩中'].includes(status)?status:'进桩';
-    button(dock,blue,fallback,reason);
-    home.hidden=[19,20,21].includes(origin);
-    if(!home.hidden)button(home,origin===22?null:green,'返航充电',origin===22?'设备定位失败，请先重定位':reason);
-    else home.disabled=true;
+    menu.querySelectorAll('[data-scene]').forEach(el=>{
+      const num=Number(el.dataset.scene);
+      el.setAttribute('aria-pressed',num===current);
+      el.disabled=!hasStation()&&needsStation.has(num);
+    });
+    button(dock,blue,[12,13].includes(current)?'退桩':'进桩',reason);
+    extra.hidden=current!==20;
+    button(extra,null,'退桩',reason);
+    home.hidden=!hasStation();
+    const lost=mapMode==='lost'&&green==='return';
+    button(home,lost?null:green,'返航充电',lost?'设备定位失败，请先重定位':reason);
+    if(home.hidden){home.disabled=true;home.onclick=null;}
   }
+  byId('chargeMap').onchange=e=>{
+    mapMode=e.target.value;
+    preview=true;
+    if(!hasStation()&&needsStation.has(id)){
+      stop();id=1;power=65;showToast('当前地图条件不适用，已切换到待机演示');
+    }
+    if(mapMode==='none')closeMapFloating();
+    window.teleopSiteMap.setLocated(mapMode!=='lost');
+    render();
+  };
   function stop(){ clearTimeout(timer); pending=''; }
   function select(next,reset=false) {
     menu.hidePopover();
@@ -105,11 +125,11 @@
     preview=!reset;
     if(reset){
       const connected=previewConnection ?? state.deviceConnected;
-      next=connected?(new URLSearchParams(location.search).get('localization')==='failed'?22:1):23;
+      mapMode=initialMap;window.teleopSiteMap.setLocated(mapMode!=='lost');next=connected?1:19;
     }
-    origin=id=next;
+    id=next;previousDock=5;
     power=reset?initialPower:rows[id-1][1];
-    if((id!==23)!==state.deviceConnected)setDeviceConnected(id!==23,true);
+    if((id!==19)!==state.deviceConnected)setDeviceConnected(id!==19,true);
     if(reset)previewConnection=null;
     render();
   }
@@ -124,13 +144,16 @@
   function run(action){
     if(pending||navigating()||!guardPanel())return;
     stop();pending=action;render();
-    const standby=()=>go(origin===20?19:[19,21,22].includes(origin)?origin:1);
-    const arrived=()=>{go([19,20].includes(origin)?20:5);showToast('设备已进桩，正在充电');};
+    const standby=()=>go(1);
+    const arrived=()=>{go(5);showToast('设备已进桩，正在充电');};
     timer=setTimeout(()=>{
       pending='';
       if(action==='cancelDock'||action==='cancelReturn'){
         standby();showToast(action==='cancelDock'?'已取消进桩':'已取消返航');
+      }else if(action==='cancelExit'){
+        go(previousDock);showToast('已取消退桩');
       }else if(action==='exit'){
+        previousDock=id;
         go(6,2400,()=>{standby();showToast('设备已退桩');});
       }else if(action==='enter'){
         go(2,4500,arrived);
@@ -141,10 +164,11 @@
   }
   window.chargingDemo={
     render,previewing:()=>preview,
-    blocksNavigation:()=>!!pending||![1,22].includes(id),
+    relocated(){if(mapMode==='lost')mapMode='ready';render();},
+    blocksNavigation:()=>!!pending||id!==1||mapMode==='none',
     connectionChanged(){
       stop();preview=false;
-      id=origin=state.deviceConnected?1:23;power=initialPower;render();
+      id=state.deviceConnected?1:19;power=initialPower;render();
     }
   };
   render();
