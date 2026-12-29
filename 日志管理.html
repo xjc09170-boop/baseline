@@ -116,16 +116,18 @@
         /* ====== 充电日志专用样式 ====== */
         .tag.type-auto { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
         .tag.type-manual { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-        .tag.status-routing { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .tag.status-standby { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
         .tag.status-arrived { background: #e0f2fe; color: #0284c7; border: 1px solid #7dd3fc; }
-        .tag.status-charging { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+        .tag.status-routing { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+        .tag.status-charging { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
         .tag.status-completed { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
         .tag.status-failed { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
 
-        .battery-bar { display:inline-flex;align-items:center;gap:7px;background:#102239;padding:3px 7px;border-radius:6px;max-width:100%; }
-        .battery-progress { width:42px;height:10px;border:1px solid currentColor;padding:1px;border-radius:3px; }
-        .battery-fill { display:block;height:100%;background:currentColor;border-radius:1px; }
-        .battery-text { font-size:12px;font-weight:600;white-space:nowrap; }
+        .battery-bar { display:inline-flex; align-items:center; gap:9px; vertical-align:middle; color:color-mix(in srgb, var(--level-color) 62%, #0f172a); }
+        .battery-progress { position:relative; width:26px; height:13px; border:1px solid currentColor; padding:2px; border-radius:3px; }
+        .battery-progress::after { content:""; position:absolute; left:calc(100% + 2px); top:3px; width:2px; height:5px; border-radius:0 1px 1px 0; background:currentColor; }
+        .battery-fill { display:block; height:100%; background:var(--level-color); border-radius:1px; }
+        .battery-text { font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 
         .timeline { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #6b7280; }
         .timeline-item { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 3px; background: #f9fafb; }
@@ -1371,10 +1373,10 @@
         // ==================== 充电日志专属函数 ====================
         function getChargingStatusTag(status, failReason) {
             const map = {
-                'routing': `<span class="tag status-routing" style="color:${BatteryDisplay.statuses['返航中']};background:#102239;border-color:transparent"><i class="fa fa-road"></i> 返航中</span>`,
+                'routing': `<span class="tag status-routing"><i class="fa fa-road"></i> 返航中</span>`,
                 'arrived': '<span class="tag status-arrived"><i class="fa fa-map-marker"></i> 已到达</span>',
-                'charging': `<span class="tag status-charging" style="color:${BatteryDisplay.statuses['充电中']};background:#102239;border-color:transparent"><i class="fa fa-plug"></i> 充电中</span>`,
-                'to_standby': '<span class="tag status-routing"><i class="fa fa-location-arrow"></i> 前往待命点</span>',
+                'charging': `<span class="tag status-charging"><i class="fa fa-plug"></i> 充电中</span>`,
+                'to_standby': '<span class="tag status-standby"><i class="fa fa-location-arrow"></i> 前往待命点</span>',
                 'completed': '<span class="tag status-completed"><i class="fa fa-check-circle"></i> 已完成</span>',
                 'failed': `<span class="tag status-failed" style="cursor: help;" title="${escapeHtml(failReason)}"><i class="fa fa-times-circle"></i> 失败</span>`
             };
@@ -1383,7 +1385,7 @@
         function renderBatteryBar(value, bar = true) {
             const {color,text,pct} = BatteryDisplay.level(value);
             const progress = bar ? `<span class="battery-progress"><span class="battery-fill" style="width:${pct}%"></span></span>` : '';
-            return `<span class="battery-bar" style="color:${color}">${progress}<span class="battery-text">${text}</span></span>`;
+            return `<span class="battery-bar" style="--level-color:${color}">${progress}<span class="battery-text">${text}</span></span>`;
         }
         function renderChargingTimeline(item) {
             const stages = [
