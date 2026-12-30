@@ -141,85 +141,6 @@
       .point-name-input {
         @apply text-sm font-bold text-dark bg-transparent border border-transparent hover:border-light-2 focus:border-primary focus:bg-white rounded px-1 py-0.5 -ml-1 outline-none w-32 transition-colors cursor-text;
       }
-      .point-gait-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        height: 22px;
-        padding: 0 7px;
-        border-radius: 4px;
-        border: 1px solid #E5E7EB;
-        background: #FFFFFF;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-        font-size: 10px;
-        line-height: 1;
-        color: #475569;
-        transition: border-color .15s ease, background-color .15s ease, color .15s ease;
-        cursor: pointer;
-      }
-      .point-gait-pill:hover {
-        border-color: rgba(22, 93, 255, 0.45);
-      }
-      .point-gait-pill.is-special {
-        border-color: rgba(22, 93, 255, 0.35);
-        background: #EFF6FF;
-        color: #165DFF;
-        box-shadow: none;
-      }
-      .point-gait-pill:focus-within {
-        border-color: #165DFF;
-        box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.14);
-      }
-      .point-gait-pill .point-gait-prefix {
-        color: #94A3B8;
-        font-weight: 500;
-        flex-shrink: 0;
-      }
-      .point-gait-pill.is-special .point-gait-prefix {
-        color: rgba(22, 93, 255, 0.72);
-      }
-      .point-gait-pill .point-gait-sep {
-        width: 1px;
-        height: 10px;
-        background: #E2E8F0;
-        flex-shrink: 0;
-      }
-      .point-gait-pill.is-special .point-gait-sep {
-        background: rgba(22, 93, 255, 0.25);
-      }
-      body[data-patrol-ui] .point-gait-pill select.point-gait-select,
-      .point-gait-pill select.point-gait-select {
-        appearance: none !important;
-        -webkit-appearance: none !important;
-        -moz-appearance: none !important;
-        border: none !important;
-        border-radius: 0 !important;
-        background-color: transparent !important;
-        background-position: right 0 center !important;
-        background-size: 11px 11px !important;
-        padding: 0 14px 0 0 !important;
-        margin: 0 !important;
-        height: 100% !important;
-        min-height: 0 !important;
-        font-size: 10px !important;
-        line-height: 20px !important;
-        font-weight: 600 !important;
-        color: #334155 !important;
-        box-shadow: none !important;
-        outline: none !important;
-        cursor: pointer;
-      }
-      body[data-patrol-ui] .point-gait-pill.is-special select.point-gait-select,
-      .point-gait-pill.is-special select.point-gait-select {
-        color: #165DFF !important;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23165DFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
-      }
-      body[data-patrol-ui] .point-gait-pill select.point-gait-select:focus,
-      body[data-patrol-ui] .point-gait-pill select.point-gait-select:focus-visible {
-        border: none !important;
-        box-shadow: none !important;
-        outline: none !important;
-      }
       
       /* 隐藏数字输入框的上下箭头 */
       input[type=number]::-webkit-inner-spin-button, 
@@ -234,6 +155,68 @@
 <link rel="stylesheet" href="observation-linkage.css">
 <script src="task-template-copies.js"></script>
     <link rel="stylesheet" href="patrol-design-system.css?v=20261210-1">
+    <style>
+      .point-gait-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        padding: 0 7px;
+        border-radius: 4px;
+        border: 1px solid #E5E7EB;
+        background: #FFFFFF;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        font-size: 10px;
+        line-height: 1;
+        color: #475569;
+        transition: border-color .15s ease;
+        cursor: pointer;
+      }
+      .point-gait-pill:hover {
+        border-color: #CBD5E1;
+      }
+      .point-gait-pill .point-gait-prefix {
+        color: #94A3B8;
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+      .point-gait-pill .point-gait-sep {
+        width: 1px;
+        height: 10px;
+        background: #E2E8F0;
+        flex-shrink: 0;
+      }
+      body[data-patrol-ui] .point-gait-pill select.point-gait-select,
+      .point-gait-pill select.point-gait-select {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background-color: transparent !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0 center !important;
+        background-size: 11px 11px !important;
+        padding: 0 14px 0 0 !important;
+        margin: 0 !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        font-size: 10px !important;
+        line-height: 20px !important;
+        font-weight: 600 !important;
+        color: #165DFF !important;
+        box-shadow: none !important;
+        outline: none !important;
+        cursor: pointer;
+      }
+      body[data-patrol-ui] .point-gait-pill select.point-gait-select:focus,
+      body[data-patrol-ui] .point-gait-pill select.point-gait-select:focus-visible {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
+    </style>
 </head>
 
 <body data-ui="true" data-patrol-ui="editor" class="font-inter bg-light-1 text-dark h-screen overflow-hidden flex flex-col">
@@ -2360,9 +2343,8 @@
                                         const gaitCfg = !isCharge ? getDevicePointGaitConfig(appState.selectedDevice) : null;
                                         if (!gaitCfg) return '';
                                         const currentGait = resolvePointGaitValue(appState.selectedDevice, point.motionModeOnArrival);
-                                        const isSpecial = currentGait !== gaitCfg.defaultValue;
                                         return `
-                                    <label class="point-gait-pill shrink-0 whitespace-nowrap ${isSpecial ? 'is-special' : ''}"
+                                    <label class="point-gait-pill shrink-0 whitespace-nowrap"
                                            title="${gaitCfg.title}" onclick="event.stopPropagation()">
                                         <span class="point-gait-prefix">${gaitCfg.label}</span>
                                         <span class="point-gait-sep" aria-hidden="true"></span>
