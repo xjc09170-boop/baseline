@@ -191,11 +191,11 @@
                         <div class="w-64 relative">
                             <select id="deviceSelector" class="input-std header-input cursor-pointer appearance-none text-sm font-medium pr-8">
                                 <option value="">选择执行机器人...</option>
-                                <option value="robot_01">智元 D1 Max - 01（四足机器狗）</option>
-                                <option value="robot_d2max">智元 D2 Max - 01（四足机器狗）</option>
-                                <option value="robot_m20">云深处 M20 - 01（轮足机器狗）</option>
-                                <option value="robot_m20s">云深处 M20S - 01（轮足机器狗）</option>
-                                <option value="robot_02">轮式巡检车 - B（不支持步态切换）</option>
+                                <option value="robot_01">智元 D1 Max-01（四足）</option>
+                                <option value="robot_d2max">智元 D2 Max-01（四足）</option>
+                                <option value="robot_m20">云深处 M20-01（轮足）</option>
+                                <option value="robot_m20s">云深处 M20S-01（轮足）</option>
+                                <option value="robot_02">轮式巡检车-B（无步态）</option>
                             </select>
                             <i class="fa fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-xs text-light-3 pointer-events-none"></i>
                         </div>
@@ -1909,7 +1909,7 @@
             const listContainer = document.getElementById('pointListContainer');
             if (listContainer) listContainer.scrollTop = listContainer.scrollHeight;
         }, 50);
-        showToast(`${sourceLabel}已${wasInsert ? '插入' : '添加'}${isPatrol ? '巡逻点' : '观测点'}`, 'success');
+        showToast(`${sourceLabel}已${wasInsert ? '插入' : '添加'}任务点位`, 'success');
     }
 
     // 记录设备当前位置，与地图点击打点并存
