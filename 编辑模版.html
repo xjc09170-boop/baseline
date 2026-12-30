@@ -141,6 +141,85 @@
       .point-name-input {
         @apply text-sm font-bold text-dark bg-transparent border border-transparent hover:border-light-2 focus:border-primary focus:bg-white rounded px-1 py-0.5 -ml-1 outline-none w-32 transition-colors cursor-text;
       }
+      .point-gait-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 22px;
+        padding: 0 7px;
+        border-radius: 4px;
+        border: 1px solid #E5E7EB;
+        background: #FFFFFF;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        font-size: 10px;
+        line-height: 1;
+        color: #475569;
+        transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+        cursor: pointer;
+      }
+      .point-gait-pill:hover {
+        border-color: rgba(22, 93, 255, 0.45);
+      }
+      .point-gait-pill.is-special {
+        border-color: rgba(22, 93, 255, 0.35);
+        background: #EFF6FF;
+        color: #165DFF;
+        box-shadow: none;
+      }
+      .point-gait-pill:focus-within {
+        border-color: #165DFF;
+        box-shadow: 0 0 0 2px rgba(22, 93, 255, 0.14);
+      }
+      .point-gait-pill .point-gait-prefix {
+        color: #94A3B8;
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+      .point-gait-pill.is-special .point-gait-prefix {
+        color: rgba(22, 93, 255, 0.72);
+      }
+      .point-gait-pill .point-gait-sep {
+        width: 1px;
+        height: 10px;
+        background: #E2E8F0;
+        flex-shrink: 0;
+      }
+      .point-gait-pill.is-special .point-gait-sep {
+        background: rgba(22, 93, 255, 0.25);
+      }
+      body[data-patrol-ui] .point-gait-pill select.point-gait-select,
+      .point-gait-pill select.point-gait-select {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background-color: transparent !important;
+        background-position: right 0 center !important;
+        background-size: 11px 11px !important;
+        padding: 0 14px 0 0 !important;
+        margin: 0 !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        font-size: 10px !important;
+        line-height: 20px !important;
+        font-weight: 600 !important;
+        color: #334155 !important;
+        box-shadow: none !important;
+        outline: none !important;
+        cursor: pointer;
+      }
+      body[data-patrol-ui] .point-gait-pill.is-special select.point-gait-select,
+      .point-gait-pill.is-special select.point-gait-select {
+        color: #165DFF !important;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23165DFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+      }
+      body[data-patrol-ui] .point-gait-pill select.point-gait-select:focus,
+      body[data-patrol-ui] .point-gait-pill select.point-gait-select:focus-visible {
+        border: none !important;
+        box-shadow: none !important;
+        outline: none !important;
+      }
       
       /* 隐藏数字输入框的上下箭头 */
       input[type=number]::-webkit-inner-spin-button, 
@@ -193,9 +272,8 @@
                                 <option value="">选择执行机器人...</option>
                                 <option value="robot_01">智元 D1 Max-01（四足）</option>
                                 <option value="robot_d2max">智元 D2 Max-01（四足）</option>
-                                <option value="robot_m20">云深处 M20-01（轮足）</option>
+                                <option value="robot_02">云深处 M20-01（轮足）</option>
                                 <option value="robot_m20s">云深处 M20S-01（轮足）</option>
-                                <option value="robot_02">轮式巡检车-B（无步态）</option>
                             </select>
                             <i class="fa fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-xs text-light-3 pointer-events-none"></i>
                         </div>
@@ -869,7 +947,7 @@
                 { value: 'stair',      label: '登梯' }
             ]
         },
-        robot_m20: {
+        robot_02: {
             model: 'M20',
             label: '步态',
             title: '到达此点位后切换的步态（云深处 M20）',
@@ -938,22 +1016,13 @@
             maps: ['m1', 'm2', 'm3'],
             streams: DOG_DEFAULT_STREAMS
         },
-        'robot_m20': {
+        'robot_02': {
             maps: ['m1', 'm2', 'm3'],
             streams: DOG_DEFAULT_STREAMS
         },
         'robot_m20s': {
             maps: ['m1', 'm2', 'm3'],
             streams: DOG_DEFAULT_STREAMS
-        },
-        'robot_02': {
-            maps: ['m1', 'm2', 'm3'],
-            streams: [
-                { id: 'cam_front', name: '车头前置主摄 (Stream 1)', defaultAlgos: ['person', 'vehicle', 'fall'] },
-                { id: 'cam_left', name: '左侧盲区辅助 (Stream 2)', defaultAlgos: ['person'] },
-                { id: 'cam_right', name: '右侧盲区辅助 (Stream 3)', defaultAlgos: ['person'] },
-                { id: 'cam_rear', name: '车尾倒车辅助 (Stream 4)', defaultAlgos: ['vehicle'] }
-            ]
         }
     };
 
@@ -2293,11 +2362,11 @@
                                         const currentGait = resolvePointGaitValue(appState.selectedDevice, point.motionModeOnArrival);
                                         const isSpecial = currentGait !== gaitCfg.defaultValue;
                                         return `
-                                    <label class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] transition-colors cursor-pointer ${isSpecial ? 'border-primary/40 bg-primary/10 text-primary font-bold' : 'border-light-2 bg-white text-dark-2 hover:border-primary/40'}"
+                                    <label class="point-gait-pill shrink-0 whitespace-nowrap ${isSpecial ? 'is-special' : ''}"
                                            title="${gaitCfg.title}" onclick="event.stopPropagation()">
-                                        <span class="${isSpecial ? 'text-primary/80' : 'text-light-3'}">${gaitCfg.label}</span>
-                                        <select id="pointGaitSelect-${i}" onchange="updatePointGait(event, ${i}, this.value)"
-                                                class="bg-transparent outline-none cursor-pointer text-[10px] pr-0.5 ${isSpecial ? 'font-bold text-primary' : 'font-medium text-dark-2'}">
+                                        <span class="point-gait-prefix">${gaitCfg.label}</span>
+                                        <span class="point-gait-sep" aria-hidden="true"></span>
+                                        <select id="pointGaitSelect-${i}" class="point-gait-select" onchange="updatePointGait(event, ${i}, this.value)">
                                             ${gaitCfg.options.map(opt => `<option value="${opt.value}" ${opt.value === currentGait ? 'selected' : ''}>${opt.label}</option>`).join('')}
                                         </select>
                                     </label>`;
@@ -2541,7 +2610,6 @@
         const resolved = resolvePointGaitValue(appState.selectedDevice, value);
         point.motionModeOnArrival = resolved;
         updateUI();
-        document.getElementById(`pointGaitSelect-${index}`)?.focus({ preventScroll: true });
     };
 
     window.updatePointAngle = function(idx, val) {
