@@ -765,35 +765,6 @@
                                 </div>
                             </div>
 
-                            <!-- 爆闪配置 -->
-                            <div id="formFlash" class="hidden flex items-end gap-3 w-full">
-                                <div id="flashDurationContainer" class="w-28 flex-shrink-0">
-                                    <label class="text-xs font-bold text-dark-2 mb-1.5 block">爆闪时长 (s)</label>
-                                    <input type="number" id="flashDuration" class="input-std h-9 py-1 text-sm w-full bg-white" value="5" min="1">
-                                </div>
-                                <div id="flashContinuousText" class="hidden h-9 items-center px-1 flex-shrink-0">
-                                    <span class="text-sm font-bold text-yellow-500"><i class="fa fa-refresh mr-1"></i>状态：路段持续爆闪</span>
-                                </div>
-                            </div>
-
-                            <!-- 照明配置 -->
-                            <div id="formLight" class="hidden flex items-end gap-3 w-full">
-                                <div class="w-28 flex-shrink-0">
-                                    <label class="text-xs font-bold text-dark-2 mb-1.5 block">照明模式</label>
-                                    <select id="lightMode" class="input-std h-9 py-1 text-sm w-full bg-white font-medium">
-                                        <option value="近光">近光</option>
-                                        <option value="远光">远光</option>
-                                    </select>
-                                </div>
-                                <div id="lightDurationContainer" class="w-28 flex-shrink-0">
-                                    <label class="text-xs font-bold text-dark-2 mb-1.5 block">开启时长 (s)</label>
-                                    <input type="number" id="lightDuration" class="input-std h-9 py-1 text-sm w-full bg-white" value="10" min="1">
-                                </div>
-                                <div id="lightContinuousText" class="hidden h-9 items-center px-1 flex-shrink-0">
-                                    <span class="text-sm font-bold text-yellow-500"><i class="fa fa-lightbulb-o mr-1"></i>状态：路段持续照明</span>
-                                </div>
-                            </div>
-
                             <div id="formGimbalRotate" class="hidden items-end gap-3 w-full">
                                 <div class="w-28 flex-shrink-0"><label class="text-xs font-bold text-dark-2 mb-1.5 block" for="gimbalAngleMin">起始角度（°）<span class="text-danger">*</span></label><input type="number" id="gimbalAngleMin" class="input-std h-9 py-1 text-sm w-full bg-white" min="-165" max="165" step="any" placeholder="−165～165" required></div>
                                 <div class="w-28 flex-shrink-0"><label class="text-xs font-bold text-dark-2 mb-1.5 block" for="gimbalAngleMax">结束角度（°）<span class="text-danger">*</span></label><input type="number" id="gimbalAngleMax" class="input-std h-9 py-1 text-sm w-full bg-white" min="-165" max="165" step="any" placeholder="−165～165" required></div>
@@ -1225,9 +1196,7 @@
             name: '声光外设',
             actions: {
                 'shout': { name: '喊话', icon: 'fa-bullhorn', color: 'text-blue-500', validFor: ['point', 'path', 'task'] },
-                'warningLight': { name: '红蓝灯警示', icon: 'fa-warning', color: 'text-red-500', validFor: ['point', 'path', 'task'] },
-                'light': { name: '照明', icon: 'fa-lightbulb-o', color: 'text-yellow-400', validFor: ['point', 'path', 'task'] },
-                'flash': { name: '爆闪', icon: 'fa-bolt', color: 'text-yellow-500', validFor: ['point', 'path', 'task'] }
+                'warningLight': { name: '红蓝灯警示', icon: 'fa-warning', color: 'text-red-500', validFor: ['point', 'path', 'task'] }
             }
         }
     };
@@ -2646,8 +2615,6 @@
             const location = scope === 'point' ? '本点位' : '本路段';
             return `${location}已配置${actionDefs[device].actions[action].name}`;
         }
-        if (action === 'flash' && configured.some(item => item.action === 'light')) return '爆闪与照明互斥';
-        if (action === 'light' && configured.some(item => item.action === 'flash')) return '照明与爆闪互斥';
         return '';
     }
 
@@ -4014,12 +3981,6 @@
             if (taskActs.some(item => item.action === action)) {
                 return '已配置为全程动作';
             }
-            if (action === 'flash' && taskActs.some(item => item.action === 'light')) {
-                return '与全程照明互斥';
-            }
-            if (action === 'light' && taskActs.some(item => item.action === 'flash')) {
-                return '与全程爆闪互斥';
-            }
         }
         const otherActions = tempActions.filter((_, index) => index !== editingActionIdx);
         return parallelActionConflict(scope, { device, action }, otherActions);
@@ -4033,8 +3994,6 @@
         const flatOrder = [
             { device: 'four-in-one', key: 'shout' },
             { device: 'four-in-one', key: 'warningLight' },
-            { device: 'four-in-one', key: 'light' },
-            { device: 'four-in-one', key: 'flash' },
             { device: 'gimbal', key: 'rotate' }
         ];
 
@@ -4101,30 +4060,6 @@
                 document.getElementById('shoutContinuousText').classList.remove('flex');
             }
             toggleShoutType();
-        } else if(action === 'flash') {
-            document.getElementById('formFlash').classList.remove('hidden');
-            document.getElementById('formFlash').classList.add('flex');
-            if (isContinuous) {
-                document.getElementById('flashDurationContainer').classList.add('hidden');
-                document.getElementById('flashContinuousText').classList.remove('hidden');
-                document.getElementById('flashContinuousText').classList.add('flex');
-            } else {
-                document.getElementById('flashDurationContainer').classList.remove('hidden');
-                document.getElementById('flashContinuousText').classList.add('hidden');
-                document.getElementById('flashContinuousText').classList.remove('flex');
-            }
-        } else if(action === 'light') {
-            document.getElementById('formLight').classList.remove('hidden');
-            document.getElementById('formLight').classList.add('flex');
-            if (isContinuous) {
-                document.getElementById('lightDurationContainer').classList.add('hidden');
-                document.getElementById('lightContinuousText').classList.remove('hidden');
-                document.getElementById('lightContinuousText').classList.add('flex');
-            } else {
-                document.getElementById('lightDurationContainer').classList.remove('hidden');
-                document.getElementById('lightContinuousText').classList.add('hidden');
-                document.getElementById('lightContinuousText').classList.remove('flex');
-            }
         } else if(action === 'warningLight') {
             document.getElementById('formWarningLight').classList.remove('hidden');
             document.getElementById('formWarningLight').classList.add('flex');
@@ -4208,10 +4143,6 @@
         document.getElementById('modalParamsRow1').classList.add('hidden');
         document.getElementById('modalParamsRow2').classList.add('hidden');
         document.getElementById('formShoutBase').classList.add('hidden');
-        document.getElementById('formFlash').classList.add('hidden');
-        document.getElementById('formFlash').classList.remove('flex');
-        document.getElementById('formLight').classList.add('hidden');
-        document.getElementById('formLight').classList.remove('flex');
         document.getElementById('formWarningLight').classList.add('hidden');
         document.getElementById('formWarningLight').classList.remove('flex');
         document.getElementById('formRecord').classList.add('hidden');
@@ -4294,11 +4225,6 @@
 
             actObj.params.count = isContinuous ? `状态:${continuousScopeText}循环` : (document.getElementById('shoutCount').value + '次');
 
-        } else if(action === 'flash') {
-            actObj.params.duration = isContinuous ? `状态:${continuousScopeText}持续` : (document.getElementById('flashDuration').value + 's');
-        } else if(action === 'light') {
-            actObj.params.mode = document.getElementById('lightMode').value;
-            actObj.params.duration = isContinuous ? `状态:${continuousScopeText}持续` : (document.getElementById('lightDuration').value + 's');
         } else if(action === 'warningLight') {
             actObj.params.mode = document.getElementById('warningLightMode').value;
             actObj.params.duration = isContinuous ? `状态:${continuousScopeText}持续` : (document.getElementById('warningLightDuration').value + 's');
@@ -4465,20 +4391,6 @@
             } else {
                 document.getElementById('shoutText').value = p.text || '';
             }
-        } else if (act.action === 'flash') {
-            if (p.duration) {
-                const m = String(p.duration).match(/(\d+)/);
-                if (m) document.getElementById('flashDuration').value = m[1];
-            }
-        } else if (act.action === 'light') {
-            if (p.mode) {
-                const opts = document.getElementById('lightMode').options;
-                for (const o of opts) if (o.value === p.mode) { o.selected = true; break; }
-            }
-            if (p.duration) {
-                const m = String(p.duration).match(/(\d+)/);
-                if (m) document.getElementById('lightDuration').value = m[1];
-            }
         } else if (act.action === 'warningLight') {
             if (p.mode) {
                 const opts = document.getElementById('warningLightMode').options;
@@ -4530,8 +4442,6 @@
             appState.taskActions = [...tempActions];
             appState.taskShoutVolume = vol;
             const occupied = new Set(appState.taskActions.map(a => a.action));
-            if (occupied.has('light')) occupied.add('flash');
-            if (occupied.has('flash')) occupied.add('light');
             appState.points.forEach(point => {
                 point.prePathActions = (point.prePathActions || []).filter(a => !occupied.has(a.action));
                 point.actions = (point.actions || []).filter(a => !occupied.has(a.action));
