@@ -216,6 +216,160 @@
         box-shadow: none !important;
         outline: none !important;
       }
+      /* 云台观测直达弹窗与点位双入口样式 */
+      .ptz-layout {
+        grid-template-columns: minmax(0, 1fr) 296px !important;
+      }
+      .ptz-obs-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 5px;
+        background: #EDF3FF;
+        color: #165DFF;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 18px;
+        white-space: nowrap;
+      }
+      .ptz-obs-badge[hidden] { display: none; }
+      .ptz-mode-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3px;
+        padding: 3px;
+        margin-bottom: 10px;
+        border-radius: 7px;
+        background: #ECEFF5;
+        flex: none;
+      }
+      .ptz-mode-tab {
+        height: 28px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: #4E5969;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+      }
+      .ptz-mode-tab:hover:not(:disabled):not(.is-active) {
+        color: #1D2129;
+      }
+      .ptz-mode-tab.is-active {
+        background: #FFFFFF;
+        color: #165DFF;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      }
+      .ptz-mode-tab:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .ptz-controls-footer {
+        gap: 8px !important;
+      }
+      .ptz-secondary {
+        display: inline-flex;
+        min-height: 34px;
+        align-items: center;
+        justify-content: center;
+        padding: 0 11px;
+        border: 1px solid #D7DCE4;
+        border-radius: 6px;
+        background: #FFFFFF;
+        color: #344054;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color .15s ease, color .15s ease, background .15s ease;
+      }
+      .ptz-secondary:hover:not(:disabled) {
+        border-color: #A9C5FF;
+        background: #F5F8FF;
+        color: #165DFF;
+      }
+      .ptz-secondary:disabled {
+        background: #F2F3F5;
+        border-color: #E5E6EB;
+        color: #87909D;
+        cursor: not-allowed;
+      }
+      .ptz-obs-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 8px;
+        border-radius: 5px;
+        border: 1px solid #E5E7EB;
+        background: #FFFFFF;
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+      }
+      .ptz-obs-row:hover {
+        border-color: #93C5FD;
+        background: #F8FAFF;
+      }
+      .ptz-obs-mini-btn {
+        width: 18px;
+        height: 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 3px;
+        background: transparent;
+        color: #86909C;
+        font-size: 10px;
+        cursor: pointer;
+        transition: background .12s ease, color .12s ease;
+      }
+      .ptz-obs-mini-btn:hover:not(:disabled) {
+        background: #EDF3FF;
+        color: #165DFF;
+      }
+      .ptz-obs-mini-btn.danger:hover:not(:disabled) {
+        background: #FFF1F0;
+        color: #DC2626;
+      }
+      .ptz-obs-mini-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+      .point-entry-btn {
+        height: 22px;
+        padding: 0 7px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background .15s ease, border-color .15s ease, color .15s ease;
+      }
+      .point-entry-btn.is-secondary {
+        background: #FFFFFF;
+        border: 1px solid #D7DCE4;
+        color: #475569;
+      }
+      .point-entry-btn.is-secondary:hover {
+        border-color: #93C5FD;
+        color: #165DFF;
+        background: #F8FAFF;
+      }
+      .point-entry-btn.is-primary {
+        background: #EDF3FF;
+        border: 1px solid #C6D9FF;
+        color: #165DFF;
+      }
+      .point-entry-btn.is-primary:hover {
+        background: #DCE8FF;
+        border-color: #93C5FD;
+      }
     </style>
 </head>
 
@@ -755,7 +909,8 @@
         <div class="ptz-dialog">
             <header class="ptz-header">
                 <div class="ptz-heading">
-                    <h3 id="ptzModalTitle" tabindex="-1">配置云台动作</h3>
+                    <h3 id="ptzModalTitle" tabindex="-1">云台观测</h3>
+                    <span id="ptzObsCountBadge" class="ptz-obs-badge" hidden></span>
                     <span id="ptzArrivalStatus" class="ptz-status" role="status"></span>
                 </div>
                 <div class="ptz-header-actions">
@@ -809,7 +964,11 @@
 
                 <fieldset id="observationSidebar" class="ptz-controls" aria-label="云台动作配置" disabled>
                     <div class="ptz-controls-body">
-                        <input type="hidden" id="ptzActionTypeSel">
+                        <input type="hidden" id="ptzActionTypeSel" value="snap">
+                        <div class="ptz-mode-tabs" role="tablist" aria-label="观测动作类型">
+                            <button type="button" role="tab" id="ptzModeSnapBtn" class="ptz-mode-tab is-active" aria-selected="true" onclick="switchPtzActionType('snap')">拍照</button>
+                            <button type="button" role="tab" id="ptzModeAlgoBtn" class="ptz-mode-tab" aria-selected="false" onclick="switchPtzActionType('algorithm')">AI 识别</button>
+                        </div>
                         <div class="ptz-adjustments">
                             <div class="ptz-direction">
                                 <h4>云台方向</h4>
@@ -845,7 +1004,8 @@
                             </div>
                         </section>
                         <footer class="ptz-controls-footer">
-                            <button type="button" id="ptzOuterSave" onclick="savePtzData()" class="ptz-primary">保存动作</button>
+                            <button type="button" id="ptzSaveAndAddBtn" onclick="savePtzData(true)" class="ptz-secondary">保存并新增角度</button>
+                            <button type="button" id="ptzOuterSave" onclick="savePtzData(false)" class="ptz-primary">保存</button>
                         </footer>
                     </div>
                 </fieldset>
@@ -1042,7 +1202,7 @@
             }
         },
         'four-in-one': {
-            name: '四合一设备',
+            name: '声光外设',
             actions: {
                 'shout': { name: '喊话', icon: 'fa-bullhorn', color: 'text-blue-500', validFor: ['point', 'path', 'task'] },
                 'flash': { name: '爆闪', icon: 'fa-bolt', color: 'text-yellow-500', validFor: ['point', 'path', 'task'] },
@@ -2104,6 +2264,23 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(String(seqLabel), 0, 0.5);
+
+            // 若该点位配置了云台观测，在右上边缘绘制极简光学角标
+            if (opts.hasObservation) {
+                const bx = r * 0.78;
+                const by = -r * 0.78;
+                ctx.beginPath();
+                ctx.arc(bx, by, 5.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#0EA5E9';
+                ctx.fill();
+                ctx.lineWidth = 1.6;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fill();
+            }
             ctx.restore();
         }
 
@@ -2132,7 +2309,10 @@
                     ctx.stroke();
                 } else {
                     patrolSeq += 1;
-                    drawDirectionalPointMarker(screenX, screenY, p.angle || 0, patrolSeq, { selected: isSelected });
+                    drawDirectionalPointMarker(screenX, screenY, p.angle || 0, patrolSeq, {
+                        selected: isSelected,
+                        hasObservation: (p.observations || []).length > 0
+                    });
                     ctx.fillStyle = '#1D2939';
                     ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
                     ctx.textAlign = 'center';
@@ -2383,14 +2563,15 @@
                     </div>
                     ` : `
                     <div class="bg-primary/5 rounded p-2.5 border border-primary/20">
-                        <div class="flex justify-between items-center mb-1.5">
-                            <span class="text-xs font-bold text-dark-2 flex items-center gap-1.5"><i class="fa fa-bolt text-warning"></i> 到达触发动作</span>
-                            <div class="flex-shrink-0 flex gap-1.5">
-                                <button onclick="openActionModal(event, 'point', ${i})" class="text-[10px] text-primary hover:text-primary/80 font-bold bg-primary/10 px-2 py-1 rounded hover:bg-primary/20 transition-colors">添加动作</button>
+                        <div class="flex justify-between items-center gap-2 mb-1.5">
+                            <span class="text-xs font-bold text-dark-2 whitespace-nowrap">到达触发动作</span>
+                            <div class="flex-shrink-0 flex items-center gap-1.5">
+                                <button type="button" onclick="openActionModal(event, 'point', ${i})" class="point-entry-btn is-secondary">外设动作</button>
+                                <button type="button" onclick="openPointPtzDirect(event, ${i})" class="point-entry-btn is-primary">云台观测</button>
                             </div>
                         </div>
                         <div class="space-y-1">
-                            ${formatActions(pointActions(point))}
+                            ${formatPointCardActions(point, i)}
                         </div>
                     </div>
                     `}
@@ -2459,6 +2640,54 @@
             ALGORITHM_LIBRARY.find(algo => algo.id === id)?.name || id
         );
         return escapeHtml(names.length ? `${pose} · ${names.join('、')}` : pose);
+    }
+
+    function formatPointCardActions(point, pointIdx) {
+        const nonCamActions = (point.actions || []).filter(a => !isPointCameraAction(a));
+        const observations = [...(point.observations || [])];
+        if (nonCamActions.length === 0 && observations.length === 0) {
+            return '<div class="text-[10px] text-light-3 italic mt-1">仅途经（未配置动作）</div>';
+        }
+        const parts = [];
+        if (nonCamActions.length > 0) {
+            parts.push(nonCamActions.map(a => {
+                if (a.device === 'gimbal' && a.action === 'rotate') {
+                    return `<div onclick="openActionModal(event, 'point', ${pointIdx})" class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 hover:border-primary/40 cursor-pointer flex items-center gap-1.5 transition-colors"><i class="fa fa-arrows-h text-blue-500"></i>${actionDefs.gimbal.actions.rotate.name} · ${formatGimbalAngleRange(a.params)} · ${a.params.speed}°/s</div>`;
+                }
+                const def = actionDefs[a.device]?.actions?.[a.action];
+                if (!def) return '';
+                const detail = a.params?.mode ? ` · ${a.params.mode}` : (a.params?.text ? ` · ${a.params.text}` : '');
+                const dur = a.params?.duration ? ` · ${a.params.duration}` : (a.params?.count ? ` · ${a.params.count}` : '');
+                return `<div onclick="openActionModal(event, 'point', ${pointIdx})" class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 hover:border-primary/40 cursor-pointer flex items-center gap-1.5 truncate transition-colors"><i class="fa ${def.icon} ${def.color} shrink-0"></i><span class="truncate">${escapeHtml(def.name + detail + dur)}</span></div>`;
+            }).join(''));
+        }
+        if (observations.length > 0) {
+            parts.push(observations.map((obs, obsIdx) => {
+                const actionKey = obs.action === 'algorithm' ? 'algorithm' : 'snap';
+                const label = actionKey === 'algorithm' ? 'AI 识别' : '拍照';
+                const badgeCls = actionKey === 'algorithm'
+                    ? 'bg-purple-50 text-purple-700 border-purple-200'
+                    : 'bg-sky-50 text-sky-700 border-sky-200';
+                const canReorder = observations.length > 1;
+                return `<div class="ptz-obs-row" onclick="openPointPtzDirect(event, ${pointIdx}, ${obsIdx})">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-semibold text-primary">角度 ${obsIdx + 1}</span>
+                            <span class="text-[10px] px-1.5 py-px rounded border font-medium ${badgeCls}">${label}</span>
+                        </div>
+                        <div class="text-[10px] text-dark-2 mt-0.5 truncate">${formatPointCameraParams(obs)}</div>
+                    </div>
+                    <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+                        ${canReorder ? `
+                        <button type="button" class="ptz-obs-mini-btn" title="上移" onclick="movePointObservation(event, ${pointIdx}, ${obsIdx}, -1)" ${obsIdx === 0 ? 'disabled' : ''}>↑</button>
+                        <button type="button" class="ptz-obs-mini-btn" title="下移" onclick="movePointObservation(event, ${pointIdx}, ${obsIdx}, 1)" ${obsIdx === observations.length - 1 ? 'disabled' : ''}>↓</button>
+                        ` : ''}
+                        <button type="button" class="ptz-obs-mini-btn danger" title="删除此角度" onclick="deletePointObservation(event, ${pointIdx}, ${obsIdx})">×</button>
+                    </div>
+                </div>`;
+            }).join(''));
+        }
+        return parts.join('');
     }
 
     function formatActions(actions) {
@@ -2825,6 +3054,7 @@
     let pendingPtzTrip = null;
     let currentCalibIdx = -1;
     let ptzActionIndex = -1;
+    let ptzDirectMode = false;
     let simPan = 0;
     let simTilt = 0;
     let simZoom = 1;
@@ -2894,16 +3124,104 @@
         }, 1500);
     };
 
+    function syncPtzModeUI(actionType) {
+        const mode = actionType === 'algorithm' ? 'algorithm' : 'snap';
+        document.getElementById('ptzActionTypeSel').value = mode;
+        document.getElementById('observationSidebar').dataset.action = mode;
+        document.getElementById('ptzOptAlgorithm').hidden = mode !== 'algorithm';
+        const snapBtn = document.getElementById('ptzModeSnapBtn');
+        const algoBtn = document.getElementById('ptzModeAlgoBtn');
+        if (snapBtn) {
+            snapBtn.classList.toggle('is-active', mode === 'snap');
+            snapBtn.setAttribute('aria-selected', String(mode === 'snap'));
+        }
+        if (algoBtn) {
+            algoBtn.classList.toggle('is-active', mode === 'algorithm');
+            algoBtn.setAttribute('aria-selected', String(mode === 'algorithm'));
+        }
+    }
+
+    window.switchPtzActionType = function(actionType) {
+        if (!isAtPtzPoint()) return;
+        syncPtzModeUI(actionType);
+        renderPtzAlgoReadonlySummary();
+        renderRoiOverlay();
+    };
+
+    function updatePtzHeaderBadge() {
+        const badge = document.getElementById('ptzObsCountBadge');
+        const point = appState.points[currentCalibIdx];
+        if (!badge || !point) return;
+        const total = (point.observations || []).length;
+        if (ptzDirectMode && ptzActionIndex >= 0) {
+            badge.textContent = `编辑角度 ${ptzActionIndex + 1} / 共 ${total} 组`;
+            badge.hidden = false;
+        } else if (ptzDirectMode && total > 0) {
+            badge.textContent = `新增角度 ${total + 1} · 已配 ${total} 组`;
+            badge.hidden = false;
+        } else {
+            badge.hidden = true;
+        }
+    }
+
+    window.openPointPtzDirect = function(e, pointIdx, obsIdx = -1) {
+        if (e) e.stopPropagation();
+        const point = appState.points[pointIdx];
+        if (!point || point.type === 'charge') return;
+        appState.selectedIndex = pointIdx;
+        ptzDirectMode = true;
+        currentCalibIdx = pointIdx;
+        ptzActionIndex = obsIdx;
+        const existing = obsIdx >= 0 ? (point.observations || [])[obsIdx] : null;
+        const action = existing?.action === 'algorithm' ? 'algorithm' : 'snap';
+
+        document.getElementById('ptzModalTitle').textContent = `云台观测 · ${point.name}`;
+        syncPtzModeUI(action);
+        simPan = existing?.pan ?? 0;
+        simTilt = existing?.tilt ?? 0;
+        simZoom = existing?.zoom ?? 1;
+        ptzRoiAlgorithm = 'gauge';
+        resetPtzAlgoChecked();
+        normalizeAlgoArray(existing?.algorithms || []).forEach(({ id, ...settings }) => {
+            ptzAlgoChecked[id] = structuredClone(settings);
+        });
+        updatePtzHeaderBadge();
+        updatePtzDisplay();
+        renderPtzAlgoReadonlySummary();
+        renderRoiOverlay();
+        document.getElementById('ptzCalibModal').classList.remove('hidden');
+        renderPtzArrival();
+        document.getElementById('ptzModalTitle').focus({ preventScroll: true });
+    };
+
+    window.movePointObservation = function(e, pointIdx, obsIdx, delta) {
+        if (e) e.stopPropagation();
+        const point = appState.points[pointIdx];
+        if (!point || !Array.isArray(point.observations)) return;
+        const targetIdx = obsIdx + delta;
+        if (targetIdx < 0 || targetIdx >= point.observations.length) return;
+        [point.observations[obsIdx], point.observations[targetIdx]] = [point.observations[targetIdx], point.observations[obsIdx]];
+        point.observations.forEach((o, i) => { o.gimbalOrder = i + 1; });
+        updateUI();
+    };
+
+    window.deletePointObservation = function(e, pointIdx, obsIdx) {
+        if (e) e.stopPropagation();
+        const point = appState.points[pointIdx];
+        if (!point || !Array.isArray(point.observations)) return;
+        point.observations.splice(obsIdx, 1);
+        point.observations.forEach((o, i) => { o.gimbalOrder = i + 1; });
+        updateUI();
+    };
+
     function openPointCameraAction(action, index = -1) {
+        ptzDirectMode = false;
         currentCalibIdx = editingContext.index;
         ptzActionIndex = index;
         const point = appState.points[currentCalibIdx];
         const params = tempActions[index]?.params;
-        document.getElementById('ptzModalTitle').textContent =
-            `${actionDefs.gimbal.actions[action].name} · ${point.name}`;
-        document.getElementById('ptzActionTypeSel').value = action;
-        document.getElementById('observationSidebar').dataset.action = action;
-        document.getElementById('ptzOptAlgorithm').hidden = action !== 'algorithm';
+        document.getElementById('ptzModalTitle').textContent = `云台观测 · ${point.name}`;
+        syncPtzModeUI(action);
         simPan = params?.pan ?? 0;
         simTilt = params?.tilt ?? 0;
         simZoom = params?.zoom ?? 1;
@@ -2912,6 +3230,7 @@
         normalizeAlgoArray(params?.algorithms || []).forEach(({ id, ...settings }) => {
             ptzAlgoChecked[id] = structuredClone(settings);
         });
+        updatePtzHeaderBadge();
         updatePtzDisplay();
         renderPtzAlgoReadonlySummary();
         renderRoiOverlay();
@@ -3379,17 +3698,21 @@
     }
 
     window.closePtzModal = function() {
+        const wasDirect = ptzDirectMode;
         window.ObservationLinkage?.cancelPending();
         document.getElementById('ptzCalibModal').classList.add('hidden');
         stopPtzMove();
         exitRoiDrawMode();
         currentCalibIdx = -1;
         ptzActionIndex = -1;
+        ptzDirectMode = false;
         document.getElementById('actionModal').inert = false;
-        const actionSelect = document.getElementById('modalActionSel');
-        actionSelect.value = '';
-        handleModalActionChange();
-        (actionSelect.disabled ? document.getElementById('modalDeviceSel') : actionSelect).focus();
+        if (!wasDirect) {
+            const actionSelect = document.getElementById('modalActionSel');
+            actionSelect.value = '';
+            handleModalActionChange();
+            (actionSelect.disabled ? document.getElementById('modalDeviceSel') : actionSelect).focus();
+        }
     };
 
     window.updatePtzDisplay = function() {
@@ -3493,16 +3816,55 @@
         return null;
     }
 
-    window.savePtzData = function() {
+    window.savePtzData = function(keepAdding = false) {
         if (!isAtPtzPoint()) {
             renderPtzArrival();
             return;
         }
         const params = collectCurrentObservation();
         if (!params) return;
+
+        if (ptzDirectMode) {
+            const point = appState.points[currentCalibIdx];
+            if (!point) return;
+            if (!Array.isArray(point.observations)) point.observations = [];
+            let savedNumber;
+            if (ptzActionIndex < 0) {
+                point.observations.push({ ...params, gimbalOrder: point.observations.length + 1 });
+                savedNumber = point.observations.length;
+            } else {
+                point.observations[ptzActionIndex] = { ...params, gimbalOrder: ptzActionIndex + 1 };
+                savedNumber = ptzActionIndex + 1;
+            }
+            point.observations.forEach((o, i) => { o.gimbalOrder = i + 1; });
+            updateUI();
+
+            if (keepAdding) {
+                ptzActionIndex = -1;
+                resetPtzAlgoChecked();
+                renderPtzAlgoReadonlySummary();
+                renderRoiOverlay();
+                updatePtzHeaderBadge();
+                showToast(`已保存角度 ${savedNumber}，可继续调整下一角度`, 'success');
+                return;
+            }
+            closePtzModal();
+            showToast(`已保存角度 ${savedNumber}`, 'success');
+            return;
+        }
+
         const action = { device: 'gimbal', action: params.action, params };
         if (ptzActionIndex < 0) tempActions.push(action);
         else tempActions[ptzActionIndex] = action;
+        if (keepAdding) {
+            ptzActionIndex = -1;
+            resetPtzAlgoChecked();
+            renderPtzAlgoReadonlySummary();
+            renderRoiOverlay();
+            renderTempActions();
+            showToast('已保存当前角度，可继续标定下一角度', 'success');
+            return;
+        }
         closePtzModal();
         renderTempActions();
     };
@@ -3575,8 +3937,8 @@
             tempActions = JSON.parse(JSON.stringify(appState.points[idx].prePathActions || []));
             document.getElementById('globalShoutVolume').value = appState.points[idx].pathShoutVolume || 80;
         } else {
-            titleHtml = `编辑点位动作 - <span class="text-primary font-black ml-1">${escapeHtml(appState.points[idx].name)}</span>`;
-            tempActions = structuredClone(pointActions(appState.points[idx]));
+            titleHtml = `编辑外设动作 - <span class="text-primary font-black ml-1">${escapeHtml(appState.points[idx].name)}</span>`;
+            tempActions = structuredClone((appState.points[idx].actions || []).filter(a => !isPointCameraAction(a)));
             document.getElementById('globalShoutVolume').value = appState.points[idx].pointShoutVolume || 80;
         }
 
@@ -3585,7 +3947,11 @@
         const deviceSel = document.getElementById('modalDeviceSel');
 
         const validDevices = Object.keys(actionDefs).filter(devKey => {
-            return Object.values(actionDefs[devKey].actions).some(act => act.validFor.includes(type));
+            return Object.entries(actionDefs[devKey].actions).some(([actKey, act]) => {
+                if (!act.validFor.includes(type)) return false;
+                if (type === 'point' && isPointCameraAction({ device: devKey, action: actKey })) return false;
+                return true;
+            });
         });
 
         deviceSel.innerHTML = '<option value="">请选择外接设备...</option>' +
@@ -3622,6 +3988,7 @@
 
         for (const [key, action] of Object.entries(actionDefs[device].actions)) {
             if (!action.validFor.includes(editingContext.type)) continue;
+            if (editingContext.type === 'point' && isPointCameraAction({ device, action: key })) continue;
             const reason = modalActionConflict(device, key);
             const option = new Option(reason ? `${action.name}（${reason}）` : action.name, key);
             option.disabled = Boolean(reason);
@@ -4134,9 +4501,7 @@
                 action.device === 'gimbal' ? { ...action, gimbalOrder: ++gimbalOrder } : action
             );
             point.actions = ordered.filter(action => !isPointCameraAction(action));
-            point.observations = ordered.filter(isPointCameraAction).map(({ params, gimbalOrder }) => ({
-                ...params, gimbalOrder
-            }));
+            // 保留独立配置的云台观测（point.observations），不被外设动作弹窗覆盖
             point.pointShoutVolume = vol;
         }
         closeActionModal();
