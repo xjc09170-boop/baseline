@@ -1772,7 +1772,6 @@
                         type: media.type,
                         url: media.url,
                         title: media.title,
-                        subTitle: media.actionText,
                         tag: '抓拍图片',
                         tagClass: 'bg-dark/80',
                         time: media.nodeTime,
@@ -1822,7 +1821,7 @@
                         <div class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold text-white z-10 shadow-sm ${item.tagClass}">${item.tag}</div>
                         <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent text-white text-[11px] p-2 pt-5">
                             <div class="truncate font-medium" title="${escapeTaskMediaText(item.title)}">${escapeTaskMediaText(item.title)}</div>
-                            <div class="text-[10px] text-gray-300 opacity-80 mt-0.5 truncate">${escapeTaskMediaText(item.subTitle || item.time)}</div>
+                            ${item.time ? `<div class="text-[10px] text-gray-300 opacity-80 mt-0.5 truncate font-mono">${escapeTaskMediaText(item.time)}</div>` : ''}
                         </div>
                     </div>
                 `;
@@ -2125,8 +2124,13 @@
             const headingText = media.type === 'video'
                 ? '全程录像'
                 : (media.title || '抓拍图片');
-            titleEl.innerHTML = `<i class="fa ${media.type === 'video' ? 'fa-file-video-o' : 'fa-image'} text-primary"></i> ${escapeTaskMediaText(headingText)}`;
-            bodyEl.setAttribute('data-subtitle', media.actionText || '');
+            const datePrefix = currentRecordData?.start ? String(currentRecordData.start).split(' ')[0] : '';
+            const rawTime = media.nodeTime ? String(media.nodeTime).trim() : '';
+            const captureTime = rawTime ? (rawTime.includes('-') || !datePrefix ? rawTime : `${datePrefix} ${rawTime}`) : '';
+            const timeMetaHtml = (media.type !== 'video' && captureTime)
+                ? `<span class="text-xs font-normal text-dark-2 font-mono ml-2">抓拍时间：${escapeTaskMediaText(captureTime)}</span>`
+                : '';
+            titleEl.innerHTML = `<i class="fa ${media.type === 'video' ? 'fa-file-video-o' : 'fa-image'} text-primary"></i> <span>${escapeTaskMediaText(headingText)}</span>${timeMetaHtml}`;
 
             // 媒体渲染
             if (media.type === 'video') {
@@ -2142,9 +2146,7 @@
                 content.style.maxWidth = '40rem';   // ~max-w-3xl
                 timelineCol.classList.add('hidden');
                 timelineCol.classList.remove('flex');
-                const photoDetails = [media.nodeTime, media.actionText].filter(Boolean).map(escapeTaskMediaText).join(' · ');
-                const caption = photoDetails ? `<div class="absolute bottom-3 left-3 right-3 text-center text-xs text-white/90 bg-black/50 px-3 py-1.5 rounded">${photoDetails}</div>` : '';
-                bodyEl.innerHTML = `<img src="${media.url}" alt="" class="max-h-[70vh] max-w-full object-contain rounded shadow-lg">${caption}`;
+                bodyEl.innerHTML = `<img src="${media.url}" alt="" class="max-h-[70vh] max-w-full object-contain rounded shadow-lg">`;
             }
 
             modal.classList.remove('hidden');
