@@ -1158,14 +1158,34 @@
     display:flex;flex-direction:column;overflow:hidden;
   }
   .teleop-navigation-status{
-    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;
-    max-width:calc(100vw - 32px);padding:7px 13px;border:1px solid #395d85;border-radius:8px;
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;
+    display:inline-flex;align-items:center;gap:10px;
+    max-width:calc(100vw - 32px);padding:6px 12px;border:1px solid #395d85;border-radius:8px;
     background:#102033;color:#d8e8ff;box-shadow:0 4px 14px #0005;
-    font-size:12px;font-weight:600;text-align:center;pointer-events:none;
+    font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;
   }
   .teleop-navigation-status[hidden]{display:none}
   .teleop-navigation-status[data-outcome="completed"]{color:#86efac;border-color:#327052}
+  .teleop-navigation-status[data-outcome="cancelled"]{color:#cbd5e1;border-color:#475569}
   .teleop-navigation-status[data-outcome="failed"]{color:#fdba74;border-color:#93643c}
+  .teleop-nav-cancel-btn{
+    padding:3px 9px;border-radius:5px;
+    border:1px solid rgba(248,113,113,.45);
+    background:rgba(244,63,94,.16);
+    color:#fecdd3;font-size:11px;font-weight:600;line-height:1.2;
+    cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+  }
+  .teleop-nav-cancel-btn:hover:not(:disabled){
+    background:rgba(244,63,94,.32);border-color:rgba(248,113,113,.75);color:#fff;
+  }
+  .teleop-nav-cancel-btn:disabled{
+    border-color:rgba(148,163,184,.3);background:rgba(51,65,85,.45);
+    color:#94a3b8;cursor:not-allowed;opacity:.75;
+  }
+  .teleop-nav-cancel-btn[hidden]{display:none}
+  .teleop-nav-offline-tag{
+    font-size:11px;font-weight:500;color:#fbbf24;
+  }
   #directionWasd .direction-key:disabled,#topChargeBtn:disabled{
     background:#152030;border-color:#475569;color:#94a3b8;box-shadow:none;opacity:.6;
     cursor:not-allowed;transform:none;
@@ -1611,7 +1631,10 @@
   <button class="btn rounded-lg px-4 py-2 text-sm font-bold flex items-center gap-2 border-2 border-rose-500 bg-rose-500/30 text-rose-100 hover:bg-rose-500/40 transition-all" title="紧急停止机器人" style="animation:emergencyPulse 1.5s ease-in-out infinite;box-shadow:0 0 16px rgba(244,63,94,.6),inset 0 0 12px rgba(244,63,94,.2);" onclick="emergencyStop()"><iconify-icon icon="lucide:octagon-alert" class="text-base"></iconify-icon>急停</button>
   <button class="btn text-xl text-slate-300" id="fullBtn" title="全屏"><iconify-icon icon="lucide:maximize"></iconify-icon></button>
 </div>
-<div id="teleopNavigationStatus" class="teleop-navigation-status" role="status" aria-atomic="true" hidden></div>
+<div id="teleopNavigationStatus" class="teleop-navigation-status" role="status" aria-atomic="true" hidden>
+  <span id="teleopNavigationText"></span>
+  <button type="button" id="siteMapStopNavigation" class="teleop-nav-cancel-btn" hidden>取消导航</button>
+</div>
 </header>
 <main class="flex-1 min-h-0 relative flex flex-col gap-3">
 <!-- 驾驶舱网格：左 2/3（主视频 + 控制台），右 1/3（CAM 02 / CAM 03 上下分布） -->
@@ -1825,7 +1848,6 @@
       <span id="siteMapHint" role="status"></span>
       <button type="button" id="siteMapNavigate">单点导航</button>
       <button type="button" id="siteMapRelocate" hidden>手动重定位</button>
-      <button type="button" id="siteMapStopNavigation" hidden>取消导航</button>
       <button type="button" id="siteMapCancel" hidden>取消</button>
       <button type="button" id="siteMapConfirm" hidden></button>
     </div>

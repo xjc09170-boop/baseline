@@ -12,6 +12,7 @@
   const cancelButton = document.getElementById('siteMapCancel');
   const confirm = document.getElementById('siteMapConfirm');
   const navigationStatus = document.getElementById('teleopNavigationStatus');
+  const navigationText = document.getElementById('teleopNavigationText') || navigationStatus;
   const motionControls = document.querySelectorAll('#directionWasd .direction-key');
   const device = document.getElementById('currentDeviceName').textContent.trim();
   const records = window.SinglePointNavigationRecords;
@@ -28,6 +29,7 @@
   let feedback = '';
   let activeNavigation = records.list().find(record => record.device === device && record.status === '进行中');
   let statusTimer;
+  let arrivalTimer;
 
   function showNavigationStatus(message, outcome = 'running') {
     clearTimeout(statusTimer);
@@ -35,11 +37,24 @@
     window.chargingDemo?.render();
     navigationStatus.dataset.outcome = outcome;
     navigationStatus.hidden = false;
-    navigationStatus.textContent = message;
-    if (outcome !== 'running') {
+    if (outcome === 'running') {
+      const connected = state.deviceConnected;
+      if (connected) {
+        navigationText.textContent = message;
+      } else {
+        navigationText.innerHTML = `${message} <span class="teleop-nav-offline-tag">· 连接中断</span>`;
+      }
+      if (stopNavigation) {
+        stopNavigation.hidden = false;
+        stopNavigation.disabled = !connected;
+        stopNavigation.title = connected ? '取消当前单点导航' : '设备连接中断，暂不可取消导航';
+      }
+    } else {
+      navigationText.textContent = message;
+      if (stopNavigation) stopNavigation.hidden = true;
       statusTimer = setTimeout(() => {
         navigationStatus.hidden = true;
-        navigationStatus.textContent = '';
+        navigationText.textContent = '';
       }, 4000);
     }
   }
@@ -54,8 +69,11 @@
     localization.textContent = connected ? (located ? '● 定位正常' : '● 定位失败') : '● 设备未连接';
     localization.dataset.unavailable = String(!connected || !located);
     navigate.hidden = !located || phase !== 'idle' || Boolean(activeNavigation);
-    stopNavigation.hidden = !activeNavigation;
-    stopNavigation.disabled = !connected;
+    if (stopNavigation) {
+      stopNavigation.hidden = !activeNavigation;
+      stopNavigation.disabled = !connected;
+      stopNavigation.title = connected ? '取消当前单点导航' : '设备连接中断，暂不可取消导航';
+    }
     relocate.hidden = located || phase !== 'idle';
     navigate.disabled = relocate.disabled = !connected;
     cancelButton.hidden = phase === 'idle';
@@ -70,7 +88,9 @@
       heading: '移动鼠标调整朝向，再点击锁定',
       review: mode === 'relocate' ? '核对设备的位置和朝向' : '核对目标位置和到达朝向'
     };
-    hint.textContent = !connected ? '设备连接后可操作地图' : feedback || instructions[phase];
+    hint.textContent = !connected
+      ? (activeNavigation ? '设备连接中断，单点导航不受影响（暂不可取消）' : '设备连接后可操作地图')
+      : (activeNavigation && phase === 'idle' ? '单点导航中，可在顶部点击「取消导航」' : (feedback || instructions[phase]));
     drawMarker(robot, connected && located ? robotPose : null);
     drawMarker(target, candidate || (connected ? activeNavigation?.point || navigationTarget : null));
   }
@@ -185,7 +205,10 @@
 
   navigate.onclick = () => start('navigate');
   relocate.onclick = () => start('relocate');
-  stopNavigation.onclick = () => finishNavigation('已取消', '操作人取消导航');
+  stopNavigation.onclick = () => {
+    if (!state.deviceConnected || !activeNavigation) return;
+    finishNavigation('已取消', '操作人取消导航');
+  };
   cancelButton.onclick = cancel;
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape' && phase !== 'idle') {
@@ -224,11 +247,12 @@
 
   function finishNavigation(status, reason) {
     if (!activeNavigation) return;
+    clearTimeout(arrivalTimer);
     const result = records.finish(activeNavigation.rId, status, reason);
     activeNavigation = null;
     if (result?.status === '已完成') {
       robotPose = navigationTarget = result.point;
-      feedback = '模拟导航已到达目标点';
+      feedback = '单点导航已到达目标点';
       showNavigationStatus('单点导航已到达', 'completed');
     } else {
       navigationTarget = null;
@@ -240,25 +264,37 @@
   }
 
   function waitForArrival(record) {
-    setTimeout(() => {
-      if (activeNavigation?.rId === record.rId) finishNavigation('已完成');
+    clearTimeout(arrivalTimer);
+    arrivalTimer = setTimeout(() => {
+      if (activeNavigation?.rId === record.rId && state.deviceConnected) {
+        finishNavigation('已完成');
+      }
     }, Math.max(0, record.arrivalAt - Date.now()) + 10);
   }
 
   function connectionChanged() {
     cancel();
-    if (!state.deviceConnected && activeNavigation) {
-      finishNavigation('异常中止', '设备连接中断');
+    if (!activeNavigation) return;
+    if (!state.deviceConnected) {
+      // 设备断连不影响已下发给机器人本体的单点导航，仅禁用取消按钮
+      clearTimeout(arrivalTimer);
+      showNavigationStatus('单点导航中', 'running');
+      render();
+    } else if (Date.now() >= activeNavigation.arrivalAt) {
+      finishNavigation('已完成');
+    } else {
+      showNavigationStatus('单点导航中', 'running');
+      waitForArrival(activeNavigation);
+      render();
     }
   }
 
   window.teleopSiteMap = {isLocated:()=>located, setLocated(value){located=value;cancel();}, render, cancel, connectionChanged, isNavigating: () => Boolean(activeNavigation)};
   if (activeNavigation) {
+    showNavigationStatus('单点导航中', 'running');
     if (state.deviceConnected) {
-      showNavigationStatus('单点导航中');
       waitForArrival(activeNavigation);
     }
-    else connectionChanged();
   }
   render();
 })();
