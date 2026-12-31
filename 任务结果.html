@@ -2476,6 +2476,20 @@
 
         window.onload = () => { 
             initializeTaskResultsLinks();
+            const params = new URLSearchParams(location.search);
+            const openTaskId = params.get('openTask');
+            const openRecordId = params.get('openRecord');
+            if (openTaskId && openRecordId) {
+                const matchedTask = mockTasks.find(t => t.id === openTaskId);
+                const matchedRecord = matchedTask?.records?.find(r => r.rId === openRecordId && !['进行中', '暂停中'].includes(r.status));
+                if (matchedTask && matchedRecord) {
+                    goToDetails(matchedTask.id, matchedRecord.rId);
+                } else {
+                    const fallbackTask = mockTasks.find(t => t.records?.some(r => !['进行中', '暂停中'].includes(r.status)));
+                    const fallbackRecord = fallbackTask?.records?.find(r => !['进行中', '暂停中'].includes(r.status));
+                    if (fallbackTask && fallbackRecord) goToDetails(fallbackTask.id, fallbackRecord.rId);
+                }
+            }
         };
 
     </script>

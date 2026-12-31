@@ -3,7 +3,9 @@
   const contextKey='patrol-task-monitor-context-v1', updatesKey='patrol-task-monitor-updates-v1';
   let context;
   try{context=JSON.parse(sessionStorage.getItem(contextKey));}catch(_){}
-  if(!context?.task?.id||!context?.record?.rId)context={task:{id:'DEMO',name:'一号厂区综合安全巡检',device:'四足机器狗-Dog01',mapName:'一号厂区总平图'},record:{rId:'DEMO-R1',status:'进行中',round:1,plannedRounds:3,totalPoints:6,successPoints:2,nodes:[],alerts:[],recognitions:[]}};
+  const statusParamMap={running:'进行中',paused:'暂停中',completed:'已完成',done:'已完成',cancelled:'已取消',aborted:'异常中止','进行中':'进行中','暂停中':'暂停中','已完成':'已完成','已取消':'已取消','异常中止':'异常中止'};
+  const initialParamStatus=statusParamMap[new URLSearchParams(location.search).get('status')||''];
+  if(!context?.task?.id||!context?.record?.rId||initialParamStatus)context={task:context?.task?.id?context.task:{id:'DEMO',name:'一号厂区综合安全巡检',device:'四足机器狗-Dog01',mapName:'一号厂区总平图'},record:context?.record?.rId?context.record:{rId:'DEMO-R1',status:'进行中',round:1,plannedRounds:3,totalPoints:6,successPoints:2,nodes:[],alerts:[],recognitions:[]}};
   const record=context.record;
   ensureTaskPointDemoSnapshot(record);
   addPointRecognitionDemoData(record,context.task);
@@ -20,14 +22,52 @@
       sessionStorage.setItem(updatesKey,JSON.stringify(updates));
     }catch(_){showToast('演示状态保存失败');}
   }
-  function returnToResults(){save();window.location.href='任务结果.html'+(context.resultReturnQuery||'');}
+  function returnToResults(openDetail=false){
+    save();
+    if(openDetail){
+      const q=new URLSearchParams({openTask:context.task.id,openRecord:record.rId});
+      window.location.href='任务结果.html?'+q.toString();
+      return;
+    }
+    window.location.href='任务结果.html'+(context.resultReturnQuery||'');
+  }
+  function applyDemoStatus(nextStatus,silent=false){
+    const total=Math.max(record.totalPoints||0,record.nodes?.length||0,6);
+    const now=new Date().toLocaleString('sv-SE',{hour12:false});
+    record.status=nextStatus;
+    (record.nodes||[]).forEach(n=>{if(n.status==='failed')n.status='done';});
+    if(nextStatus==='已完成'){
+      record.successPoints=total;record.end=now;record.reason='';record.pauseReason='';
+    }else if(nextStatus==='异常中止'){
+      record.successPoints=Math.min(3,Math.max(1,total-1));
+      if(record.nodes?.[record.successPoints])record.nodes[record.successPoints].status='failed';
+      record.end=now;record.reason='定位异常，任务已中止';record.pauseReason='';
+    }else if(nextStatus==='已取消'){
+      record.successPoints=Math.min(2,total);record.end=now;record.reason='操作员手动取消任务';record.pauseReason='';
+    }else if(nextStatus==='暂停中'){
+      record.successPoints=Math.min(2,total);record.end='-';record.reason='';record.pauseReason='操作员暂停任务';
+    }else{
+      record.successPoints=Math.min(2,total);record.end='-';record.reason='';record.pauseReason='';
+    }
+    mode.robot=null;
+    syncTaskPointActions(record);
+    save();
+    if(!silent){renderTaskMode();showToast('已切换演示状态：'+nextStatus);}
+  }
+  if(initialParamStatus)applyDemoStatus(initialParamStatus,true);
   const header=document.querySelector('body > div > header');
   header.classList.add('task-monitor-topbar');
   el('exitBtn').insertAdjacentHTML('afterend','<section class="task-monitor-strip"><div class="task-monitor-meta"><div class="task-monitor-title-row"><strong id="tm-name"></strong><span id="tm-status" class="task-monitor-state"></span></div><span id="tm-meta"></span></div><div id="tm-actions" class="task-monitor-actions"></div></section>');
   el('topControlMode')?.parentElement?.parentElement?.classList.add('task-monitor-top-secondary');
   [...header.children].filter(node=>node.classList.contains('h-7')).forEach(node=>node.style.display='none');
   el('exitBtn').innerHTML='<iconify-icon icon="lucide:arrow-left"></iconify-icon>返回任务结果';
-  el('exitBtn').title='返回任务结果';el('exitBtn').onclick=returnToResults;
+  el('exitBtn').title='返回任务结果';el('exitBtn').onclick=()=>returnToResults(false);
+  el('tm-status').title='点击切换演示任务状态（进行中 / 暂停中 / 已完成 / 异常中止 / 已取消）';
+  el('tm-status').onclick=()=>{
+    const seq=['进行中','暂停中','已完成','异常中止','已取消'];
+    const next=seq[(seq.indexOf(record.status)+1)%seq.length];
+    applyDemoStatus(next);
+  };
   // Keep original telemetry nodes and handlers; only regroup their presentation.
   const tools=header.querySelector(':scope > .ml-auto');
   const network=el('topNet').closest('div.flex.items-center.gap-4');
@@ -64,17 +104,22 @@
   el('consolePanel').querySelector('.panel-head span').textContent='控制台';
   document.querySelector('.alert-header span').textContent='本轮识别情况';
   async function taskAction(action){
-    if(action==='results'){returnToResults();return;}
+    if(action==='results'){returnToResults(true);return;}
     if(action==='pause'&&record.status==='进行中'){record.status='暂停中';record.pauseReason='操作员暂停任务';}
     else if(action==='resume'&&record.status==='暂停中'){record.status='进行中';record.pauseReason='';}
     else if(action==='cancel'&&active()){
       if(!(await PatrolUI.confirm('取消本次任务执行？当前轮次停止，后续轮次不再执行，已产生结果保留。')))return;
-      record.status='已取消';record.end=new Date().toLocaleString('sv-SE',{hour12:false});
+      record.status='已取消';record.end=new Date().toLocaleString('sv-SE',{hour12:false});record.reason='操作员手动取消任务';
     }else return;
     syncTaskPointActions(record);save();renderTaskMode();
   }
   function actionButton(action,label,danger,disabled){
-    const icons={pause:'<path d="M8 4v16M16 4v16"/>',resume:'<path d="m7 4 13 8-13 8z"/>',cancel:'<rect x="5" y="5" width="14" height="14" rx="2"/>'};
+    const icons={
+      pause:'<path d="M8 4v16M16 4v16"/>',
+      resume:'<path d="m7 4 13 8-13 8z"/>',
+      cancel:'<rect x="5" y="5" width="14" height="14" rx="2"/>',
+      results:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/>'
+    };
     const iconSvg=icons[action]?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[action]}</svg>`:'';
     return `<button class="task-monitor-button ${danger?'task-monitor-danger':''}" data-tm-action="${action}" title="${label}" aria-label="${label}" ${disabled?'disabled':''}>${iconSvg}<span>${label}</span></button>`;
   }
@@ -82,10 +127,27 @@
     closeTaskPointTooltip();
     document.body.classList.remove('task-monitor-manual');
     el('tm-name').textContent=context.task.name;
-    el('tm-meta').textContent=(record.batchId?'批次 '+record.batchId+' · 第 '+record.round+' / '+record.plannedRounds+' 轮':'单次执行')+' · 点位 '+(record.successPoints||0)+' / '+(record.totalPoints||0);
+    const baseMeta=(record.batchId?'批次 '+record.batchId+' · 第 '+record.round+' / '+record.plannedRounds+' 轮':'单次执行')+' · 点位 '+(record.successPoints||0)+' / '+(record.totalPoints||0);
+    const endClock=record.end&&record.end!=='-'?formatClockOnly(record.end):'';
+    const metaEl=el('tm-meta');
+    if(record.status==='已完成'){
+      metaEl.innerHTML=`${esc(baseMeta)}${endClock?` · <span class="tm-meta-done">已于 ${esc(endClock)} 完成</span>`:''}`;
+    }else if(record.status==='异常中止'){
+      metaEl.innerHTML=`${esc(baseMeta)} · <span class="tm-meta-aborted">${esc(record.reason||'执行异常，任务已中止')}</span>`;
+    }else if(record.status==='已取消'){
+      metaEl.innerHTML=`${esc(baseMeta)}${endClock?` · 已于 ${esc(endClock)} 取消`:' · 已取消'}`;
+    }else{
+      metaEl.textContent=baseMeta;
+    }
     el('tm-name').title=context.task.name+' · '+context.task.device+' · '+context.task.mapName;
-    el('tm-meta').title=el('tm-meta').textContent+' · '+context.task.mapName;
-    el('tm-status').textContent=record.status;el('tm-status').setAttribute('role','status');el('tm-status').classList.toggle('paused',record.status==='暂停中');
+    metaEl.title=metaEl.textContent+' · '+context.task.mapName;
+    const stEl=el('tm-status');
+    stEl.textContent=record.status;
+    stEl.setAttribute('role','status');
+    stEl.classList.toggle('paused',record.status==='暂停中');
+    stEl.classList.toggle('completed',record.status==='已完成');
+    stEl.classList.toggle('cancelled',record.status==='已取消');
+    stEl.classList.toggle('aborted',record.status==='异常中止');
 
     el('tm-actions').innerHTML=record.status==='进行中'?actionButton('pause','暂停任务')+actionButton('cancel','取消任务',true):record.status==='暂停中'?actionButton('resume','继续任务')+actionButton('cancel','取消任务',true):actionButton('results','查看执行结果');
     ['topControlMode','topGait'].forEach(id=>{const n=el(id);if(n)n.parentElement.style.display='none';});
