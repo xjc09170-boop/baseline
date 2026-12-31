@@ -281,6 +281,11 @@
         margin-top: 8px !important;
         padding-top: 8px !important;
       }
+      #actionModal select {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        -moz-appearance: none !important;
+      }
       body[data-patrol-ui] button#ptzSaveAndAddBtn.ptz-secondary,
       body[data-patrol-ui] button.ptz-secondary,
       .ptz-secondary {
@@ -746,8 +751,8 @@
                                 <div class="w-40 flex-shrink-0">
                                     <label class="text-xs font-bold text-dark-2 mb-1.5 block">播报方式</label>
                                     <select id="shoutType" class="input-std h-9 py-1 text-sm bg-white font-medium" onchange="toggleShoutType()">
-                                        <option value="tts">文本转语音 (TTS)</option>
-                                        <option value="audio">预置音频文件</option>
+                                        <option value="tts">文本 (TTS)</option>
+                                        <option value="audio">预置音频</option>
                                     </select>
                                 </div>
                                 <div id="shoutCountContainer" class="w-24 flex-shrink-0">
