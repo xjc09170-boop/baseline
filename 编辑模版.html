@@ -286,6 +286,45 @@
         -webkit-appearance: none !important;
         -moz-appearance: none !important;
       }
+      body[data-patrol-ui] button.action-row-btn,
+      .action-row-btn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        padding: 0 10px !important;
+        border-radius: 5px !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        cursor: pointer !important;
+        box-shadow: none !important;
+        transition: background .15s ease, border-color .15s ease, color .15s ease !important;
+      }
+      body[data-patrol-ui] button.action-row-btn.is-edit,
+      .action-row-btn.is-edit {
+        background: #EDF3FF !important;
+        border: 1px solid #C6D9FF !important;
+        color: #165DFF !important;
+      }
+      body[data-patrol-ui] button.action-row-btn.is-edit:hover,
+      .action-row-btn.is-edit:hover {
+        background: #DCE8FF !important;
+        border-color: #93C5FD !important;
+      }
+      body[data-patrol-ui] button.action-row-btn.is-delete,
+      .action-row-btn.is-delete {
+        background: #FFFFFF !important;
+        border: 1px solid #FECACA !important;
+        color: #DC2626 !important;
+      }
+      body[data-patrol-ui] button.action-row-btn.is-delete:hover,
+      .action-row-btn.is-delete:hover {
+        background: #FEF2F2 !important;
+        border-color: #FCA5A5 !important;
+      }
       body[data-patrol-ui] button#ptzSaveAndAddBtn.ptz-secondary,
       body[data-patrol-ui] button.ptz-secondary,
       .ptz-secondary {
@@ -4308,9 +4347,9 @@
                     <td>${actName}</td>
                     <td class="text-xs text-dark-2"><div class="flex flex-wrap gap-1">${chips}</div></td>
                     <td class="text-center">
-                        <div class="flex items-center justify-center gap-1.5">
-                            <button onclick="editTempAction(${i})" class="text-[10px] text-primary hover:text-primary/80 font-bold bg-primary/10 px-2 py-1 rounded hover:bg-primary/20 transition-colors">编辑</button>
-                            <button onclick="removeTempAction(${i})" class="btn-small-danger">删除</button>
+                        <div class="flex items-center justify-center gap-2">
+                            <button type="button" onclick="editTempAction(${i})" class="action-row-btn is-edit">编辑</button>
+                            <button type="button" onclick="removeTempAction(${i})" class="action-row-btn is-delete">删除</button>
                         </div>
                     </td>
                 </tr>`;
