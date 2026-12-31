@@ -93,14 +93,21 @@ body.task-monitor-light .task-monitor-meta>span,body.task-monitor-light .task-mo
 body.task-monitor-light .task-monitor-network b,body.task-monitor-light #currentDeviceName{color:#344054!important}
 body.task-monitor-light #exitBtn{color:#4e5969!important}
 body.task-monitor-light #deviceStatusText{color:#187348!important}
-body.task-monitor-light .task-monitor-battery{background:#102239;border-radius:6px;padding:4px 7px}
+body.task-monitor-light .task-monitor-battery{background:#ecfdf3;border:1px solid #abefc6;border-radius:6px;padding:4px 8px;gap:6px!important;height:28px;display:inline-flex;align-items:center}
+body.task-monitor-light .task-monitor-battery[data-battery-tone="yellow"]{background:#fffaeb;border-color:#fedf89}
+body.task-monitor-light .task-monitor-battery[data-battery-tone="red"]{background:#fef3f2;border-color:#fecdca}
+body.task-monitor-light .task-monitor-battery[data-battery-tone="gray"]{background:#f2f4f7;border-color:#e4e7ec}
+body.task-monitor-light .task-monitor-battery svg{width:24px;height:13px}
+body.task-monitor-light .task-monitor-battery b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
+body.task-monitor-light .task-monitor-network iconify-icon{color:#165dff!important}
+body.task-monitor-light .task-monitor-network #topNet{color:#1d2129!important;font-weight:600}
+.tm-hidden-telemetry,body .task-monitor-topbar #hardEmergencyBtn,body .task-monitor-topbar #topMapBtn,body .task-monitor-topbar button[onclick="openPage('pointcloud')"],body.task-monitor-layout .tm-control-overlay,body.task-monitor-layout #consolePanel,body.task-monitor-layout #consolePullHandle,body.task-monitor-layout #directionPanel{display:none!important}
 body.task-monitor-light .task-monitor-device-group{border-color:#e5e6eb}
 body.task-monitor-light .task-monitor-state{color:#165dff}
 body.task-monitor-light .task-monitor-state.paused{color:#915900}
-body.task-monitor-light .task-monitor-button{color:#165dff;background:#eff6ff;border-color:#c7dbfa}
-body.task-monitor-light .task-monitor-icon{color:#165dff!important;background:#eff6ff!important;border-color:#c7dbfa!important}
-body.task-monitor-light .task-monitor-icon[data-tm-action="pause"],body.task-monitor-light .task-monitor-icon[data-tm-action="resume"]{background:#165dff!important;border-color:#165dff!important;color:#fff!important}
-body.task-monitor-light .task-monitor-danger{color:#b42318!important;background:#fff!important;border-color:#f3c6c3!important}
+body.task-monitor-light .task-monitor-button{height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;font-size:12px;font-weight:500;line-height:1;border-radius:6px;color:#165dff;background:#eff6ff;border:1px solid #c7dbfa}
+body.task-monitor-light .task-monitor-button[data-tm-action="pause"],body.task-monitor-light .task-monitor-button[data-tm-action="resume"]{background:#165dff!important;border-color:#165dff!important;color:#fff!important}
+body.task-monitor-light .task-monitor-danger{color:#d92d20!important;background:#fff!important;border-color:#fda29b!important}
 body.task-monitor-light .task-monitor-tools>.task-monitor-tool-icon{color:#4e5969!important}
 body.task-monitor-light .task-monitor-tools>.task-monitor-tool-icon:hover{background:#f2f5fa!important;border-color:#d7dce4!important;color:#165dff!important}
 body.task-monitor-light #hardEmergencyBtn{color:#b42318!important;background:#fff1f0!important;border-color:#ffc9c5!important}
@@ -282,8 +289,8 @@ body.task-monitor-light #consolePanel .watergun-btn{height:32px;padding:6px 10px
 body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-button:not(:disabled):hover,body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-button:not(:disabled):focus-visible{background:#eaf2ff!important;color:#124bb3!important;border-color:#8db6f3!important;box-shadow:none!important}
 body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-button[data-tm-action="manual"]{background:#eff6ff!important;color:#165dff!important;border-color:#b8d0f5!important}
 body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-button[data-tm-action="manual"]:hover{background:#dceaff!important;color:#1046a3!important;border-color:#83abe8!important}
-body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-danger:not(:disabled):hover{background:#fff1f0!important;color:#a6231a!important;border-color:#efa9a2!important}
-body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-icon[data-tm-action="pause"]:hover,body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-icon[data-tm-action="resume"]:hover{background:#0f4fd6!important;color:#fff!important;border-color:#0f4fd6!important}
+body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-danger:not(:disabled):hover{background:#fef3f2!important;color:#b42318!important;border-color:#f97066!important}
+body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-button[data-tm-action="pause"]:hover,body.task-monitor-layout.task-monitor-light .task-monitor-topbar .task-monitor-button[data-tm-action="resume"]:hover{background:#0f4fd6!important;color:#fff!important;border-color:#0f4fd6!important}
 
 /* Stable workspace ratio for every camera mode; camera fitting changes within it. */
 body.task-monitor-layout.task-monitor-light .cockpit-grid{grid-template-columns:minmax(0,7fr) minmax(0,3fr)!important}

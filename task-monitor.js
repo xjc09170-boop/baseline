@@ -7,8 +7,7 @@
   const record=context.record;
   ensureTaskPointDemoSnapshot(record);
   addPointRecognitionDemoData(record,context.task);
-  const mode={manual:false,moved:false,ready:true,robot:null,...context.taskControl};
-  if(record.status!=='暂停中')mode.manual=false;
+  const mode={robot:null,...context.taskControl,manual:false,moved:false,ready:true};
   const el=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const active=()=>['进行中','暂停中'].includes(record.status);
@@ -21,7 +20,7 @@
       sessionStorage.setItem(updatesKey,JSON.stringify(updates));
     }catch(_){showToast('演示状态保存失败');}
   }
-  function returnToResults(){if(mode.manual){showToast('请先结束人工介入');return;}save();window.location.href='任务结果.html'+(context.resultReturnQuery||'');}
+  function returnToResults(){save();window.location.href='任务结果.html'+(context.resultReturnQuery||'');}
   const header=document.querySelector('body > div > header');
   header.classList.add('task-monitor-topbar');
   el('exitBtn').insertAdjacentHTML('afterend','<section class="task-monitor-strip"><div class="task-monitor-meta"><div class="task-monitor-title-row"><strong id="tm-name"></strong><span id="tm-status" class="task-monitor-state"></span></div><span id="tm-meta"></span></div><div id="tm-actions" class="task-monitor-actions"></div></section>');
@@ -39,7 +38,12 @@
   header.insertBefore(deviceGroup,tools);
   deviceGroup.appendChild(el('deviceStatusBtn'));
   if(battery){battery.classList.add('task-monitor-battery');deviceGroup.appendChild(battery);}
-  if(network){network.classList.add('task-monitor-network');deviceGroup.appendChild(network);}
+  if(network){
+    network.classList.add('task-monitor-network');
+    el('topLatency')?.closest('.flex.items-center')?.classList.add('tm-hidden-telemetry');
+    el('topDownSpeed')?.closest('.flex.flex-col')?.classList.add('tm-hidden-telemetry');
+    deviceGroup.appendChild(network);
+  }
   tools.classList.add('task-monitor-tools');
   tools.setAttribute('aria-label','画面与设备工具');
   el('exitBtn').innerHTML='<iconify-icon icon="lucide:arrow-left"></iconify-icon>';
@@ -59,81 +63,42 @@
   el('consolePanel').classList.remove('floating-panel-hidden');document.querySelector('.left-col').classList.remove('console-hidden');el('consolePullHandle').classList.add('hidden');
   el('consolePanel').querySelector('.panel-head span').textContent='控制台';
   document.querySelector('.alert-header span').textContent='本轮识别情况';
-  document.body.insertAdjacentHTML('beforeend','<dialog id="tm-recovery" class="task-monitor-recovery"><form method="dialog"><h2>任务恢复检查</h2><p>人工移动后需确认定位及恢复路径。</p><label><input type="checkbox" id="tm-location-ok"> 定位正常</label><label><input type="checkbox" id="tm-path-ok"> 恢复路径可达</label><div><button value="cancel" class="task-monitor-button">暂不恢复</button><button value="check" class="task-monitor-button">确认检查结果</button></div></form></dialog>');
   async function taskAction(action){
     if(action==='results'){returnToResults();return;}
     if(action==='pause'&&record.status==='进行中'){record.status='暂停中';record.pauseReason='操作员暂停任务';}
-    else if(action==='manual'&&record.status==='暂停中'){mode.manual=true;window.setTaskConsoleOpen?.(true);}
-    else if(action==='end-manual'&&mode.manual){mode.manual=false;mode.ready=!mode.moved;record.pauseReason='人工介入结束，任务保持暂停';}
-    else if(action==='resume'&&record.status==='暂停中'&&!mode.manual&&mode.ready){record.status='进行中';mode.moved=false;record.pauseReason='';}
-    else if(action==='check'&&!mode.manual&&record.status==='暂停中'){el('tm-location-ok').checked=false;el('tm-path-ok').checked=false;el('tm-recovery').showModal();return;}
+    else if(action==='resume'&&record.status==='暂停中'){record.status='进行中';record.pauseReason='';}
     else if(action==='cancel'&&active()){
       if(!(await PatrolUI.confirm('取消本次任务执行？当前轮次停止，后续轮次不再执行，已产生结果保留。')))return;
-      record.status='已取消';record.end=new Date().toLocaleString('sv-SE',{hour12:false});mode.manual=false;
+      record.status='已取消';record.end=new Date().toLocaleString('sv-SE',{hour12:false});
     }else return;
     syncTaskPointActions(record);save();renderTaskMode();
   }
   function actionButton(action,label,danger,disabled){
-    const icons={pause:'<path d="M8 4v16M16 4v16"/>',resume:'<path d="m7 4 13 8-13 8z"/>',cancel:'<rect x="5" y="5" width="14" height="14" rx="1"/>'};
-    return `<button class="task-monitor-button ${icons[action]?'task-monitor-icon':''} ${danger?'task-monitor-danger':''}" data-tm-action="${action}" title="${label}" aria-label="${label}" ${disabled?'disabled':''}>${icons[action]?`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[action]}</svg>`:label}</button>`;
-  }
-  function lockPeripherals(){
-    const panel=document.querySelector('.periph-panel');
-    const tab=el('periphTabSelect').value||'ptz';
-    const widths={ptz:260,combo:280,gas:280,watergun:300};
-    el('consolePanel').dataset.peripheral=tab;
-    const layer=panel.closest('.tm-control-overlay');
-    if(layer)layer.style.setProperty('--tm-control-width',((widths[tab]||300)+(mode.manual?234:0))+'px');
-
-    const locked=record.status==='进行中'||!active();
-    panel.classList.toggle('task-monitor-periph-locked',locked);
-    panel.querySelectorAll('.periph-content button,.periph-content input,.periph-content select').forEach(button=>{button.disabled=locked;});
-    let hint=el('tm-peripheral-lock');if(!hint){panel.querySelector('.periph-header').insertAdjacentHTML('beforeend','<span id="tm-peripheral-lock" class="task-monitor-lock"></span>');hint=el('tm-peripheral-lock');}
-    const label=!active()?'任务已结束':record.status==='进行中'?'任务使用中':'可人工操作';if(hint.textContent!==label)hint.textContent=label;
+    const icons={pause:'<path d="M8 4v16M16 4v16"/>',resume:'<path d="m7 4 13 8-13 8z"/>',cancel:'<rect x="5" y="5" width="14" height="14" rx="2"/>'};
+    const iconSvg=icons[action]?`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[action]}</svg>`:'';
+    return `<button class="task-monitor-button ${danger?'task-monitor-danger':''}" data-tm-action="${action}" title="${label}" aria-label="${label}" ${disabled?'disabled':''}>${iconSvg}<span>${label}</span></button>`;
   }
   function renderTaskMode(){
     closeTaskPointTooltip();
-    document.body.classList.toggle('task-monitor-manual',mode.manual);
-    el('consolePanel').querySelector('.panel-head span').textContent='控制台';
+    document.body.classList.remove('task-monitor-manual');
     el('tm-name').textContent=context.task.name;
     el('tm-meta').textContent=(record.batchId?'批次 '+record.batchId+' · 第 '+record.round+' / '+record.plannedRounds+' 轮':'单次执行')+' · 点位 '+(record.successPoints||0)+' / '+(record.totalPoints||0);
     el('tm-name').title=context.task.name+' · '+context.task.device+' · '+context.task.mapName;
     el('tm-meta').title=el('tm-meta').textContent+' · '+context.task.mapName;
     el('tm-status').textContent=record.status;el('tm-status').setAttribute('role','status');el('tm-status').classList.toggle('paused',record.status==='暂停中');
 
-    el('tm-actions').innerHTML=record.status==='进行中'?actionButton('pause','暂停任务')+actionButton('cancel','取消任务',true):record.status==='暂停中'?mode.manual?actionButton('end-manual','结束介入')+actionButton('cancel','取消任务',true):(!mode.ready?actionButton('check','恢复检查'):'')+actionButton('resume','继续任务',false,!mode.ready)+actionButton('manual','人工介入')+actionButton('cancel','取消任务',true):actionButton('results','查看执行结果');
-    ['topControlMode','topGait'].forEach(id=>{const n=el(id);if(n)n.parentElement.style.display=mode.manual?'':'none';});
-    lockPeripherals();renderTaskMap();renderTaskRecords();
-    if(typeof updateDirectionPanelPos==='function')requestAnimationFrame(updateDirectionPanelPos);
+    el('tm-actions').innerHTML=record.status==='进行中'?actionButton('pause','暂停任务')+actionButton('cancel','取消任务',true):record.status==='暂停中'?actionButton('resume','继续任务')+actionButton('cancel','取消任务',true):actionButton('results','查看执行结果');
+    ['topControlMode','topGait'].forEach(id=>{const n=el(id);if(n)n.parentElement.style.display='none';});
+    renderTaskMap();renderTaskRecords();
   }
   el('tm-actions').addEventListener('click',event=>{const button=event.target.closest('[data-tm-action]');if(button&&!button.disabled)taskAction(button.dataset.tmAction);});
-  el('tm-recovery').addEventListener('close',()=>{
-    if(el('tm-recovery').returnValue!=='check')return;
-    mode.ready=el('tm-location-ok').checked&&el('tm-path-ok').checked;
-    if(mode.ready){mode.moved=false;record.pauseReason='恢复检查通过，等待继续任务';}
-    syncTaskPointActions(record);save();renderTaskMode();showToast(mode.ready?'演示检查通过，可以继续任务':'检查未通过，任务保持暂停');
-  });
-  // Preserve the original controls and handlers, adding task ownership guards.
+  // Block remote body driving commands in monitoring view.
   window.guardPanel=function(){if(!state.deviceConnected){showToast('设备未连接');return false;}return active();};
   ['moveCommand','selectPosture','selectSpeed','selectControlMode','remoteCharge'].forEach(name=>{
     const original=window[name];if(typeof original!=='function')return;
-    window[name]=function(...args){
-      if(!mode.manual||record.status!=='暂停中'){showToast('请先暂停任务并进入人工介入');return;}
-      if(!state.deviceConnected){showToast('设备未连接');return;}
-      const moving=['moveCommand','selectPosture','remoteCharge'].includes(name);
-      if(moving){mode.moved=true;mode.ready=false;if(mode.robot){const d={forward:[0,-6],back:[0,6],'left-strafe':[-6,0],'right-strafe':[6,0]}[args[0]];if(d){mode.robot.x=Math.max(5,Math.min(95,mode.robot.x+d[0]));mode.robot.y=Math.max(5,Math.min(90,mode.robot.y+d[1]));}}save();renderTaskMap();}
-      return original.apply(this,args);
-    };
+    window[name]=function(){return;};
   });
-  document.addEventListener('keydown',event=>{if(!mode.manual&&/^[wasdqex]$/i.test(event.key)&&!['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)){event.preventDefault();event.stopImmediatePropagation();}},true);
-  document.querySelector('.periph-panel').addEventListener('click',event=>{if((record.status==='进行中'||!active())&&event.target.closest('.periph-content')){event.preventDefault();event.stopImmediatePropagation();showToast('任务使用中，请暂停后操作外设');}},true);
-  const originalPeriphTab=window.selectPeriphTab;
-  window.selectPeriphTab=function(value){
-    const result=originalPeriphTab?.call(this,value);
-    lockPeripherals();
-    return result;
-  };
-  new MutationObserver(lockPeripherals).observe(document.querySelector('.periph-panel'),{childList:true,subtree:true});
+  document.addEventListener('keydown',event=>{if(/^[wasdqex]$/i.test(event.key)&&!['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName)){event.preventDefault();event.stopImmediatePropagation();}},true);
   function taskPoints(){
     const count=Math.min(40,Math.max(record.totalPoints||0,record.nodes?.length||0,6));
     return Array.from({length:count},(_,i)=>{const n=record.nodes?.[i],row=Math.floor(i/6),col=i%6;return {index:i,name:n?.pointName||'任务点位 '+(i+1),status:n?.status==='failed'?'failed':i<(record.successPoints||0)?'done':'pending',x:n?.coord?.x??(10+(row%2?5-col:col)*16),y:n?.coord?.y??(12+row*70/Math.max(1,Math.ceil(count/6)-1)),example:!n?.coord};});
@@ -180,39 +145,15 @@
     records.querySelector('.alert-header span').textContent='本轮识别记录';
     const detach=records.querySelector('.alert-detach-btn');if(detach)detach.style.display='none';
     el('consolePanel').querySelector('.panel-head span').textContent='控制台';
-    // Keep both control states outside video layout: one absolute overlay layer.
-    const controlLayer=document.createElement('div');controlLayer.className='tm-control-overlay';
+    // Keep console overlay hidden & inert in task monitoring view.
+    const controlLayer=document.createElement('div');controlLayer.className='tm-control-overlay tm-control-removed';
+    controlLayer.hidden=true;controlLayer.inert=true;
     left.appendChild(controlLayer);
+    controlLayer.appendChild(el('directionPanel'));
     controlLayer.appendChild(el('consolePanel'));
     controlLayer.appendChild(el('consolePullHandle'));
-    el('consoleHideBtn').style.display='';
-    el('consolePullHandle').style.display='';
-    el('consolePullHandle').querySelector('span').textContent='控制台';
-    el('consolePullHandle').title='展开控制台';
-    el('consolePullHandle').setAttribute('aria-label','展开控制台');
-    el('consolePullHandle').setAttribute('role','button');
-    el('consolePullHandle').setAttribute('tabindex','0');
-    let consoleOpen=false;
-    window.setTaskConsoleOpen=function(open){
-      consoleOpen=!!open;
-      controlLayer.classList.toggle('is-open',consoleOpen);
-      el('directionPanel').inert=!consoleOpen||!mode.manual;
-      el('consolePanel').classList.toggle('floating-panel-hidden',!consoleOpen);
-      left.classList.toggle('console-hidden',!consoleOpen);
-      el('consolePullHandle').classList.toggle('hidden',consoleOpen);
-      el('consolePullHandle').setAttribute('aria-expanded',String(consoleOpen));
-      el('consolePullHandle').setAttribute('aria-controls','consolePanel');
-      el('consolePanel').setAttribute('aria-hidden',String(!consoleOpen));
-      el('consolePanel').inert=!consoleOpen;
-    };
-    window.toggleConsole=()=>window.setTaskConsoleOpen(!consoleOpen);
-    el('consoleHideBtn').onclick=()=>window.setTaskConsoleOpen(false);
-    el('consoleHideBtn').title='收起控制台';
-    el('consolePullHandle').onclick=()=>window.setTaskConsoleOpen(true);
-    el('consolePullHandle').addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();window.setTaskConsoleOpen(true);}});
-    window.setTaskConsoleOpen(mode.manual);
-    controlLayer.insertBefore(el('directionPanel'),el('consolePanel'));
-    el('directionPanel').setAttribute('aria-label','本体方向控制');
+    window.setTaskConsoleOpen=()=>{};
+    window.toggleConsole=()=>{};
     window.updateDirectionPanelPos=()=>{};
     const mapHead=el('mapFloatingHead');
     mapHead.title='任务地图';mapHead.style.cursor='default';
@@ -272,6 +213,5 @@
   };
   installPersistentWorkspace();
   window.exitConsole=returnToResults;
-  window.addEventListener('beforeunload',event=>{if(mode.manual){event.preventDefault();event.returnValue='';}});
   renderTaskMode();
 })();
