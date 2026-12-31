@@ -269,6 +269,14 @@
       .ptz-controls .ptz-zoom {
         gap: 5px !important;
       }
+      .ptz-controls .ptz-zoom-keys {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 10px !important;
+        flex: 1 !important;
+      }
       .ptz-controls .ptz-algorithms {
         margin-top: 8px !important;
         padding-top: 8px !important;
@@ -1018,7 +1026,6 @@
                                 <h4>倍率</h4>
                                 <div class="ptz-zoom-keys">
                                     <button type="button" class="ptz-key" aria-label="放大倍率" onclick="changeZoom(0.5)"><i class="fa fa-plus" aria-hidden="true"></i></button>
-                                    <span class="ptz-zoom-value"><span id="valZoom">1.0</span>×</span>
                                     <button type="button" class="ptz-key" aria-label="缩小倍率" onclick="changeZoom(-0.5)"><i class="fa fa-minus" aria-hidden="true"></i></button>
                                 </div>
                             </div>
@@ -2735,14 +2742,11 @@
         updateUI();
     };
 
-    function formatPointCameraParams({ zoom, algorithms }) {
+    function formatPointCameraParams({ algorithms }) {
         const names = normalizeAlgoArray(algorithms || []).map(({ id }) =>
             ALGORITHM_LIBRARY.find(algo => algo.id === id)?.name || id
         );
-        const parts = [];
-        if (names.length) parts.push(names.join('、'));
-        if (zoom != null && Number(zoom) !== 1) parts.push(`倍率 ${zoom}×`);
-        return escapeHtml(parts.join(' · '));
+        return escapeHtml(names.join('、'));
     }
     function formatActions(actions) {
         if(!actions || actions.length === 0) return '<div class="text-[10px] text-light-3 italic mt-1">无配置动作</div>';
