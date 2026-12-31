@@ -13,6 +13,7 @@
   const confirm = document.getElementById('siteMapConfirm');
   const navigationStatus = document.getElementById('teleopNavigationStatus');
   const navigationText = document.getElementById('teleopNavigationText') || navigationStatus;
+  const navigationDivider = document.getElementById('teleopNavigationDivider');
   const motionControls = document.querySelectorAll('#directionWasd .direction-key');
   const device = document.getElementById('currentDeviceName').textContent.trim();
   const records = window.SinglePointNavigationRecords;
@@ -39,18 +40,23 @@
     navigationStatus.hidden = false;
     if (outcome === 'running') {
       const connected = state.deviceConnected;
+      navigationStatus.dataset.offline = String(!connected);
       if (connected) {
         navigationText.textContent = message;
       } else {
-        navigationText.innerHTML = `${message} <span class="teleop-nav-offline-tag">· 连接中断</span>`;
+        navigationText.innerHTML = `${message}<span class="teleop-nav-offline-tag"> · 连接中断</span>`;
       }
+      if (navigationDivider) navigationDivider.hidden = false;
       if (stopNavigation) {
         stopNavigation.hidden = false;
         stopNavigation.disabled = !connected;
-        stopNavigation.title = connected ? '取消当前单点导航' : '设备连接中断，暂不可取消导航';
+        if (connected) stopNavigation.removeAttribute('title');
+        else stopNavigation.title = '设备连接中断，暂不可取消';
       }
     } else {
+      navigationStatus.dataset.offline = 'false';
       navigationText.textContent = message;
+      if (navigationDivider) navigationDivider.hidden = true;
       if (stopNavigation) stopNavigation.hidden = true;
       statusTimer = setTimeout(() => {
         navigationStatus.hidden = true;
@@ -69,10 +75,12 @@
     localization.textContent = connected ? (located ? '● 定位正常' : '● 定位失败') : '● 设备未连接';
     localization.dataset.unavailable = String(!connected || !located);
     navigate.hidden = !located || phase !== 'idle' || Boolean(activeNavigation);
+    if (navigationDivider) navigationDivider.hidden = !activeNavigation;
     if (stopNavigation) {
       stopNavigation.hidden = !activeNavigation;
       stopNavigation.disabled = !connected;
-      stopNavigation.title = connected ? '取消当前单点导航' : '设备连接中断，暂不可取消导航';
+      if (connected) stopNavigation.removeAttribute('title');
+      else stopNavigation.title = '设备连接中断，暂不可取消';
     }
     relocate.hidden = located || phase !== 'idle';
     navigate.disabled = relocate.disabled = !connected;

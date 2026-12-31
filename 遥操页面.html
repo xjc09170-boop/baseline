@@ -1159,32 +1159,56 @@
   }
   .teleop-navigation-status{
     position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;
-    display:inline-flex;align-items:center;gap:10px;
-    max-width:calc(100vw - 32px);padding:6px 12px;border:1px solid #395d85;border-radius:8px;
-    background:#102033;color:#d8e8ff;box-shadow:0 4px 14px #0005;
-    font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:8px;height:32px;
+    max-width:calc(100vw - 32px);padding:0 14px;
+    border:1px solid rgba(96,165,250,.32);border-radius:999px;
+    background:rgba(13,26,44,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    color:#e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06);
+    font-size:12px;font-weight:500;line-height:1;letter-spacing:.01em;white-space:nowrap;
   }
+  .teleop-navigation-status[data-outcome="running"]{padding:0 5px 0 12px}
+  .teleop-navigation-status[data-offline="true"]{border-color:rgba(251,191,36,.35)}
   .teleop-navigation-status[hidden]{display:none}
-  .teleop-navigation-status[data-outcome="completed"]{color:#86efac;border-color:#327052}
-  .teleop-navigation-status[data-outcome="cancelled"]{color:#cbd5e1;border-color:#475569}
-  .teleop-navigation-status[data-outcome="failed"]{color:#fdba74;border-color:#93643c}
+  .teleop-navigation-status[data-outcome="completed"]{color:#86efac;border-color:rgba(74,222,128,.35)}
+  .teleop-navigation-status[data-outcome="cancelled"]{color:#cbd5e1;border-color:rgba(148,163,184,.28)}
+  .teleop-navigation-status[data-outcome="failed"]{color:#fdba74;border-color:rgba(251,146,60,.38)}
+  .teleop-nav-dot{
+    width:6px;height:6px;border-radius:999px;flex:none;
+    background:#38bdf8;box-shadow:0 0 8px rgba(56,189,248,.85);
+    animation:teleopNavPulse 1.6s ease-in-out infinite;
+  }
+  .teleop-navigation-status[data-offline="true"] .teleop-nav-dot{
+    background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,.7);animation:none;
+  }
+  .teleop-navigation-status[data-outcome="completed"] .teleop-nav-dot{
+    background:#4ade80;box-shadow:0 0 6px rgba(74,222,128,.7);animation:none;
+  }
+  .teleop-navigation-status[data-outcome="cancelled"] .teleop-nav-dot{
+    background:#94a3b8;box-shadow:none;animation:none;
+  }
+  .teleop-navigation-status[data-outcome="failed"] .teleop-nav-dot{
+    background:#fb923c;box-shadow:0 0 6px rgba(251,146,60,.7);animation:none;
+  }
+  @keyframes teleopNavPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+  .teleop-nav-divider{
+    width:1px;height:13px;background:rgba(148,163,184,.24);flex:none;margin-left:2px;
+  }
+  .teleop-nav-divider[hidden]{display:none}
   .teleop-nav-cancel-btn{
-    padding:3px 9px;border-radius:5px;
-    border:1px solid rgba(248,113,113,.45);
-    background:rgba(244,63,94,.16);
-    color:#fecdd3;font-size:11px;font-weight:600;line-height:1.2;
-    cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+    padding:5px 10px;border-radius:999px;border:none;
+    background:transparent;color:#fda4af;
+    font-size:12px;font-weight:500;line-height:1;
+    cursor:pointer;transition:background .15s,color .15s;
   }
   .teleop-nav-cancel-btn:hover:not(:disabled){
-    background:rgba(244,63,94,.32);border-color:rgba(248,113,113,.75);color:#fff;
+    background:rgba(244,63,94,.18);color:#fff;
   }
   .teleop-nav-cancel-btn:disabled{
-    border-color:rgba(148,163,184,.3);background:rgba(51,65,85,.45);
-    color:#94a3b8;cursor:not-allowed;opacity:.75;
+    color:#64748b;cursor:not-allowed;
   }
   .teleop-nav-cancel-btn[hidden]{display:none}
   .teleop-nav-offline-tag{
-    font-size:11px;font-weight:500;color:#fbbf24;
+    font-size:11px;font-weight:500;color:#fbbf24;margin-left:2px;
   }
   #directionWasd .direction-key:disabled,#topChargeBtn:disabled{
     background:#152030;border-color:#475569;color:#94a3b8;box-shadow:none;opacity:.6;
@@ -1632,7 +1656,9 @@
   <button class="btn text-xl text-slate-300" id="fullBtn" title="全屏"><iconify-icon icon="lucide:maximize"></iconify-icon></button>
 </div>
 <div id="teleopNavigationStatus" class="teleop-navigation-status" role="status" aria-atomic="true" hidden>
+  <span class="teleop-nav-dot" aria-hidden="true"></span>
   <span id="teleopNavigationText"></span>
+  <span id="teleopNavigationDivider" class="teleop-nav-divider" aria-hidden="true" hidden></span>
   <button type="button" id="siteMapStopNavigation" class="teleop-nav-cancel-btn" hidden>取消导航</button>
 </div>
 </header>
