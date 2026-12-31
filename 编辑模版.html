@@ -953,7 +953,6 @@
             <header class="ptz-header">
                 <div class="ptz-heading">
                     <h3 id="ptzModalTitle" tabindex="-1">云台观测</h3>
-                    <span id="ptzArrivalStatus" class="ptz-status" role="status"></span>
                 </div>
                 <div class="ptz-header-actions">
                     <button type="button" id="ptzDriveBtn" onclick="driveToPoint()" class="ptz-primary"></button>
@@ -1004,7 +1003,7 @@
                     <span class="ptz-video-label">云台预览</span>
                 </div>
 
-                <fieldset id="observationSidebar" class="ptz-controls" aria-label="云台动作配置" disabled>
+                <fieldset id="observationSidebar" class="ptz-controls" aria-label="云台动作配置">
                     <div class="ptz-controls-body">
                         <input type="hidden" id="ptzActionTypeSel" value="snap">
                         <div class="ptz-mode-tabs" role="tablist" aria-label="观测动作类型">
@@ -3123,7 +3122,7 @@
     let simZoom = 1;
     let ptzMoveInterval = null;
 
-    function isAtPtzPoint() {
+    function isRobotAtPtzPoint() {
         const point = appState.points[currentCalibIdx];
         const position = appState.devicePosition;
         return Boolean(point && !pendingPtzTrip && appState.selectedDevice &&
@@ -3131,21 +3130,21 @@
             Math.hypot(point.x - position.x, point.y - position.y) <= 1);
     }
 
+    // 右侧云台操作与算法配置不做「已到点」限制，打开弹窗即可随时操作
+    function isAtPtzPoint() {
+        return Boolean(currentCalibIdx >= 0 && appState.points[currentCalibIdx]);
+    }
+
     function renderPtzArrival(error = '') {
         const modal = document.getElementById('ptzCalibModal');
         if (modal.classList.contains('hidden')) return;
 
-        const arrived = isAtPtzPoint();
+        const arrived = isRobotAtPtzPoint();
         const button = document.getElementById('ptzDriveBtn');
-        const status = document.getElementById('ptzArrivalStatus');
         const message = document.getElementById('ptzArrivalError');
         const wasPending = button.disabled;
-        const state = arrived ? 'arrived' : pendingPtzTrip ? 'moving' : 'idle';
-        const label = { arrived: '已到点', moving: '前往中', idle: '未到点' }[state];
 
-        document.getElementById('observationSidebar').disabled = !arrived;
-        if (status.textContent !== label) status.textContent = label;
-        status.dataset.state = state;
+        document.getElementById('observationSidebar').disabled = false;
         message.hidden = !error;
         message.textContent = error;
         button.hidden = arrived;
@@ -3156,15 +3155,11 @@
         if (wasPending && arrived && document.activeElement === document.body) {
             document.getElementById('ptzModalTitle').focus({ preventScroll: true });
         }
-        if (!arrived) {
-            stopPtzMove();
-            window.ObservationLinkage?.cancelPending();
-        }
     }
 
     window.driveToPoint = function() {
         const point = appState.points[currentCalibIdx];
-        if (!point || pendingPtzTrip || isAtPtzPoint()) return;
+        if (!point || pendingPtzTrip || isRobotAtPtzPoint()) return;
         const { selectedDevice, selectedMap } = appState;
         if (!selectedDevice || !selectedMap || appState.localizationStatus !== 'success') {
             renderPtzArrival('请先选择设备和地图，并确认设备定位成功。');
