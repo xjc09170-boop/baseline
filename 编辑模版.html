@@ -4376,9 +4376,9 @@
                 <td>${actName}</td>
                 <td class="text-xs text-dark-2">${paramsStr}</td>
                 <td class="text-center">
-                    <div class="flex items-center justify-center gap-1.5">
-                        <button onclick="editTempAction(${i})" class="text-[10px] text-primary hover:text-primary/80 font-bold bg-primary/10 px-2 py-1 rounded hover:bg-primary/20 transition-colors">编辑</button>
-                        <button onclick="removeTempAction(${i})" class="btn-small-danger">删除</button>
+                    <div class="flex items-center justify-center gap-2">
+                        <button type="button" onclick="editTempAction(${i})" class="action-row-btn is-edit">编辑</button>
+                        <button type="button" onclick="removeTempAction(${i})" class="action-row-btn is-delete">删除</button>
                     </div>
                 </td>
             </tr>
