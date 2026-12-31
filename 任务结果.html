@@ -1608,7 +1608,9 @@
             statusEl.innerHTML = `<span class="nav-dlg-status-dot"></span><span>${record.status}</span>`;
 
             document.getElementById('nav-dlg-sub').textContent = `${record.device} · ${record.mapName}`;
-            document.getElementById('nav-dlg-meta').textContent = `单点导航 · ID ${String(record.rId || '').slice(0, 12)}`;
+            document.getElementById('nav-dlg-meta').textContent = recordId === navigationExample.rId
+                ? '单点导航 · 示例记录'
+                : `单点导航 · 记录 ${String(record.rId || '').slice(0, 8).toUpperCase()}`;
 
             const poseCard = document.getElementById('nav-pose-card');
             poseCard.innerHTML = `
