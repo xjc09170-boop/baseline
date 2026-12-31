@@ -913,45 +913,46 @@
         robot_01: {
             model: 'D1 Max',
             label: '行进',
-            title: '到达此点位后切换的行进模式（含步态与姿态 · 智元 D1 Max）',
-            defaultValue: 'general',
+            title: '到达此点位后切换的行进模式（智元 D1 Max）',
+            defaultValue: 'normal',
             options: [
-                { value: 'general', label: '通用模式' },
-                { value: 'stair',   label: '登阶模式' },
-                { value: 'crawl',   label: '匍匐' }
+                { value: 'normal',      label: '常规' },
+                { value: 'stair',       label: '登阶' },
+                { value: 'crawl',       label: '匍匐' },
+                { value: 'platform',    label: '爬高台' },
+                { value: 'narrow_wall', label: '过窄墙' },
+                { value: 'rat_guard',   label: '过挡鼠板' }
             ]
         },
         robot_d2max: {
             model: 'D2 Max',
             label: '行进',
-            title: '到达此点位后切换的行进模式（含步态与姿态 · 智元 D2 Max）',
-            defaultValue: 'flat_slope',
+            title: '到达此点位后切换的行进模式（智元 D2 Max）',
+            defaultValue: 'normal',
             options: [
-                { value: 'flat_slope', label: '平地斜坡' },
-                { value: 'stair',      label: '登梯' },
-                { value: 'crawl',      label: '匍匐' }
+                { value: 'normal', label: '常规' },
+                { value: 'stair',  label: '登阶' },
+                { value: 'crawl',  label: '匍匐' }
             ]
         },
         robot_02: {
             model: 'M20',
             label: '行进',
             title: '到达此点位后切换的行进模式（云深处 M20）',
-            defaultValue: 'basic',
+            defaultValue: 'normal',
             options: [
-                { value: 'basic',    label: '基础' },
-                { value: 'stair',    label: '楼梯' },
-                { value: 'platform', label: '高台' }
+                { value: 'normal', label: '常规' },
+                { value: 'stair',  label: '登阶' }
             ]
         },
         robot_m20s: {
             model: 'M20S',
             label: '行进',
             title: '到达此点位后切换的行进模式（云深处 M20S）',
-            defaultValue: 'basic',
+            defaultValue: 'normal',
             options: [
-                { value: 'basic',    label: '基础' },
-                { value: 'stair',    label: '楼梯' },
-                { value: 'platform', label: '高台' }
+                { value: 'normal', label: '常规' },
+                { value: 'stair',  label: '登阶' }
             ]
         }
     };
@@ -963,7 +964,8 @@
     function resolvePointGaitValue(deviceId, rawValue) {
         const cfg = getDevicePointGaitConfig(deviceId);
         if (!cfg) return '';
-        const normalized = rawValue === 'climb' ? 'stair' : rawValue;
+        const aliasMap = { climb: 'stair', general: 'normal', flat_slope: 'normal', basic: 'normal' };
+        const normalized = aliasMap[rawValue] || rawValue;
         if (cfg.options.some(opt => opt.value === normalized)) return normalized;
         return cfg.defaultValue;
     }
