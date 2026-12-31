@@ -83,6 +83,42 @@
         text-decoration: underline;
         text-underline-offset: 3px;
       }
+      /* 速度滑块（1-100） */
+      .task-speed-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: linear-gradient(to right, #165DFF 0%, #165DFF var(--slider-pct, 50%), #E5E6EB var(--slider-pct, 50%), #E5E6EB 100%);
+        outline: none;
+        cursor: pointer;
+      }
+      .task-speed-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #FFFFFF;
+        border: 2px solid #165DFF;
+        box-shadow: 0 1px 4px rgba(22, 93, 255, 0.25);
+        cursor: pointer;
+        transition: transform .12s ease, box-shadow .12s ease;
+      }
+      .task-speed-slider::-webkit-slider-thumb:hover {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 3px rgba(22, 93, 255, 0.14);
+      }
+      .task-speed-slider::-moz-range-thumb {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: #FFFFFF;
+        border: 2px solid #165DFF;
+        box-shadow: 0 1px 4px rgba(22, 93, 255, 0.25);
+        cursor: pointer;
+      }
       
       /* 多选天数圆点 */
       .day-btn {
@@ -596,21 +632,38 @@
                     <section aria-labelledby="taskRuntimeHeading" class="space-y-2 border-t border-light-2 pt-4">
                         <h2 id="taskRuntimeHeading" class="text-sm font-bold text-dark">运行设置</h2>
                         <div class="rounded-lg border border-light-2 bg-gray-50/60 px-3">
-                            <div class="flex items-center gap-3 py-2.5">
-                                <span id="taskSpeedLabel" class="shrink-0 text-xs font-medium text-dark-2">速度设置</span>
-                                <div id="taskSpeed" class="task-option-group min-w-0 flex-1" role="radiogroup" aria-labelledby="taskSpeedLabel">
-                                    <label><input type="radio" name="taskSpeed" value="low"><span>低</span></label>
-                                    <label><input type="radio" name="taskSpeed" value="medium" checked><span>中</span></label>
-                                    <label><input type="radio" name="taskSpeed" value="high"><span>高</span></label>
+                            <div class="flex items-start gap-3 py-2.5">
+                                <label id="taskSpeedLabel" for="taskSpeed" class="shrink-0 text-xs font-medium text-dark-2 pt-1">速度设置</label>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="min-w-0 flex-1 flex flex-col pt-1">
+                                            <input id="taskSpeed" type="range" min="1" max="100" step="1" value="50"
+                                                   class="task-speed-slider" aria-labelledby="taskSpeedLabel"
+                                                   oninput="updateTaskSpeedUI(this.value)">
+                                            <div class="flex justify-between text-[10px] text-light-3 mt-1 leading-none tabular-nums select-none">
+                                                <span>1</span>
+                                                <span>100</span>
+                                            </div>
+                                        </div>
+                                        <span id="taskSpeedValue" class="shrink-0 min-w-[36px] text-center py-0.5 px-2 rounded-md bg-primary/10 text-primary text-xs font-bold tabular-nums">50</span>
+                                    </div>
                                 </div>
                             </div>
-                            <div class="border-t border-light-2 py-2.5">
+                            <div class="border-t border-light-2 py-2.5 space-y-2.5">
                                 <div class="flex items-center gap-3">
                                     <span id="taskRecordingLabel" class="shrink-0 text-xs font-medium text-dark-2">录像方式</span>
                                     <div id="taskRecordingMode" class="task-option-group min-w-0 flex-1" role="radiogroup" aria-labelledby="taskRecordingLabel">
-                                        <label><input type="radio" name="taskRecordingMode" value="full"><span>全程录像</span></label>
-                                        <label><input type="radio" name="taskRecordingMode" value="alert" checked><span>仅告警录像</span></label>
-                                        <label><input type="radio" name="taskRecordingMode" value="none"><span>不录像</span></label>
+                                        <label><input type="radio" name="taskRecordingMode" value="full" onchange="syncRecordingChannelUI()"><span>全程录像</span></label>
+                                        <label><input type="radio" name="taskRecordingMode" value="alert" checked onchange="syncRecordingChannelUI()"><span>仅告警录像</span></label>
+                                        <label><input type="radio" name="taskRecordingMode" value="none" onchange="syncRecordingChannelUI()"><span>不录像</span></label>
+                                    </div>
+                                </div>
+                                <div id="taskRecordingChannelRow" class="flex items-center gap-3">
+                                    <span id="taskRecordingChannelLabel" class="shrink-0 text-xs font-medium text-dark-2">录像画面</span>
+                                    <div id="taskRecordingChannel" class="task-option-group min-w-0 flex-1" role="radiogroup" aria-labelledby="taskRecordingChannelLabel">
+                                        <label><input type="radio" name="taskRecordingChannel" value="visible" checked><span>可见光</span></label>
+                                        <label><input type="radio" name="taskRecordingChannel" value="infrared"><span>红外</span></label>
+                                        <label title="同时录制可见光与红外画面"><input type="radio" name="taskRecordingChannel" value="both"><span>全部</span></label>
                                     </div>
                                 </div>
                             </div>
@@ -1448,9 +1501,12 @@
         field('onceScheduleDate').value = source.date || '';
         field('onceScheduleTime').value = source.time || '';
         field('taskLoopCount').value = source.loopCount || '';
-        document.querySelector(`input[name="taskSpeed"][value="${normalizeTaskSpeed(source.speed)}"]`).checked = true;
+        updateTaskSpeedUI(normalizeTaskSpeed(source.speed));
         const recordingMode = normalizeTaskRecordingMode(source);
         document.querySelector(`input[name="taskRecordingMode"][value="${recordingMode}"]`).checked = true;
+        const recordingChannel = normalizeTaskRecordingChannel(source);
+        document.querySelector(`input[name="taskRecordingChannel"][value="${recordingChannel}"]`).checked = true;
+        syncRecordingChannelUI();
         field('taskNotes').value = source.notes || '';
 
         const daySelector = source.repeat === 'weekly' ? '#weekSelector' : '#monthSelector';
@@ -1491,10 +1547,13 @@
             .flatMap((button, index) => button.classList.contains('active') ? [index + 1] : []);
         const status = savedTemplateId ? TaskTemplateCopies.read(savedTemplateId)?.status
             : mode === 'scheduled' ? 'enabled' : 'disabled';
+        const recordingMode = document.querySelector('input[name="taskRecordingMode"]:checked').value;
+        const recordingChannel = document.querySelector('input[name="taskRecordingChannel"]:checked')?.value || 'visible';
         try {
             savedTemplateId = TaskTemplateCopies.save({
                 name, mode, repeat, days, device, map, loopCount, speed,
-                recordingMode: document.querySelector('input[name="taskRecordingMode"]:checked').value,
+                recordingMode,
+                recordingChannel: recordingMode === 'none' ? '' : recordingChannel,
                 status,
                 date:field('onceScheduleDate').value, time:field('onceScheduleTime').value,
                 times:Array.from(field('timePointsContainer').querySelectorAll('input'), input => input.value).filter(Boolean),
@@ -1512,8 +1571,7 @@
             location.href = '任务模版.html';
             return;
         }
-        const speedLabel = document.querySelector('input[name="taskSpeed"]:checked').nextElementSibling.textContent;
-        showToast(`校验通过，任务指令已成功下发至设备系统！速度 ${speedLabel}`, 'success');
+        showToast(`校验通过，任务指令已成功下发至设备系统！速度 ${speed}`, 'success');
     }
 
     // ================= 任务下发核心校验拦截逻辑 =================
@@ -1622,7 +1680,7 @@
             // return showToast('系统拦截：所选机器人 [四足机器狗-A] 当前处于离线状态，无法立即执行');
         }
 
-        const speed = document.querySelector('input[name="taskSpeed"]:checked').value;
+        const speed = normalizeTaskSpeed(document.getElementById('taskSpeed').value);
         saveTaskTemplate(taskName, execMode, device, map, loopCountRaw, speed);
     }
 
@@ -1635,12 +1693,36 @@
         return 'alert';
     }
 
+    function normalizeTaskRecordingChannel({ recordingChannel }) {
+        if (['visible', 'infrared', 'both'].includes(recordingChannel)) return recordingChannel;
+        return 'visible';
+    }
+
+    window.syncRecordingChannelUI = function() {
+        const mode = document.querySelector('input[name="taskRecordingMode"]:checked')?.value || 'alert';
+        const row = document.getElementById('taskRecordingChannelRow');
+        if (row) row.classList.toggle('hidden', mode === 'none');
+    };
+
+    window.updateTaskSpeedUI = function(rawValue) {
+        const val = normalizeTaskSpeed(rawValue);
+        const slider = document.getElementById('taskSpeed');
+        const badge = document.getElementById('taskSpeedValue');
+        if (slider) {
+            slider.value = String(val);
+            const pct = ((val - 1) / 99) * 100;
+            slider.style.setProperty('--slider-pct', `${pct}%`);
+        }
+        if (badge) badge.textContent = String(val);
+    };
+
     function normalizeTaskSpeed(value) {
-        if (['low', 'medium', 'high'].includes(value)) return value;
-        // 旧模板沿用原有 1–100 速度值所在的区间。
-        if (!Number.isFinite(value)) return 'medium';
-        if (value <= 33) return 'low';
-        return value <= 66 ? 'medium' : 'high';
+        if (value === 'low') return 25;
+        if (value === 'medium') return 50;
+        if (value === 'high') return 85;
+        const num = Number(value);
+        if (!Number.isFinite(num)) return 50;
+        return Math.min(100, Math.max(1, Math.round(num)));
     }
 
     function initSettingsUI() {
@@ -1650,6 +1732,8 @@
             html += `<div class="day-btn text-[11px]" onclick="this.classList.toggle('active')">${i}</div>`;
         }
         grid.innerHTML = html;
+        updateTaskSpeedUI(document.getElementById('taskSpeed')?.value ?? 50);
+        syncRecordingChannelUI();
     }
 
     window.toggleExecMode = function() {
