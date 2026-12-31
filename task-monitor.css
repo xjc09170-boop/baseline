@@ -93,10 +93,7 @@ body.task-monitor-light .task-monitor-meta>span,body.task-monitor-light .task-mo
 body.task-monitor-light .task-monitor-network b,body.task-monitor-light #currentDeviceName{color:#344054!important}
 body.task-monitor-light #exitBtn{color:#4e5969!important}
 body.task-monitor-light #deviceStatusText{color:#187348!important}
-body.task-monitor-light .task-monitor-battery{background:#ecfdf3;border:1px solid #abefc6;border-radius:6px;padding:4px 8px;gap:6px!important;height:28px;display:inline-flex;align-items:center}
-body.task-monitor-light .task-monitor-battery[data-battery-tone="yellow"]{background:#fffaeb;border-color:#fedf89}
-body.task-monitor-light .task-monitor-battery[data-battery-tone="red"]{background:#fef3f2;border-color:#fecdca}
-body.task-monitor-light .task-monitor-battery[data-battery-tone="gray"]{background:#f2f4f7;border-color:#e4e7ec}
+body.task-monitor-light .task-monitor-battery{background:transparent;border:0;border-radius:0;padding:0;gap:6px!important;height:auto;display:inline-flex;align-items:center}
 body.task-monitor-light .task-monitor-battery svg{width:24px;height:13px}
 body.task-monitor-light .task-monitor-battery b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 body.task-monitor-light .task-monitor-network iconify-icon{color:#165dff!important}
