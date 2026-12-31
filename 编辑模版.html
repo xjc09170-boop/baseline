@@ -912,8 +912,8 @@
     const DEVICE_POINT_GAIT_CONFIG = {
         robot_01: {
             model: 'D1 Max',
-            label: '行进',
-            title: '到达此点位后切换的行进模式（智元 D1 Max）',
+            label: '运动模式',
+            title: '到达此点位后切换的运动模式（智元 D1 Max）',
             defaultValue: 'normal',
             options: [
                 { value: 'normal',      label: '常规' },
@@ -926,8 +926,8 @@
         },
         robot_d2max: {
             model: 'D2 Max',
-            label: '行进',
-            title: '到达此点位后切换的行进模式（智元 D2 Max）',
+            label: '运动模式',
+            title: '到达此点位后切换的运动模式（智元 D2 Max）',
             defaultValue: 'normal',
             options: [
                 { value: 'normal', label: '常规' },
@@ -937,8 +937,8 @@
         },
         robot_02: {
             model: 'M20',
-            label: '行进',
-            title: '到达此点位后切换的行进模式（云深处 M20）',
+            label: '运动模式',
+            title: '到达此点位后切换的运动模式（云深处 M20）',
             defaultValue: 'normal',
             options: [
                 { value: 'normal', label: '常规' },
@@ -947,8 +947,8 @@
         },
         robot_m20s: {
             model: 'M20S',
-            label: '行进',
-            title: '到达此点位后切换的行进模式（云深处 M20S）',
+            label: '运动模式',
+            title: '到达此点位后切换的运动模式（云深处 M20S）',
             defaultValue: 'normal',
             options: [
                 { value: 'normal', label: '常规' },
@@ -1173,8 +1173,8 @@
                     const defLabel = cfg ? cfg.options.find(o => o.value === cfg.defaultValue)?.label : '';
                     showToast(
                         cfg
-                            ? `已切换至 ${cfg.model}，不兼容点位行进模式已同步为默认「${defLabel}」`
-                            : '当前设备不支持点位行进模式切换，已清除原配置',
+                            ? `已切换至 ${cfg.model}，不兼容点位运动模式已同步为默认「${defLabel}」`
+                            : '当前设备不支持点位运动模式切换，已清除原配置',
                         'info'
                     );
                 }
@@ -1355,7 +1355,7 @@
             const gaitCfg = getDevicePointGaitConfig(device);
             if (p.type !== 'charge' && p.motionModeOnArrival) {
                 if (!gaitCfg || !gaitCfg.options.some(opt => opt.value === p.motionModeOnArrival)) {
-                    return showToast(`下发失败：点位 [${p.name}] 的行进模式与当前所选设备不兼容`);
+                    return showToast(`下发失败：点位 [${p.name}] 的运动模式与当前所选设备不兼容`);
                 }
             }
             if (p.type !== 'charge') hasValidPatrolPoint = true;
