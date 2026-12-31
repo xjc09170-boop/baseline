@@ -87,7 +87,7 @@
     }
   }
   customElements.define('al-thermal-hotspot', ThermalHotspot);
-  function alarmDetail(alert, { algorithmName, canHandle, recognition = false } = {}) {
+  function alarmDetail(alert, { algorithmName, canHandle, recognition = false, alwaysShowLinkage = false } = {}) {
     const isPoint = Boolean(alert.pointId || alert.pointName);
     const title = algorithmName || algorithmNames[alert.algorithm] || alert.algorithm || (recognition ? '识别详情' : '告警详情');
     const type = alert.title || alert.type;
@@ -142,6 +142,7 @@
           <div class="al-dual-caption">红外热成像与可见光同步抓拍（支持按钮或滚轮缩放）</div>
         </div>`
       : `<div class="al-alarm-photo al-thermal-capture"><span>暂无现场抓拍</span>${image ? `<img src="${escape(image)}" alt="${recognition ? '识别抓拍' : '告警抓拍'}">${thermalHotspot(alert)}` : ''}</div>`;
+    const showLinkage = !recognition || alwaysShowLinkage;
     return `<header class="al-alarm-header">
       <div class="al-alarm-heading"><h2 id="al-alarm-title">${escape(title)}</h2>
         ${badges}
@@ -151,7 +152,7 @@
     </header>
     <div class="al-alarm-body">
       ${photoHtml}
-      <div class="al-alarm-side${recognition ? ' al-alarm-side-map-only' : ''}">${recognition ? '' : detail(alert)}${map(isPoint ? alert : {})}</div>
+      <div class="al-alarm-side${showLinkage ? '' : ' al-alarm-side-map-only'}">${showLinkage ? detail(alert) : ''}${map(isPoint ? alert : {})}</div>
     </div>
     <footer class="al-alarm-footer">
       <button type="button" class="al-alarm-button primary" data-alarm-action="download"${image ? '' : ' disabled title="该记录暂无可下载的抓拍图片"'}>下载图片</button>

@@ -9,6 +9,21 @@
   const record=context.record;
   ensureTaskPointDemoSnapshot(record);
   addPointRecognitionDemoData(record,context.task);
+  // Ensure live monitor demo includes an alarm record with linkage execution so both alert & normal detail states are visible.
+  if(context.task.id==='DEMO'&&!(record.alerts||[]).length&&record.nodes?.length){
+    const n=record.nodes[1]||record.nodes[0];
+    record.alerts=record.alerts||[];
+    record.alerts.push({
+      id:'DEMO-ALERT-1',recordId:record.rId,pointId:n.pointId||record.rId+'-P2',pointName:n.pointName||'巡检点位 2',
+      actionId:(n.pointId||record.rId+'-P2')+'-thermal',algorithm:'thermal',subType:'temp_high',
+      type:'仪器温度过高',level:'警告',status:'待处理',time:'2026-10-28 10:03:05',
+      device:context.task.device||'四足机器狗-Dog01',mapName:context.task.mapName||'一号厂区总平图',
+      taskName:context.task.name||'一号厂区综合安全巡检',
+      reading:{value:83.6,unit:'°C',thresholdMin:0,thresholdMax:70,hotspot:{x:0.57,y:0.48,value:83.6}},
+      img:'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=600&h=400',
+      linkageExecution:{actions:[{name:'红蓝灯警示',status:'success'},{name:'语音喊话播报',status:'success'}]}
+    });
+  }
   const mode={robot:null,...context.taskControl,manual:false,moved:false,ready:true};
   const el=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -218,9 +233,11 @@
     function paint(){
       const model=buildModel();
       const handled=['正报','已确认','误报','误报关闭'].includes(model.status)||model.closedReason==='false_alarm'||Boolean(model.confirmedAt);
+      if(!isAlert&&!model.linkageExecution)model.linkageExecution={actions:[]};
       dialog.innerHTML=AlertLinkageUI.alarmDetail(model,{
         algorithmName:PointRecognition.algorithmNames[model.algorithm]||model.algorithm,
         recognition:!isAlert,
+        alwaysShowLinkage:true,
         canHandle:isAlert&&!handled
       });
     }
