@@ -164,6 +164,7 @@ body.task-monitor-light .cam-stream-select option{background:#fff!important;colo
 body.task-monitor-light :is(.cam-pagefit,.cam-status,.cam-btn,.cam-toggle-switch,.cam-viewopt-btn){background:#fff!important;color:#4e5969!important;border:1px solid #d7dce4!important;box-shadow:0 1px 3px #1d212908!important;backdrop-filter:none!important}
 body.task-monitor-light .cam-pagefit{height:30px;top:12px;right:12px;min-width:30px;padding:0 7px;justify-content:center}
 body.task-monitor-light .cam-status{top:50px;right:12px;border:0!important;background:transparent!important;box-shadow:none!important;font-size:11px}
+body.task-monitor-light .cam-status:not(.recording){display:none!important}
 body.task-monitor-light .cam-status-dot{width:6px;height:6px;background:#12a16f;box-shadow:none!important}
 body.task-monitor-light .cam-status.recording{color:#b42318!important}
 body.task-monitor-light .cam-status .cam-rec-time{color:#b42318!important}
