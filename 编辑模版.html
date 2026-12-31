@@ -1152,31 +1152,20 @@
         document.getElementById('deviceSelector').addEventListener('change', (e) => {
             const dev = e.target.value;
             const mapSel = document.getElementById('mapSelector');
+            const hadPoints = appState.points.length > 0;
             if(dev) {
-                const prevMap = appState.selectedMap;
+                appState.selectedDevice = dev;
+                appState.activeStreamId = null; // 重置选中的流
                 mapSel.disabled = false;
                 mapSel.classList.remove('bg-light-1', 'text-light-3');
-                appState.selectedDevice = dev;
-                const resetCount = syncPointsGaitForDevice(dev);
-                renderList();
-                appState.activeStreamId = null; // 重置选中的流
                 mapSel.innerHTML = '<option value="">请选择巡检地图...</option>';
                 mockData[dev].maps.forEach((m) => {
                     const statusText = mapActivationRegistry[m] ? '已激活' : '未激活';
                     mapSel.appendChild(new Option(`巡逻区 ${m.toUpperCase()}（${statusText}）`, m));
                 });
-                if (prevMap && mockData[dev].maps.includes(prevMap)) {
-                    mapSel.value = prevMap;
-                }
-                if (resetCount > 0) {
-                    const cfg = getDevicePointGaitConfig(dev);
-                    const defLabel = cfg ? cfg.options.find(o => o.value === cfg.defaultValue)?.label : '';
-                    showToast(
-                        cfg
-                            ? `已切换至 ${cfg.model}，不兼容点位运动模式已同步为默认「${defLabel}」`
-                            : '当前设备不支持点位运动模式切换，已清除原配置',
-                        'info'
-                    );
+                resetMap();
+                if (hadPoints) {
+                    showToast('已切换设备，原有巡检点位已清空，请重新选择地图并打点', 'info');
                 }
             } else {
                 mapSel.disabled = true;
@@ -1508,17 +1497,37 @@
         updateUI();
     }
 
+    function clearTemplatePoints() {
+        appState.points = [];
+        appState.prePathAlgorithms = [];
+        appState.returnChargeEnabled = false;
+        appState.selectedIndex = -1;
+        appState.insertBeforeIndex = null;
+        appState.pendingPoint = null;
+        appState.pendingRelocate = null;
+        appState.isDraggingPoint = false;
+        appState.draggingPointIndex = -1;
+        updateInsertPointStatus();
+    }
+
     function loadMap(mapId) {
         if(!mapId) { resetMap(); return; }
-        if (appState.selectedMap !== mapId) {
-            removeReturnChargePoint();
-            appState.returnChargeEnabled = false;
+        const mapChanged = appState.selectedMap !== mapId;
+        const hadPoints = appState.points.length > 0;
+        if (mapChanged) {
+            clearTemplatePoints();
         }
         appState.selectedMap = mapId;
         renderReturnChargeSettings();
         appState.mapActive = !!mapActivationRegistry[mapId];
         document.getElementById('mapPlaceholder').classList.add('hidden');
         updateMapActivationUI();
+        if (mapChanged) {
+            updateUI();
+            if (hadPoints) {
+                showToast('已切换地图，原有巡检点位已清空，请重新打点', 'info');
+            }
+        }
 
         const img = new Image();
         img.src = maps[mapId];
@@ -1549,19 +1558,14 @@
         appState.selectedMap = null;
         appState.mapActive = false;
         appState.mapImage = null;
-        appState.points = [];
-        appState.returnChargeEnabled = false;
-        appState.selectedIndex = -1;
-        appState.insertBeforeIndex = null;
-        appState.isDraggingPoint = false;
-        appState.draggingPointIndex = -1;
+        clearTemplatePoints();
         // 重置设备位置标记 (下一次加载地图时会重新初始化到新地图中心)
         appState.devicePosInitialized = false;
         appState.isDraggingDevice = false;
         appState.localizationStatus = 'none';
         appState.isManualRelocating = false;
         document.getElementById('mapPlaceholder').classList.remove('hidden');
-        updateInsertPointStatus();
+        renderReturnChargeSettings();
         updateMapActivationUI();
         updateLocalizationUI();
         updateUI();
