@@ -2456,13 +2456,45 @@ function camSnap(idx){
   const labels={1:'前向',2:'中央',3:'后向',4:'前向'};
   showToast('已截图 CAM '+(String(idx).padStart(2,'0'))+' · '+(labels[idx]||'画面'+idx));
 }
-// 视频流右上"视频铺满"按键：切换该路画面的自适应模式
+// 视频流右上"全屏"按键：切换该路画面全屏 / 退出全屏
+function syncCamFullscreenUI(){
+  const fsEl = document.fullscreenElement;
+  [1,2,3].forEach(i=>{
+    const frame = document.getElementById('videoSection'+i);
+    const btn = document.getElementById('camPagefit'+i);
+    if(!btn) return;
+    const isFs = (fsEl && frame && fsEl === frame) || (frame && frame.classList.contains('tm-cam-fullscreen'));
+    btn.classList.toggle('active', Boolean(isFs));
+    btn.title = isFs ? '退出全屏' : '全屏';
+    btn.setAttribute('aria-label', btn.title);
+    const icon = btn.querySelector('iconify-icon');
+    if(icon) icon.setAttribute('icon', isFs ? 'lucide:minimize' : 'lucide:maximize');
+  });
+}
+document.addEventListener('fullscreenchange', syncCamFullscreenUI);
 function toggleCamPageFit(idx){
-  const el = document.getElementById('camPagefit'+idx);
-  if(!el) return;
-  el.classList.toggle('active');
-  const cam = 'CAM '+String(idx).padStart(2,'0');
-  showToast(cam + ' 视频铺满已'+(el.classList.contains('active')?'开启':'关闭'));
+  const frame = document.getElementById('videoSection'+idx);
+  if(!frame) return;
+  if(document.fullscreenElement === frame){
+    document.exitFullscreen?.().catch(()=>{});
+    frame.classList.remove('tm-cam-fullscreen');
+    syncCamFullscreenUI();
+    return;
+  }
+  if(frame.classList.contains('tm-cam-fullscreen')){
+    frame.classList.remove('tm-cam-fullscreen');
+    syncCamFullscreenUI();
+    return;
+  }
+  if(frame.requestFullscreen){
+    frame.requestFullscreen().then(syncCamFullscreenUI).catch(()=>{
+      frame.classList.add('tm-cam-fullscreen');
+      syncCamFullscreenUI();
+    });
+  }else{
+    frame.classList.add('tm-cam-fullscreen');
+    syncCamFullscreenUI();
+  }
 }
 // silent=true 时不单独弹提示（用于静默调用）
 function camToggleRec(idx, silent){
@@ -2531,7 +2563,7 @@ function renderVideoFeeds(){
     slots[i].insertAdjacentHTML('beforeend',
       '<div class="video-feed" data-cam="'+i+'" style="height:100%">'+
         '<select id="camStream'+i+'" onchange="onCamStream('+i+', this.value)" class="cam-stream-select">'+opts+'</select>'+
-        '<div class="cam-pagefit" id="camPagefit'+i+'" title="视频铺满" onclick="toggleCamPageFit('+i+')"><iconify-icon icon="lucide:maximize" class="text-xs"></iconify-icon></div>'+
+        '<div class="cam-pagefit" id="camPagefit'+i+'" title="全屏" aria-label="全屏" onclick="toggleCamPageFit('+i+')"><iconify-icon icon="lucide:maximize" class="text-xs"></iconify-icon></div>'+
         '<div class="cam-viewopts hidden" id="camViewOpts'+i+'">'+
           '<button class="cam-toggle-switch" data-opt="globalPointCloud" onclick="toggleViewOpt(\'globalPointCloud\')" title="切换全局点云显示（开关）"><iconify-icon icon="lucide:box"></iconify-icon><span>全局点云</span><span class="switch-track"><span class="switch-thumb"></span></span></button>'+
         '</div>'+

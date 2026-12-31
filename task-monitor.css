@@ -231,6 +231,7 @@ body.task-monitor-light #directionPanel .direction-key:hover{color:#165dff!impor
 /* Camera containers fill the video viewport; the stream player owns aspect fitting. */
 body.task-monitor-layout.task-monitor-light .tm-video-deck{display:block!important;background:#f5f7fa;border-radius:12px;overflow:hidden}
 body.task-monitor-layout.task-monitor-light .tm-video-deck>.video-frame{position:absolute!important;min-height:0!important;min-width:0!important;margin:0!important;aspect-ratio:auto;grid-row:auto!important;grid-column:auto!important}
+body.task-monitor-layout.task-monitor-light .tm-video-deck>.video-frame:fullscreen,body.task-monitor-layout.task-monitor-light .tm-video-deck>.video-frame.tm-cam-fullscreen{position:fixed!important;inset:0!important;left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0!important;border:0!important;z-index:999!important}
 body.task-monitor-light .tm-camera-compact .cam-stream-select{font-size:10px!important;height:26px;top:8px;left:8px;max-width:calc(100% - 48px)}
 body.task-monitor-light .tm-camera-compact .cam-pagefit{top:8px;right:8px;height:26px;min-width:26px;padding:0 5px}
 body.task-monitor-light .tm-camera-compact .cam-status{top:41px;right:8px;font-size:10px}
