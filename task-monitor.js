@@ -118,6 +118,82 @@
     const parts=s.split(/\s+/);
     return parts.length>1?parts[parts.length-1]:s;
   }
+  function showMonitorRecordDetail(item){
+    RecognitionRecordsUI.closeCombo();
+    if(!window.AlertLinkageUI?.alarmDetail){RecognitionRecordsUI.showDetail(item,record,context.task);return;}
+    const existing=document.getElementById('tm-alarm-detail-overlay');
+    if(existing)existing.remove();
+    const isAlert=item.type==='alert';
+    const pointName=PointRecognition.associatedPointName(item,record);
+    const pointObj=taskPoints().find(p=>String(item.pointId)===PointRecognition.pointKey(record.nodes?.[p.index]||{},p.index)||(pointName&&p.name===pointName));
+    const grid=item.grid||(pointObj?{x:pointObj.x,y:pointObj.y}:undefined);
+    const trigger=document.activeElement;
+    const overlay=document.createElement('div');
+    overlay.id='tm-alarm-detail-overlay';
+    overlay.className='al-alarm-overlay';
+    const dialog=document.createElement('div');
+    dialog.className='al-alarm-dialog';
+    dialog.setAttribute('role','dialog');
+    dialog.setAttribute('aria-modal','true');
+    dialog.setAttribute('aria-labelledby','al-alarm-title');
+    dialog.tabIndex=-1;
+    overlay.appendChild(dialog);
+    function buildModel(){
+      const src=item._source||item;
+      return {
+        ...src,
+        ...item,
+        status:src.status??item.status,
+        closedReason:src.closedReason??item.closedReason,
+        confirmedAt:src.confirmedAt??item.confirmedAt,
+        device:item.device||context.task.device||'—',
+        taskName:item.taskName||context.task.name||'—',
+        pointName:pointName||item.pointName||'',
+        mapName:item.mapName||context.task.mapName||'—',
+        grid
+      };
+    }
+    function paint(){
+      const model=buildModel();
+      const handled=['正报','已确认','误报','误报关闭'].includes(model.status)||model.closedReason==='false_alarm'||Boolean(model.confirmedAt);
+      dialog.innerHTML=AlertLinkageUI.alarmDetail(model,{
+        algorithmName:PointRecognition.algorithmNames[model.algorithm]||model.algorithm,
+        recognition:!isAlert,
+        canHandle:isAlert&&!handled
+      });
+    }
+    function close(){
+      document.removeEventListener('keydown',onKey);
+      overlay.remove();
+      if(trigger?.isConnected)trigger.focus();
+    }
+    function onKey(event){if(event.key==='Escape'){event.stopPropagation();close();}}
+    overlay.addEventListener('click',event=>{
+      if(event.target===overlay){close();return;}
+      const btn=event.target.closest('[data-alarm-action]');
+      if(!btn)return;
+      const action=btn.dataset.alarmAction;
+      if(action==='close'){close();return;}
+      if(action==='download'){AlertLinkageUI.downloadCapture(buildModel());return;}
+      if(action==='confirm'||action==='false'){
+        const src=item._source||item;
+        if(action==='confirm'){
+          src.status='正报';item.status='正报';
+          src.confirmedAt=new Date().toLocaleString('sv-SE',{hour12:false});
+          showToast('已标记为正报');
+        }else{
+          src.status='误报';item.status='误报';
+          src.closedReason='false_alarm';
+          showToast('已标记为误报');
+        }
+        save();paint();renderTaskRecords();
+      }
+    });
+    document.addEventListener('keydown',onKey);
+    paint();
+    document.body.appendChild(overlay);
+    dialog.focus();
+  }
   function renderMonitorCards(container,items){
     container.innerHTML=items.map((item,index)=>{
       const isAlert=item.type==='alert',label=isAlert?(item.level||'告警'):'正常',image=item.img||item.originalImg||'';
@@ -129,7 +205,7 @@
         : `<span class="tm-rec-reading"><span>${esc(item.title||algorithmName)}</span></span>`;
       return `<button type="button" class="tm-rec-card ${isAlert?'is-alert':''}" data-rec-record="${index}" aria-label="查看${esc(algorithmName)}详情"><span class="tm-rec-thumb">${image?`<img src="${esc(image)}" alt="${esc(algorithmName)}抓拍" loading="lazy">`:''}<span class="tm-rec-thumb-empty" ${image?'hidden':''}>无图</span></span><span class="tm-rec-body"><span class="tm-rec-top"><strong class="tm-rec-title">${esc(algorithmName)}</strong><span class="tm-rec-tag ${isAlert?'is-alert':'is-normal'}">${esc(label)}</span><time class="tm-rec-time" title="${esc(fullTime)}">${esc(clockTime)}</time></span><span class="tm-rec-point">${esc(pointName)}</span>${readingHtml}</span><span class="tm-rec-arrow" aria-hidden="true">›</span></button>`;
     }).join('');
-    container.onclick=event=>{const button=event.target.closest('[data-rec-record]');if(button)RecognitionRecordsUI.showDetail(items[Number(button.dataset.recRecord)],record,context.task);};
+    container.onclick=event=>{const button=event.target.closest('[data-rec-record]');if(button)showMonitorRecordDetail(items[Number(button.dataset.recRecord)]);};
     container.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;if(img.nextElementSibling)img.nextElementSibling.hidden=false;},{once:true}));
   }
   function renderTaskRecords(){
