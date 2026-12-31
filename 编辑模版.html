@@ -217,28 +217,21 @@
         outline: none !important;
       }
       /* 云台观测直达弹窗与点位双入口样式 */
+      .ptz-dialog {
+        width: min(1080px, calc(100vw - 32px)) !important;
+      }
       .ptz-layout {
-        grid-template-columns: minmax(0, 1fr) 296px !important;
+        grid-template-columns: minmax(0, 1fr) 304px !important;
       }
-      .ptz-obs-badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 2px 8px;
-        border-radius: 5px;
-        background: #EDF3FF;
-        color: #165DFF;
-        font-size: 11px;
-        font-weight: 600;
-        line-height: 18px;
-        white-space: nowrap;
+      .ptz-controls-body {
+        padding: 12px !important;
       }
-      .ptz-obs-badge[hidden] { display: none; }
       .ptz-mode-tabs {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 3px;
         padding: 3px;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
         border-radius: 7px;
         background: #ECEFF5;
         flex: none;
@@ -247,84 +240,109 @@
         height: 28px;
         border: 0;
         border-radius: 5px;
-        background: transparent;
-        color: #4E5969;
+        background: transparent !important;
+        color: #4E5969 !important;
         font-size: 12px;
         font-weight: 600;
         cursor: pointer;
         transition: background .15s ease, color .15s ease, box-shadow .15s ease;
       }
       .ptz-mode-tab:hover:not(:disabled):not(.is-active) {
-        color: #1D2129;
+        color: #1D2129 !important;
       }
       .ptz-mode-tab.is-active {
-        background: #FFFFFF;
-        color: #165DFF;
+        background: #FFFFFF !important;
+        color: #165DFF !important;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
       }
       .ptz-mode-tab:disabled {
         opacity: 0.6;
         cursor: not-allowed;
       }
+      .ptz-controls .ptz-adjustments {
+        --ptz-key-size: 28px;
+      }
+      .ptz-controls[data-action="snap"] .ptz-adjustments {
+        --ptz-key-size: 38px;
+      }
+      .ptz-controls .ptz-direction,
+      .ptz-controls .ptz-zoom {
+        gap: 5px !important;
+      }
+      .ptz-controls .ptz-algorithms {
+        margin-top: 8px !important;
+        padding-top: 8px !important;
+      }
+      .ptz-controls .ptz-algorithm-list {
+        margin-top: 6px !important;
+      }
       .ptz-controls-footer {
         gap: 8px !important;
+        margin-top: 8px !important;
+        padding-top: 8px !important;
       }
+      body[data-patrol-ui] button.ptz-secondary,
       .ptz-secondary {
         display: inline-flex;
         min-height: 34px;
         align-items: center;
         justify-content: center;
-        padding: 0 11px;
-        border: 1px solid #D7DCE4;
+        padding: 0 12px;
+        border: 1px solid #D7DCE4 !important;
         border-radius: 6px;
-        background: #FFFFFF;
-        color: #344054;
+        background: #FFFFFF !important;
+        color: #344054 !important;
         font-size: 12px;
         font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
+        box-shadow: none !important;
         transition: border-color .15s ease, color .15s ease, background .15s ease;
       }
+      body[data-patrol-ui] button.ptz-secondary:hover:not(:disabled),
       .ptz-secondary:hover:not(:disabled) {
-        border-color: #A9C5FF;
-        background: #F5F8FF;
-        color: #165DFF;
+        border-color: #A9C5FF !important;
+        background: #F5F8FF !important;
+        color: #165DFF !important;
       }
+      body[data-patrol-ui] button.ptz-secondary:disabled,
       .ptz-secondary:disabled {
-        background: #F2F3F5;
-        border-color: #E5E6EB;
-        color: #87909D;
+        background: #F2F3F5 !important;
+        border-color: #E5E6EB !important;
+        color: #87909D !important;
         cursor: not-allowed;
       }
-      .ptz-obs-row {
+      .ptz-obs-row,
+      .point-act-row {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: 6px;
+        gap: 8px;
         padding: 6px 8px;
         border-radius: 5px;
         border: 1px solid #E5E7EB;
         background: #FFFFFF;
-        cursor: pointer;
-        transition: border-color .15s ease, background .15s ease;
-      }
-      .ptz-obs-row:hover {
-        border-color: #93C5FD;
-        background: #F8FAFF;
       }
       .ptz-obs-mini-btn {
-        width: 18px;
-        height: 18px;
+        height: 20px;
+        min-width: 20px;
+        padding: 0 4px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         border: 0;
         border-radius: 3px;
         background: transparent;
-        color: #86909C;
+        color: #64748B;
         font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
         cursor: pointer;
         transition: background .12s ease, color .12s ease;
+      }
+      .ptz-obs-mini-btn.edit {
+        color: #165DFF;
+        padding: 0 5px;
       }
       .ptz-obs-mini-btn:hover:not(:disabled) {
         background: #EDF3FF;
@@ -707,30 +725,23 @@
                 <!-- 上方：核心操作区 -->
                 <div class="bg-white border-b border-light-2 p-5 flex flex-col gap-4 flex-shrink-0 shadow-sm relative z-10">
                     <div class="flex items-end gap-4 w-full">
-                        <!-- 1. 选择外设 -->
-                        <div class="w-44 flex-shrink-0">
-                            <label class="text-xs font-bold text-dark-2 mb-1.5 block">外接设备 <span class="text-danger">*</span></label>
-                            <select id="modalDeviceSel" class="input-std h-9 py-1 text-sm font-medium" onchange="handleModalDeviceChange()">
-                            </select>
-                        </div>
-                        
-                        <!-- 2. 选择动作 -->
-                        <div class="w-44 flex-shrink-0">
+                        <!-- 1. 直接选择执行动作（不再要求先选外接设备） -->
+                        <div class="w-48 flex-shrink-0">
                             <label class="text-xs font-bold text-dark-2 mb-1.5 block">执行动作 <span class="text-danger">*</span></label>
-                            <select id="modalActionSel" class="input-std h-9 py-1 text-sm font-medium disabled:bg-light-1" onchange="handleModalActionChange(true)" disabled>
-                                <option value="">请先选择设备...</option>
+                            <select id="modalActionSel" class="input-std h-9 py-1 text-sm font-medium" onchange="handleModalActionChange(true)">
+                                <option value="">请选择执行动作…</option>
                             </select>
                         </div>
                         
-                        <!-- 3. 第一行动态参数区 -->
+                        <!-- 2. 第一行动态参数区 -->
                         <div id="modalParamsRow1" class="hidden flex-1">
                             <!-- 喊话基础配置 (音量统一在顶部"本节点/路段全局播报音量"设置, 此处不再单独配置) -->
                             <div id="formShoutBase" class="hidden flex items-end gap-3 w-full">
-                                <div class="w-36 flex-shrink-0">
+                                <div class="w-40 flex-shrink-0">
                                     <label class="text-xs font-bold text-dark-2 mb-1.5 block">播报方式</label>
                                     <select id="shoutType" class="input-std h-9 py-1 text-sm bg-white font-medium" onchange="toggleShoutType()">
-                                        <option value="tts">智能语音合成 (TTS)</option>
-                                        <option value="audio">播放本地音频</option>
+                                        <option value="tts">文本转语音 (TTS)</option>
+                                        <option value="audio">预置音频文件</option>
                                     </select>
                                 </div>
                                 <div id="shoutCountContainer" class="w-24 flex-shrink-0">
@@ -845,15 +856,18 @@
                     <!-- 第二行：喊话专用参数 -->
                     <div id="modalParamsRow2" class="hidden w-full pt-1">
                         <div id="shoutTtsInput" class="hidden w-full">
-                            <label class="text-xs font-bold text-dark-2 mb-1.5 block">喊话指令 <span class="text-danger">*</span> <span class="text-light-3 font-normal">(必选,设备端将按所选指令进行 TTS 播报)</span></label>
-                            <select id="shoutText" class="input-std h-9 py-1 text-sm w-full bg-white font-medium">
-                                <option value="">-- 请选择喊话指令 --</option>
-                                ${COMMON_TTS_PHRASES.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
-                            </select>
+                            <label class="text-xs font-bold text-dark-2 mb-1.5 block" for="shoutText">喊话文本 <span class="text-danger">*</span></label>
+                            <input type="text" id="shoutText" class="input-std h-9 py-1 text-sm w-full bg-white" placeholder="请输入要播报的喊话文本内容…" maxlength="200">
                         </div>
                         <div id="shoutAudioInput" class="hidden w-full">
-                            <label class="text-xs font-bold text-dark-2 mb-1.5 block">选择音频文件</label>
-                            <input type="file" accept="audio/*" class="w-full text-dark-2 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-primary file:text-white hover:file:bg-primary/90 cursor-pointer border border-light-2 rounded bg-white p-1 h-9 flex items-center text-xs">
+                            <label class="text-xs font-bold text-dark-2 mb-1.5 block" for="shoutAudioPreset">预置音频文件 <span class="text-danger">*</span></label>
+                            <select id="shoutAudioPreset" class="input-std h-9 py-1 text-sm w-full bg-white font-medium">
+                                <option value="">请选择预置音频文件…</option>
+                                <option value="紧急疏散警告（警告音效_01.mp3）">紧急疏散警告（警告音效_01.mp3）</option>
+                                <option value="园区安全巡检提示（巡检播报_02.mp3）">园区安全巡检提示（巡检播报_02.mp3）</option>
+                                <option value="禁止吸烟消防警示（禁烟警示_03.wav）">禁止吸烟消防警示（禁烟警示_03.wav）</option>
+                                <option value="禁入区域驱离提醒（驱离提示_04.mp3）">禁入区域驱离提醒（驱离提示_04.mp3）</option>
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -910,7 +924,6 @@
             <header class="ptz-header">
                 <div class="ptz-heading">
                     <h3 id="ptzModalTitle" tabindex="-1">云台观测</h3>
-                    <span id="ptzObsCountBadge" class="ptz-obs-badge" hidden></span>
                     <span id="ptzArrivalStatus" class="ptz-status" role="status"></span>
                 </div>
                 <div class="ptz-header-actions">
@@ -979,10 +992,6 @@
                                     <button type="button" class="ptz-key ptz-key-right" aria-label="向右" onpointerdown="startPtzMove('right')" onpointerup="stopPtzMove()" onpointerleave="stopPtzMove()" onpointercancel="stopPtzMove()" onclick="if (event.detail === 0) stepPtz('right')"><i class="fa fa-arrow-right" aria-hidden="true"></i></button>
                                     <button type="button" class="ptz-key ptz-key-down" aria-label="向下" onpointerdown="startPtzMove('down')" onpointerup="stopPtzMove()" onpointerleave="stopPtzMove()" onpointercancel="stopPtzMove()" onclick="if (event.detail === 0) stepPtz('down')"><i class="fa fa-arrow-down" aria-hidden="true"></i></button>
                                 </div>
-                                <dl class="ptz-angle">
-                                    <div><dt>水平</dt><dd><span id="valPan">0.0</span>°</dd></div>
-                                    <div><dt>俯仰</dt><dd><span id="valTilt">0.0</span>°</dd></div>
-                                </dl>
                             </div>
                             <div class="ptz-zoom">
                                 <h4>倍率</h4>
@@ -1004,7 +1013,7 @@
                             </div>
                         </section>
                         <footer class="ptz-controls-footer">
-                            <button type="button" id="ptzSaveAndAddBtn" onclick="savePtzData(true)" class="ptz-secondary">保存并新增角度</button>
+                            <button type="button" id="ptzSaveAndAddBtn" onclick="savePtzData(true)" class="ptz-secondary">保存并继续添加</button>
                             <button type="button" id="ptzOuterSave" onclick="savePtzData(false)" class="ptz-primary">保存</button>
                         </footer>
                     </div>
@@ -1196,7 +1205,7 @@
         'gimbal': {
             name: '云台',
             actions: {
-                'rotate': { name:'转向', icon:'fa-arrows-h', color:'text-blue-500', validFor:['point'] },
+                'rotate': { name:'云台转向', icon:'fa-arrows-h', color:'text-blue-500', validFor:['point'] },
                 'snap': { name:'拍照', icon:'fa-camera', color:'text-blue-500', validFor:['point'] },
                 'algorithm': { name:'AI识别', icon:'fa-brain', color:'text-purple-600', validFor:['point'] }
             }
@@ -1205,12 +1214,17 @@
             name: '声光外设',
             actions: {
                 'shout': { name: '喊话', icon: 'fa-bullhorn', color: 'text-blue-500', validFor: ['point', 'path', 'task'] },
-                'flash': { name: '爆闪', icon: 'fa-bolt', color: 'text-yellow-500', validFor: ['point', 'path', 'task'] },
-                'warningLight': { name: '红蓝警示', icon: 'fa-warning', color: 'text-red-500', validFor: ['point', 'path', 'task'] },
-                'light': { name: '照明', icon: 'fa-lightbulb-o', color: 'text-yellow-400', validFor: ['point', 'path', 'task'] }
+                'warningLight': { name: '红蓝灯警示', icon: 'fa-warning', color: 'text-red-500', validFor: ['point', 'path', 'task'] },
+                'light': { name: '照明', icon: 'fa-lightbulb-o', color: 'text-yellow-400', validFor: ['point', 'path', 'task'] },
+                'flash': { name: '爆闪', icon: 'fa-bolt', color: 'text-yellow-500', validFor: ['point', 'path', 'task'] }
             }
         }
     };
+
+    function actionToDevice(actionKey) {
+        if (['rotate', 'snap', 'algorithm'].includes(actionKey)) return 'gimbal';
+        return 'four-in-one';
+    }
 
     const maps = {
         'm1': 'https://images.unsplash.com/photo-1582213782179-e0d53f98f2ca?q=80&w=1920&auto=format&fit=crop', 
@@ -2650,15 +2664,26 @@
         }
         const parts = [];
         if (nonCamActions.length > 0) {
-            parts.push(nonCamActions.map(a => {
+            parts.push(nonCamActions.map((a, actIdx) => {
+                let text = '';
                 if (a.device === 'gimbal' && a.action === 'rotate') {
-                    return `<div onclick="openActionModal(event, 'point', ${pointIdx})" class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 hover:border-primary/40 cursor-pointer flex items-center gap-1.5 transition-colors"><i class="fa fa-arrows-h text-blue-500"></i>${actionDefs.gimbal.actions.rotate.name} · ${formatGimbalAngleRange(a.params)} · ${a.params.speed}°/s</div>`;
+                    text = `${actionDefs.gimbal.actions.rotate.name} · ${formatGimbalAngleRange(a.params)} · ${a.params.speed}°/s`;
+                } else {
+                    const def = actionDefs[a.device]?.actions?.[a.action];
+                    if (!def) return '';
+                    const detail = a.action === 'shout'
+                        ? (a.params?.type === 'audio' ? ` · ${a.params.audioFile || '预置音频'}` : (a.params?.text ? ` · ${a.params.text}` : ''))
+                        : (a.params?.mode ? ` · ${a.params.mode}` : '');
+                    const dur = a.params?.duration ? ` · ${a.params.duration}` : (a.params?.count ? ` · ${a.params.count}` : '');
+                    text = def.name + detail + dur;
                 }
-                const def = actionDefs[a.device]?.actions?.[a.action];
-                if (!def) return '';
-                const detail = a.params?.mode ? ` · ${a.params.mode}` : (a.params?.text ? ` · ${a.params.text}` : '');
-                const dur = a.params?.duration ? ` · ${a.params.duration}` : (a.params?.count ? ` · ${a.params.count}` : '');
-                return `<div onclick="openActionModal(event, 'point', ${pointIdx})" class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 hover:border-primary/40 cursor-pointer flex items-center gap-1.5 truncate transition-colors"><i class="fa ${def.icon} ${def.color} shrink-0"></i><span class="truncate">${escapeHtml(def.name + detail + dur)}</span></div>`;
+                return `<div class="point-act-row" onclick="event.stopPropagation()">
+                    <div class="text-[11px] text-dark-2 min-w-0 flex-1 truncate" title="${escapeHtml(text)}">${escapeHtml(text)}</div>
+                    <div class="flex items-center gap-0.5 shrink-0">
+                        <button type="button" class="ptz-obs-mini-btn edit" onclick="openActionModal(event, 'point', ${pointIdx}, ${actIdx})">编辑</button>
+                        <button type="button" class="ptz-obs-mini-btn danger" title="删除" onclick="deletePointAction(event, ${pointIdx}, ${actIdx})">×</button>
+                    </div>
+                </div>`;
             }).join(''));
         }
         if (observations.length > 0) {
@@ -2668,21 +2693,22 @@
                 const badgeCls = actionKey === 'algorithm'
                     ? 'bg-purple-50 text-purple-700 border-purple-200'
                     : 'bg-sky-50 text-sky-700 border-sky-200';
+                const summary = formatPointCameraParams(obs);
                 const canReorder = observations.length > 1;
-                return `<div class="ptz-obs-row" onclick="openPointPtzDirect(event, ${pointIdx}, ${obsIdx})">
+                return `<div class="ptz-obs-row" onclick="event.stopPropagation()">
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-semibold text-primary">角度 ${obsIdx + 1}</span>
-                            <span class="text-[10px] px-1.5 py-px rounded border font-medium ${badgeCls}">${label}</span>
+                            <span class="text-[10px] px-1.5 py-px rounded border font-medium shrink-0 ${badgeCls}">${label}</span>
+                            ${summary ? `<span class="text-[11px] text-dark-2 truncate" title="${summary}">${summary}</span>` : ''}
                         </div>
-                        <div class="text-[10px] text-dark-2 mt-0.5 truncate">${formatPointCameraParams(obs)}</div>
                     </div>
-                    <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+                    <div class="flex items-center gap-0.5 shrink-0">
                         ${canReorder ? `
                         <button type="button" class="ptz-obs-mini-btn" title="上移" onclick="movePointObservation(event, ${pointIdx}, ${obsIdx}, -1)" ${obsIdx === 0 ? 'disabled' : ''}>↑</button>
                         <button type="button" class="ptz-obs-mini-btn" title="下移" onclick="movePointObservation(event, ${pointIdx}, ${obsIdx}, 1)" ${obsIdx === observations.length - 1 ? 'disabled' : ''}>↓</button>
                         ` : ''}
-                        <button type="button" class="ptz-obs-mini-btn danger" title="删除此角度" onclick="deletePointObservation(event, ${pointIdx}, ${obsIdx})">×</button>
+                        <button type="button" class="ptz-obs-mini-btn edit" onclick="openPointPtzDirect(event, ${pointIdx}, ${obsIdx})">编辑</button>
+                        <button type="button" class="ptz-obs-mini-btn danger" title="删除" onclick="deletePointObservation(event, ${pointIdx}, ${obsIdx})">×</button>
                     </div>
                 </div>`;
             }).join(''));
@@ -2690,17 +2716,36 @@
         return parts.join('');
     }
 
+    window.deletePointAction = function(e, pointIdx, actIdx) {
+        if (e) e.stopPropagation();
+        const point = appState.points[pointIdx];
+        if (!point || !Array.isArray(point.actions)) return;
+        const nonCam = point.actions.filter(a => !isPointCameraAction(a));
+        nonCam.splice(actIdx, 1);
+        point.actions = nonCam;
+        updateUI();
+    };
+
+    function formatPointCameraParams({ zoom, algorithms }) {
+        const names = normalizeAlgoArray(algorithms || []).map(({ id }) =>
+            ALGORITHM_LIBRARY.find(algo => algo.id === id)?.name || id
+        );
+        const parts = [];
+        if (names.length) parts.push(names.join('、'));
+        if (zoom != null && Number(zoom) !== 1) parts.push(`倍率 ${zoom}×`);
+        return escapeHtml(parts.join(' · '));
+    }
     function formatActions(actions) {
         if(!actions || actions.length === 0) return '<div class="text-[10px] text-light-3 italic mt-1">无配置动作</div>';
         return actions.map(a => {
             if (isPointCameraAction(a)) {
                 const def = actionDefs.gimbal.actions[a.action];
+                const summary = formatPointCameraParams(a.params);
                 return `<div class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2">
-                    <div><i class="fa ${def.icon} ${def.color} mr-1" aria-hidden="true"></i>${def.name}</div>
-                    <div class="text-[10px] text-dark-2 mt-0.5">${formatPointCameraParams(a.params)}</div>
+                    <div><i class="fa ${def.icon} ${def.color} mr-1" aria-hidden="true"></i>${def.name}${summary ? ` · ${summary}` : ''}</div>
                 </div>`;
             }
-                if(a.device==='gimbal'&&a.action==='rotate')return `<div class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 flex items-center gap-1.5"><i class="fa fa-arrows-h text-blue-500"></i>${actionDefs.gimbal.actions.rotate.name} · ${formatGimbalAngleRange(a.params)} · ${a.params.speed}°/s</div>`;
+            if(a.device==='gimbal'&&a.action==='rotate')return `<div class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 flex items-center gap-1.5"><i class="fa fa-arrows-h text-blue-500"></i>${actionDefs.gimbal.actions.rotate.name} · ${formatGimbalAngleRange(a.params)} · ${a.params.speed}°/s</div>`;
             // AI 识别算法动作: 渲染为标题 + 算法 chip 列表
             if (a.action === 'algorithm' && a.params && Array.isArray(a.params.algorithms)) {
                 const chips = a.params.algorithms.map(id => {
@@ -2713,7 +2758,12 @@
                             <div class="flex flex-wrap gap-1 pl-1">${chips}</div>
                         </div>`;
             }
-            return `<div class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 shadow-sm flex items-center gap-1.5"><i class="fa ${actionDefs[a.device].actions[a.action].icon} ${actionDefs[a.device].actions[a.action].color}"></i> ${actionDefs[a.device].actions[a.action].name}</div>`;
+            const def = actionDefs[a.device]?.actions?.[a.action];
+            if (!def) return '';
+            const extra = a.action === 'shout'
+                ? (a.params?.type === 'audio' ? ` · ${a.params.audioFile || '预置音频'}` : (a.params?.text ? ` · ${a.params.text}` : ''))
+                : (a.params?.mode ? ` · ${a.params.mode}` : '');
+            return `<div class="text-[11px] text-dark-2 bg-white px-2 py-1.5 rounded border border-light-2 shadow-sm flex items-center gap-1.5 truncate"><i class="fa ${def.icon} ${def.color} shrink-0"></i><span class="truncate">${escapeHtml(def.name + extra)}</span></div>`;
         }).join('');
     }
 
@@ -3149,19 +3199,7 @@
     };
 
     function updatePtzHeaderBadge() {
-        const badge = document.getElementById('ptzObsCountBadge');
-        const point = appState.points[currentCalibIdx];
-        if (!badge || !point) return;
-        const total = (point.observations || []).length;
-        if (ptzDirectMode && ptzActionIndex >= 0) {
-            badge.textContent = `编辑角度 ${ptzActionIndex + 1} / 共 ${total} 组`;
-            badge.hidden = false;
-        } else if (ptzDirectMode && total > 0) {
-            badge.textContent = `新增角度 ${total + 1} · 已配 ${total} 组`;
-            badge.hidden = false;
-        } else {
-            badge.hidden = true;
-        }
+        // 已移除冗余的「新增角度 X · 已配 Y 组」标签
     }
 
     window.openPointPtzDirect = function(e, pointIdx, obsIdx = -1) {
@@ -3709,16 +3747,21 @@
         document.getElementById('actionModal').inert = false;
         if (!wasDirect) {
             const actionSelect = document.getElementById('modalActionSel');
-            actionSelect.value = '';
-            handleModalActionChange();
-            (actionSelect.disabled ? document.getElementById('modalDeviceSel') : actionSelect).focus();
+            if (actionSelect) {
+                actionSelect.value = '';
+                handleModalActionChange();
+                actionSelect.focus();
+            }
         }
     };
 
     window.updatePtzDisplay = function() {
-        document.getElementById('valPan').innerText = simPan.toFixed(1);
-        document.getElementById('valTilt').innerText = simTilt.toFixed(1);
-        document.getElementById('valZoom').innerText = simZoom.toFixed(1);
+        const panEl = document.getElementById('valPan');
+        const tiltEl = document.getElementById('valTilt');
+        const zoomEl = document.getElementById('valZoom');
+        if (panEl) panEl.innerText = simPan.toFixed(1);
+        if (tiltEl) tiltEl.innerText = simTilt.toFixed(1);
+        if (zoomEl) zoomEl.innerText = simZoom.toFixed(1);
 
         const img = document.getElementById('simVideoImg');
         const moveX = simPan * -2; 
@@ -3844,12 +3887,11 @@
                 resetPtzAlgoChecked();
                 renderPtzAlgoReadonlySummary();
                 renderRoiOverlay();
-                updatePtzHeaderBadge();
-                showToast(`已保存角度 ${savedNumber}，可继续调整下一角度`, 'success');
+                showToast('已保存，可继续配置下一项观测动作', 'success');
                 return;
             }
             closePtzModal();
-            showToast(`已保存角度 ${savedNumber}`, 'success');
+            showToast('云台观测动作已保存', 'success');
             return;
         }
 
@@ -3918,13 +3960,17 @@
     };
 
     // ================= Action Modal Logic =================
-    window.openActionModal = function(e, type, idx = -1) {
+    window.openActionModal = function(e, type, idx = -1, editActIdx = -1) {
         if(e) e.stopPropagation();
         editingContext = { type, index: idx };
         resetAddActionButton();
         document.getElementById('gimbalAngleMin').value = '';
         document.getElementById('gimbalAngleMax').value = '';
         document.getElementById('gimbalRotateSpeed').value='';
+        const shoutTextEl = document.getElementById('shoutText');
+        if (shoutTextEl) shoutTextEl.value = '';
+        const shoutAudioEl = document.getElementById('shoutAudioPreset');
+        if (shoutAudioEl) shoutAudioEl.value = '';
         let titleHtml = "";
         
         if (type === 'task') {
@@ -3943,25 +3989,13 @@
         }
 
         document.getElementById('modalTitleText').innerHTML = titleHtml;
-
-        const deviceSel = document.getElementById('modalDeviceSel');
-
-        const validDevices = Object.keys(actionDefs).filter(devKey => {
-            return Object.entries(actionDefs[devKey].actions).some(([actKey, act]) => {
-                if (!act.validFor.includes(type)) return false;
-                if (type === 'point' && isPointCameraAction({ device: devKey, action: actKey })) return false;
-                return true;
-            });
-        });
-
-        deviceSel.innerHTML = '<option value="">请选择外接设备...</option>' +
-            validDevices.map(key => `<option value="${key}">${actionDefs[key].name}</option>`).join('');
-
-        deviceSel.value = '';
-        handleModalDeviceChange();
+        renderModalActionOptions();
+        handleModalActionChange();
         renderTempActions();
-        // (算法配置入口已在每张卡片侧,不再需要 badge 同步)
         document.getElementById('actionModal').classList.remove('hidden');
+        if (editActIdx >= 0 && editActIdx < tempActions.length) {
+            editTempAction(editActIdx);
+        }
     }
 
     window.closeActionModal = function() {
@@ -3972,22 +4006,38 @@
 
     function modalActionConflict(device, action) {
         const scope = editingContext.type;
-        if (scope !== 'task' && (appState.taskActions || []).some(item => item.action === action)) {
-            return '已配置为全程动作';
+        if (scope !== 'task') {
+            const taskActs = appState.taskActions || [];
+            if (taskActs.some(item => item.action === action)) {
+                return '已配置为全程动作';
+            }
+            if (action === 'flash' && taskActs.some(item => item.action === 'light')) {
+                return '与全程照明互斥';
+            }
+            if (action === 'light' && taskActs.some(item => item.action === 'flash')) {
+                return '与全程爆闪互斥';
+            }
         }
         const otherActions = tempActions.filter((_, index) => index !== editingActionIdx);
         return parallelActionConflict(scope, { device, action }, otherActions);
     }
 
     function renderModalActionOptions(selection = '') {
-        const device = document.getElementById('modalDeviceSel').value;
         const select = document.getElementById('modalActionSel');
-        select.disabled = !device;
-        select.replaceChildren(new Option(device ? '请选择动作…' : '请先选择设备…', ''));
-        if (!device) return;
+        select.disabled = false;
+        select.replaceChildren(new Option('请选择执行动作…', ''));
 
-        for (const [key, action] of Object.entries(actionDefs[device].actions)) {
-            if (!action.validFor.includes(editingContext.type)) continue;
+        const flatOrder = [
+            { device: 'four-in-one', key: 'shout' },
+            { device: 'four-in-one', key: 'warningLight' },
+            { device: 'four-in-one', key: 'light' },
+            { device: 'four-in-one', key: 'flash' },
+            { device: 'gimbal', key: 'rotate' }
+        ];
+
+        for (const { device, key } of flatOrder) {
+            const action = actionDefs[device]?.actions?.[key];
+            if (!action || !action.validFor.includes(editingContext.type)) continue;
             if (editingContext.type === 'point' && isPointCameraAction({ device, action: key })) continue;
             const reason = modalActionConflict(device, key);
             const option = new Option(reason ? `${action.name}（${reason}）` : action.name, key);
@@ -4011,6 +4061,7 @@
             renderTempActions();
         }
         const action = actionSelect.value;
+        const device = action ? actionToDevice(action) : '';
         const addBtn = document.getElementById('modalAddActionBtn');
         hideAllForms();
 
@@ -4018,9 +4069,7 @@
             addBtn.disabled = true;
             return;
         }
-        if (editingContext.type === 'point' && isPointCameraAction({
-            device: document.getElementById('modalDeviceSel').value, action
-        })) {
+        if (editingContext.type === 'point' && isPointCameraAction({ device, action })) {
             addBtn.disabled = true;
             if (changed) openPointCameraAction(action);
             return;
@@ -4180,12 +4229,12 @@
     }
 
     window.addTempAction = function() {
-        const device = document.getElementById('modalDeviceSel').value;
         const action = document.getElementById('modalActionSel').value;
-        if (!device || !action) {
-            showToast('请先选择外设和动作', 'warning');
+        if (!action) {
+            showToast('请先选择执行动作', 'warning');
             return;
         }
+        const device = actionToDevice(action);
 
         if (isPointCameraAction({ device, action })) return;
 
@@ -4224,14 +4273,20 @@
             actObj.params.type = document.getElementById('shoutType').value;
             // 音量已统一在顶部"本节点/路段全局播报音量"配置, 此处不存 per-action volume
 
-            // --- TTS 指令必选校验 (纯下拉) ---
             if (actObj.params.type === 'tts') {
-                const shoutText = document.getElementById('shoutText').value;
+                const shoutText = document.getElementById('shoutText').value.trim();
                 if (!shoutText) {
-                    showToast('添加失败：请先选择喊话指令！', 'warning');
-                    return; // 阻止添加
+                    showToast('添加失败：请输入喊话文本内容', 'warning');
+                    return;
                 }
                 actObj.params.text = shoutText;
+            } else {
+                const audioFile = document.getElementById('shoutAudioPreset').value;
+                if (!audioFile) {
+                    showToast('添加失败：请选择预置音频文件', 'warning');
+                    return;
+                }
+                actObj.params.audioFile = audioFile;
             }
 
             actObj.params.count = isContinuous ? `状态:${continuousScopeText}循环` : (document.getElementById('shoutCount').value + '次');
@@ -4293,30 +4348,26 @@
         const isTask = editingContext.type === 'task';
         const isParallel = isPath || isTask;
 
-        // 1. 动态重写表头: 路段模式不显示"序号"列 (并行执行无先后)
+        // 1. 表头：去掉冗余的"执行设备"与"云台顺序"列，直接呈现执行动作与参数
         const headRow = document.getElementById('actionTableHeadRow');
         if (headRow) {
             headRow.innerHTML = `
-                ${isParallel ? '' : '<th class="w-24 text-center">云台顺序</th>'}
-                <th class="w-48">执行设备</th>
-                <th class="w-40">执行动作</th>
+                <th class="w-44">执行动作</th>
                 <th>动作参数配置</th>
                 <th class="w-32 text-center">操作</th>
             `;
         }
 
-        // 点位序号用于同一云台上的动作顺序。
         const titleEl = document.getElementById('actionSeqTitle');
         const hintEl = document.getElementById('actionSeqHint');
-        if (titleEl) titleEl.textContent = isParallel ? '动作配置' : '点位动作';
-        if (hintEl) hintEl.textContent = isTask ? '· 全程动作在任务开始后持续生效' : (isPath ? '· 路段动作并行执行, 同时触发' : '· 四合一动作并行，云台动作按序号依次执行');
+        if (titleEl) titleEl.textContent = isTask ? '全程动作' : (isPath ? '路段动作' : '点位外设动作');
+        if (hintEl) hintEl.textContent = '';
 
         // 3. 渲染表体
         const tbody = document.getElementById('tempActionListTbody');
-        let gimbalOrder = 0;
         tbody.innerHTML = tempActions.map((act, i) => {
-            const order = act.device === 'gimbal' ? ++gimbalOrder : '—';
-            // AI 识别算法动作特殊渲染 (参数列展示为算法 chip)
+            const actDef = actionDefs[act.device]?.actions?.[act.action];
+            const actName = actDef ? actDef.name : act.action;
             if (act.action === 'algorithm' && !isPointCameraAction(act)) {
                 const chips = (act.params.algorithms || []).map(id => {
                     const algo = ALGORITHM_LIBRARY.find(a => a.id === id);
@@ -4325,11 +4376,7 @@
                 }).join('');
                 return `
                 <tr class="${editingActionIdx === i ? 'bg-amber-50' : ''}">
-                    ${isParallel ? '' : `<td class="text-center">${order}</td>`}
-                    <td>${actionDefs[act.device].name}</td>
-                    <td>
-                        ${actionDefs[act.device].actions[act.action].name}
-                    </td>
+                    <td>${actName}</td>
                     <td class="text-xs text-dark-2"><div class="flex flex-wrap gap-1">${chips}</div></td>
                     <td class="text-center">
                         <div class="flex items-center justify-center gap-1.5">
@@ -4341,27 +4388,24 @@
             }
 
             const paramsStr = isPointCameraAction(act) ? formatPointCameraParams(act.params) : Object.entries(act.params).map(([k,v]) => {
-                if(k==='type') return v==='tts'?'[语音TTS]':'[本地音频]';
-                if(k==='text') return `内容:"${v}"`;
-                if(k==='count') return `循环:${v}`;
-                if(k==='duration') return `时长:${v}`;
-                if(k==='volume') return `音量:${v}`;
-                if(k==='mode') return `模式:[${v}]`;
+                if(k==='type') return v==='tts'?'[TTS]':'[预置音频]';
+                if(k==='text') return `文本："${escapeHtml(v)}"`;
+                if(k==='audioFile') return `文件：${escapeHtml(v)}`;
+                if(k==='count') return `循环：${v}`;
+                if(k==='duration') return `时长：${v}`;
+                if(k==='volume') return `音量：${v}`;
+                if(k==='mode') return `模式：${v}`;
                 if(k==='angle'||k==='angleMin') return `转向范围：${formatGimbalAngleRange(act.params)}`;
                 if(k==='angleMax') return '';
                 if(k==='speed') return `速度：${v}°/s`;
-                if(k==='ptzMode') return `云台:[${v}]`;
+                if(k==='ptzMode') return `云台：${v}`;
                 if(k==='note') return v;
-                if(k==='algorithms') return ''; // 已在 chip 区域展示
+                if(k==='algorithms') return '';
                 return `${k}:${v}`;
-            }).filter(Boolean).join(' | ');
+            }).filter(Boolean).join(' · ');
             return `
             <tr class="${editingActionIdx === i ? 'bg-amber-50' : ''}">
-                ${isParallel ? '' : `<td class="text-center">${order}</td>`}
-                <td>${actionDefs[act.device].name}</td>
-                <td>
-                    ${actionDefs[act.device].actions[act.action].name}
-                </td>
+                <td>${actName}</td>
                 <td class="text-xs text-dark-2">${paramsStr}</td>
                 <td class="text-center">
                     <div class="flex items-center justify-center gap-1.5">
@@ -4372,7 +4416,7 @@
             </tr>
         `}).join('');
         if(tempActions.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="${isParallel ? 4 : 5}" class="text-center py-8 text-light-3 text-sm">暂无配置的动作</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="3" class="text-center py-8 text-light-3 text-sm">暂无配置的动作</td></tr>`;
         }
     }
 
@@ -4397,7 +4441,6 @@
         }
 
         editingActionIdx = idx;
-        document.getElementById('modalDeviceSel').value = act.device;
         renderModalActionOptions(act.action);
         handleModalActionChange();
 
@@ -4410,12 +4453,15 @@
         }else if (act.action === 'shout') {
             document.getElementById('shoutType').value = p.type || 'tts';
             toggleShoutType();
-            // 音量已统一在顶部配置, 不需要回填
             if (p.count) {
                 const m = String(p.count).match(/(\d+)/);
                 if (m) document.getElementById('shoutCount').value = m[1];
             }
-            if (p.text) document.getElementById('shoutText').value = p.text;
+            if (p.type === 'audio') {
+                document.getElementById('shoutAudioPreset').value = p.audioFile || '';
+            } else {
+                document.getElementById('shoutText').value = p.text || '';
+            }
         } else if (act.action === 'flash') {
             if (p.duration) {
                 const m = String(p.duration).match(/(\d+)/);
