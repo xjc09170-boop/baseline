@@ -1471,7 +1471,7 @@
                     <tr class="table-row border-b border-light-2 bg-white">
                         <td class="table-cell" title="${rec.taskName}"><div class="unified-primary-cell"><span class="unified-primary-icon"><i class="fa fa-file-text-o"></i></span><div style="min-width:0"><div class="font-semibold text-dark truncate">${rec.taskName}</div>${cycleRecordMarkup(rec)}</div></div></td>
                         <td class="table-cell text-dark-2 whitespace-nowrap">巡检任务</td>
-                        <td class="table-cell text-dark-2 max-w-[150px] truncate"><i class="fa fa-microchip text-light-3 mr-1.5 opacity-70"></i>${rec.device}</td>
+                        <td class="table-cell text-dark-2 max-w-[150px] truncate">${rec.device}</td>
                         <td class="table-cell text-dark-2 text-xs font-mono">${formatTaskTime(rec.start)}</td>
                         <td class="table-cell text-dark-2 text-xs font-mono">${formatTaskTime(rec.end)}</td>
                         <td class="table-cell">${rec.batchId ? `<div class="cycle-progress">已完成 ${rec.completed} / ${rec.plannedRounds} 轮</div><progress class="cycle-progress-bar" value="${rec.completed}" max="${rec.plannedRounds}" aria-label="已完成 ${rec.completed} 轮，共 ${rec.plannedRounds} 轮"></progress>` : rec.status === '已完成' ? '已完成' : '—'}</td>
@@ -1537,24 +1537,21 @@
 
             const durationText = formatNavDuration(record.start, record.end, record.status);
             const infoItems = [
-                { label: '执行设备', value: record.device, icon: 'fa-android' },
-                { label: '关联地图', value: record.mapName, icon: 'fa-map-o' },
-                { label: '发起人', value: record.operator, icon: 'fa-user-o' },
-                { label: '执行耗时', value: durationText, icon: 'fa-hourglass-half', mono: true },
-                { label: '开始时间', value: record.start, icon: 'fa-clock-o', mono: true },
-                { label: '结束时间', value: record.end || '—', icon: 'fa-flag-checkered', mono: true },
-                { label: '目标点', value: `(${x.toFixed(1)}, ${y.toFixed(1)})`, icon: 'fa-crosshairs', mono: true },
-                { label: '到达朝向', value: `${headingDeg}°（地图上方为 0°）`, icon: 'fa-compass', mono: true }
+                { label: '执行设备', value: record.device },
+                { label: '关联地图', value: record.mapName },
+                { label: '发起人', value: record.operator },
+                { label: '执行耗时', value: durationText, mono: true },
+                { label: '开始时间', value: record.start, mono: true },
+                { label: '结束时间', value: record.end || '—', mono: true },
+                { label: '目标点', value: `(${x.toFixed(1)}, ${y.toFixed(1)})`, mono: true },
+                { label: '到达朝向', value: `${headingDeg}°（地图上方为 0°）`, mono: true }
             ];
 
             const rows = infoItems.map(item => {
                 const cell = document.createElement('div');
                 cell.className = 'nav-info-cell';
                 const dt = document.createElement('dt');
-                const ic = document.createElement('i');
-                ic.className = `fa ${item.icon}`;
-                ic.setAttribute('aria-hidden', 'true');
-                dt.append(ic, document.createTextNode(item.label));
+                dt.textContent = item.label;
                 const dd = document.createElement('dd');
                 if (item.mono) dd.className = 'is-mono';
                 dd.textContent = item.value;
