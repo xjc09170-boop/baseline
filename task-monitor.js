@@ -112,17 +112,49 @@
   }
   let recognitionPoint='',recognitionAction='',recognitionType='all';
   function focusMonitorRecognition(pointId,actionId=''){recognitionPoint=pointId;recognitionAction=PointRecognition.resolveAction(record,pointId,actionId);recognitionType='all';renderTaskRecords();}
+  function formatClockOnly(timeStr){
+    const s=String(timeStr||'').trim();
+    if(!s)return '—';
+    const parts=s.split(/\s+/);
+    return parts.length>1?parts[parts.length-1]:s;
+  }
+  function renderMonitorCards(container,items){
+    container.innerHTML=items.map((item,index)=>{
+      const isAlert=item.type==='alert',label=isAlert?(item.level||'告警'):'正常',image=item.img||item.originalImg||'';
+      const algorithmName=PointRecognition.algorithmNames[item.algorithm]||item.algorithm||'识别结果';
+      const pointName=PointRecognition.associatedPointName(item,record)||'未关联点位';
+      const fullTime=item.time||'—',clockTime=formatClockOnly(fullTime);
+      const readingHtml=item.reading&&item.reading.value!=null
+        ? `<span class="tm-rec-reading"><b>${esc(item.reading.value)} ${esc(item.reading.unit||'')}</b><span class="tm-rec-sep">·</span><span>阈值 ${esc(item.reading.thresholdMin??'—')} ~ ${esc(item.reading.thresholdMax??'—')} ${esc(item.reading.unit||'')}</span></span>`
+        : `<span class="tm-rec-reading"><span>${esc(item.title||algorithmName)}</span></span>`;
+      return `<button type="button" class="tm-rec-card ${isAlert?'is-alert':''}" data-rec-record="${index}" aria-label="查看${esc(algorithmName)}详情"><span class="tm-rec-thumb">${image?`<img src="${esc(image)}" alt="${esc(algorithmName)}抓拍" loading="lazy">`:''}<span class="tm-rec-thumb-empty" ${image?'hidden':''}>无图</span></span><span class="tm-rec-body"><span class="tm-rec-top"><strong class="tm-rec-title">${esc(algorithmName)}</strong><span class="tm-rec-tag ${isAlert?'is-alert':'is-normal'}">${esc(label)}</span><time class="tm-rec-time" title="${esc(fullTime)}">${esc(clockTime)}</time></span><span class="tm-rec-point">${esc(pointName)}</span>${readingHtml}</span><span class="tm-rec-arrow" aria-hidden="true">›</span></button>`;
+    }).join('');
+    container.onclick=event=>{const button=event.target.closest('[data-rec-record]');if(button)RecognitionRecordsUI.showDetail(items[Number(button.dataset.recRecord)],record,context.task);};
+    container.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;if(img.nextElementSibling)img.nextElementSibling.hidden=false;},{once:true}));
+  }
   function renderTaskRecords(){
     const scoped=RecognitionRecordsUI.normalize(record).filter(r=>PointRecognition.matches(r,record,recognitionPoint,recognitionAction));
     const items=scoped.filter(r=>recognitionType==='all'||r.type===recognitionType);
     const alerts=scoped.filter(r=>r.type==='alert').length,normal=scoped.length-alerts;
-    for(const id of ['alertList','alertFloatingBody']){
-      const root=el(id);root.innerHTML=`<div class="rr-summary"><span>共 ${scoped.length} 条 · 告警 ${alerts} · 正常 ${normal}</span><div class="rr-result-types">${[['all','全部'],['alert','告警'],['normal','正常']].map(([type,label])=>`<button type="button" data-rec-type="${type}" class="${type===recognitionType?'active':''}">${label}</button>`).join('')}</div></div><div data-rec-controls></div>${PointRecognition.statusHtml(record,recognitionPoint,recognitionAction)}<div data-rec-cards></div>`;
-      RecognitionRecordsUI.controls(root.querySelector('[data-rec-controls]'),{record,point:recognitionPoint,action:recognitionAction,onPoint:value=>{recognitionPoint=value;renderTaskRecords();},onAction:value=>{recognitionAction=value;renderTaskRecords();},onReset:()=>focusMonitorRecognition('')});
-      root.querySelectorAll('[data-rec-type]').forEach(button=>button.onclick=()=>{recognitionType=button.dataset.recType;renderTaskRecords();});
-      const cards=root.querySelector('[data-rec-cards]');
-      if(items.length)RecognitionRecordsUI.mountCards(cards,items,record,index=>RecognitionRecordsUI.showDetail(items[index],record,context.task));
-      else cards.innerHTML='<div class="rr-records-empty">暂无符合条件的识别记录<br>可调整筛选或点击重置查看全部记录。</div>';
+    const hasFilter=Boolean(recognitionPoint||recognitionAction);
+    const headerTabs=el('tmRecHeaderTabs');
+    if(headerTabs){
+      headerTabs.innerHTML=[['all','全部',scoped.length],['alert','告警',alerts],['normal','正常',normal]].map(([type,label,count])=>`<button type="button" data-rec-type="${type}" class="tm-rec-seg-btn ${type===recognitionType?'is-active':''} ${type==='alert'&&count>0?'has-alert':''}">${label}<span class="tm-rec-seg-num">${count}</span></button>`).join('');
+      headerTabs.querySelectorAll('[data-rec-type]').forEach(button=>button.onclick=()=>{recognitionType=button.dataset.recType;renderTaskRecords();});
+    }
+    const filterHost=el('tmRecFilterHost');
+    if(filterHost){
+      filterHost.innerHTML=`<div data-rec-controls></div>${PointRecognition.statusHtml(record,recognitionPoint,recognitionAction)}`;
+      const ctrl=filterHost.querySelector('[data-rec-controls]');
+      RecognitionRecordsUI.controls(ctrl,{record,point:recognitionPoint,action:recognitionAction,onPoint:value=>{recognitionPoint=value;renderTaskRecords();},onAction:value=>{recognitionAction=value;renderTaskRecords();},onReset:()=>focusMonitorRecognition('')});
+      ctrl.querySelectorAll('.rr-combo-arrow').forEach(btn=>{btn.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';});
+      const resetBtn=ctrl.querySelector('[data-rec-reset]');
+      if(resetBtn)resetBtn.hidden=!hasFilter;
+    }
+    const listRoot=el('alertList');
+    if(listRoot){
+      if(items.length)renderMonitorCards(listRoot,items);
+      else listRoot.innerHTML='<div class="rr-records-empty">暂无符合条件的识别记录</div>';
     }
   }
   document.querySelector('#mapFloatingPanel .map-floating-body').addEventListener('click',event=>{const pointEl=event.target.closest('[data-tm-point]');if(!pointEl)return;const p=taskPoints()[pointEl.dataset.tmPoint];document.querySelector('#mapFloatingPanel .task-monitor-point').textContent=p.name+' · '+({done:'已完成',pending:'未执行',failed:'执行失败'}[p.status]);});
@@ -142,8 +174,13 @@
     el('mapFloatingPanel').classList.remove('hidden');
     const records=document.querySelector('#consolePanel .alert-panel');
     records.classList.add('tm-persistent-records');right.appendChild(records);
-    records.querySelector('.alert-header span').textContent='本轮识别记录';
-    const detach=records.querySelector('.alert-detach-btn');if(detach)detach.style.display='none';
+    const recHeader=records.querySelector('.alert-header');
+    const recIcon=recHeader.querySelector('iconify-icon');
+    if(recIcon)recIcon.setAttribute('icon','lucide:scan-search');
+    recHeader.querySelector('span').textContent='本轮识别记录';
+    const detach=recHeader.querySelector('.alert-detach-btn');if(detach)detach.style.display='none';
+    recHeader.insertAdjacentHTML('beforeend','<div id="tmRecHeaderTabs" class="tm-rec-seg" role="tablist" aria-label="识别记录筛选"></div>');
+    recHeader.insertAdjacentHTML('afterend','<div id="tmRecFilterHost" class="tm-rec-filter-host"></div>');
     el('consolePanel').querySelector('.panel-head span').textContent='控制台';
     // Keep console overlay hidden & inert in task monitoring view.
     const controlLayer=document.createElement('div');controlLayer.className='tm-control-overlay tm-control-removed';

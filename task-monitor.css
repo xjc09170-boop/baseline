@@ -315,3 +315,55 @@ body.task-monitor-layout.task-monitor-light #consolePanel #periphGas .gas-row{mi
 body.task-monitor-layout.task-monitor-light #periphGas::-webkit-scrollbar{width:6px!important}
 body.task-monitor-layout.task-monitor-light #periphGas::-webkit-scrollbar-track{background:#f2f4f7!important;border-radius:5px}
 body.task-monitor-layout.task-monitor-light #periphGas::-webkit-scrollbar-thumb{background:#98a2b3!important;border-radius:5px;border:1px solid #f2f4f7}
+
+/* Refined recognition records panel in task monitoring view. */
+body.task-monitor-light .tm-persistent-records .alert-header{display:flex!important;align-items:center!important;gap:6px!important;padding:8px 12px!important;min-height:42px;background:#fff!important;border-bottom:1px solid #eef0f4!important}
+body.task-monitor-light .tm-persistent-records .alert-header>iconify-icon{font-size:14px;color:#165dff;flex:none}
+body.task-monitor-light .tm-persistent-records .alert-header>span{font-size:13px;font-weight:600;color:#1d2129;white-space:nowrap}
+.tm-rec-seg{margin-left:auto;display:inline-flex;align-items:center;gap:2px;padding:2px;background:#f2f4f7;border-radius:6px;flex:none}
+.tm-rec-seg-btn{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:0;border-radius:4px;background:transparent;color:#4e5969;font-size:11px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:none!important;transition:background .15s ease,color .15s ease}
+.tm-rec-seg-btn:hover:not(.is-active){color:#1d2129}
+.tm-rec-seg-btn.is-active{background:#fff;color:#165dff;font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.08)!important}
+.tm-rec-seg-num{font-variant-numeric:tabular-nums;font-size:10px;opacity:.78}
+.tm-rec-seg-btn.is-active .tm-rec-seg-num{opacity:1}
+.tm-rec-seg-btn.has-alert .tm-rec-seg-num{color:#d92d20;font-weight:600;opacity:1}
+.tm-rec-filter-host{flex:none;background:#f9fafb;border-bottom:1px solid #eef0f4}
+.tm-rec-filter-host .point-recognition-controls{padding:6px 12px!important;gap:6px!important;flex-wrap:nowrap!important;background:transparent!important;border-bottom:0!important}
+.tm-rec-filter-host .point-recognition-controls .rr-combo{min-width:0!important;max-width:none!important;flex:1 1 0!important}
+.tm-rec-filter-host .rr-combo-label{display:none!important}
+body.task-monitor-light .tm-rec-filter-host .rr-combo-input input{height:28px!important;min-height:28px!important;padding:0 24px 0 9px!important;font-size:12px!important;border-color:#e2e8f0!important;border-radius:6px!important;background:#fff!important;color:#344054!important}
+body.task-monitor-light .tm-rec-filter-host .rr-combo-input input:hover{border-color:#cbd5e1!important}
+body.task-monitor-light .tm-rec-filter-host .rr-combo-input input:focus{border-color:#165dff!important;box-shadow:0 0 0 2px rgba(22,93,255,.1)!important}
+.tm-rec-filter-host .rr-combo-input button{height:28px!important;width:22px!important;font-size:14px!important;color:#98a2b3!important}
+.tm-rec-filter-host .rr-combo-clear{right:20px!important}
+.tm-rec-filter-host .rr-combo-arrow{right:2px!important}
+.tm-rec-filter-host .point-recognition-reset{height:28px!important;padding:0 8px!important;border:0!important;background:transparent!important;color:#165dff!important;font-size:11px!important;font-weight:500!important;gap:4px!important}
+.tm-rec-filter-host .point-recognition-reset:hover{background:#eff6ff!important;border-radius:5px}
+.tm-rec-filter-host .point-recognition-reset[hidden]{display:none!important}
+.tm-rec-filter-host .point-recognition-actions{padding:6px 12px!important;border-top:1px solid #eef0f4;border-bottom:0!important;background:#fff!important;gap:4px!important}
+body.task-monitor-layout.task-monitor-light .tm-persistent-records #alertList{padding:0!important;overflow-y:auto!important;scrollbar-width:thin;scrollbar-color:#d0d5dd transparent}
+body.task-monitor-layout.task-monitor-light .tm-persistent-records #alertList::-webkit-scrollbar{width:5px}
+body.task-monitor-layout.task-monitor-light .tm-persistent-records #alertList::-webkit-scrollbar-track{background:transparent}
+body.task-monitor-layout.task-monitor-light .tm-persistent-records #alertList::-webkit-scrollbar-thumb{background:#d0d5dd;border-radius:999px}
+body.task-monitor-layout.task-monitor-light .tm-persistent-records #alertList::-webkit-scrollbar-thumb:hover{background:#98a2b3}
+.tm-rec-card{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;text-align:left;border:0;border-left:3px solid transparent;border-bottom:1px solid #f2f4f7;background:#fff;color:#1d2129;cursor:pointer;transition:background .12s ease;box-shadow:none!important}
+.tm-rec-card:last-child{border-bottom:0}
+.tm-rec-card:hover{background:#f8fafc}
+.tm-rec-card.is-alert{border-left-color:#f04438;background:#fffbfa}
+.tm-rec-card.is-alert:hover{background:#fef3f2}
+.tm-rec-thumb{position:relative;width:72px;height:52px;flex:none;border-radius:6px;overflow:hidden;background:#f2f4f7;border:1px solid #eaecf0;display:flex;align-items:center;justify-content:center}
+.tm-rec-thumb img{width:100%;height:100%;object-fit:cover}
+.tm-rec-thumb-empty{font-size:10px;color:#98a2b3}
+.tm-rec-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.tm-rec-top{display:flex;align-items:center;gap:6px;min-width:0}
+.tm-rec-title{font-size:12px;font-weight:600;color:#1d2129;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-rec-tag{font-size:10px;font-weight:500;padding:1px 6px;border-radius:4px;line-height:16px;white-space:nowrap;flex:none}
+.tm-rec-tag.is-normal{color:#067647;background:#ecfdf3}
+.tm-rec-tag.is-alert{color:#b42318;background:#fef3f2}
+.tm-rec-time{margin-left:auto;font-size:11px;color:#98a2b3;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.tm-rec-point{font-size:11px;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-rec-reading{display:flex;align-items:baseline;gap:4px;font-size:11px;color:#86909c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-rec-reading b{font-size:12px;font-weight:600;color:#1d2129;font-variant-numeric:tabular-nums}
+.tm-rec-sep{color:#d0d5dd}
+.tm-rec-arrow{color:#cbd5e1;font-size:16px;line-height:1;flex:none;transition:color .12s ease,transform .12s ease}
+.tm-rec-card:hover .tm-rec-arrow{color:#165dff;transform:translateX(2px)}
