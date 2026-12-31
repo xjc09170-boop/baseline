@@ -2648,14 +2648,6 @@
         return '';
     }
 
-    function formatPointCameraParams({ pan, tilt, zoom, algorithms }) {
-        const pose = `水平 ${pan}° · 俯仰 ${tilt}° · ${zoom}×`;
-        const names = normalizeAlgoArray(algorithms || []).map(({ id }) =>
-            ALGORITHM_LIBRARY.find(algo => algo.id === id)?.name || id
-        );
-        return escapeHtml(names.length ? `${pose} · ${names.join('、')}` : pose);
-    }
-
     function formatPointCardActions(point, pointIdx) {
         const nonCamActions = (point.actions || []).filter(a => !isPointCameraAction(a));
         const observations = [...(point.observations || [])];
@@ -4527,6 +4519,8 @@
             appState.taskActions = [...tempActions];
             appState.taskShoutVolume = vol;
             const occupied = new Set(appState.taskActions.map(a => a.action));
+            if (occupied.has('light')) occupied.add('flash');
+            if (occupied.has('flash')) occupied.add('light');
             appState.points.forEach(point => {
                 point.prePathActions = (point.prePathActions || []).filter(a => !occupied.has(a.action));
                 point.actions = (point.actions || []).filter(a => !occupied.has(a.action));
