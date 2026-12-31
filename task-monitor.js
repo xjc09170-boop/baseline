@@ -159,21 +159,9 @@
     mapHead.title='任务地图';mapHead.style.cursor='default';
     mapHead.addEventListener('mousedown',event=>event.stopImmediatePropagation(),true);
     const expand=mapHead.querySelector('.map-floating-close');
-    expand.setAttribute('role','button');expand.setAttribute('tabindex','0');
-    expand.removeAttribute('onclick');
-    function sizeMap(expanded){
-      closeTaskPointTooltip();
-      el('mapFloatingPanel').classList.toggle('tm-map-expanded',expanded);
-      expand.innerHTML='<iconify-icon icon="lucide:'+ (expanded?'minimize-2':'maximize-2') +'"></iconify-icon>';
-      expand.title=expanded?'还原地图':'放大地图';expand.setAttribute('aria-label',expand.title);
-    }
-    expand.addEventListener('click',()=>sizeMap(!el('mapFloatingPanel').classList.contains('tm-map-expanded')));
-    expand.addEventListener('keydown',event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();expand.click();}});
-    window.openMapFloating=()=>sizeMap(true);
-    window.closeMapFloating=()=>sizeMap(false);
-    el('topMapBtn').title='放大地图';el('topMapBtn').setAttribute('aria-label','放大地图');
-    document.addEventListener('keydown',event=>{if(event.key==='Escape')sizeMap(false);});
-    sizeMap(false);
+    if(expand)expand.remove();
+    window.openMapFloating=()=>{};
+    window.closeMapFloating=()=>{};
     // Camera count controls only the left video deck; the map and results stay visible.
     window.applyViewMode=function(){
       const count=[1,2,3].includes(state.viewCount)?state.viewCount:1;

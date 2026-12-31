@@ -98,7 +98,7 @@ body.task-monitor-light .task-monitor-battery svg{width:24px;height:13px}
 body.task-monitor-light .task-monitor-battery b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 body.task-monitor-light .task-monitor-network iconify-icon{color:#165dff!important}
 body.task-monitor-light .task-monitor-network #topNet{color:#1d2129!important;font-weight:600}
-.tm-hidden-telemetry,body .task-monitor-topbar #hardEmergencyBtn,body .task-monitor-topbar #topMapBtn,body .task-monitor-topbar button[onclick="openPage('pointcloud')"],body.task-monitor-layout .tm-control-overlay,body.task-monitor-layout #consolePanel,body.task-monitor-layout #consolePullHandle,body.task-monitor-layout #directionPanel{display:none!important}
+.tm-hidden-telemetry,body .task-monitor-topbar #hardEmergencyBtn,body .task-monitor-topbar #topMapBtn,body .task-monitor-topbar button[onclick="openPage('pointcloud')"],body.task-monitor-layout #mapFloatingHead .map-floating-close,body.task-monitor-layout .tm-control-overlay,body.task-monitor-layout #consolePanel,body.task-monitor-layout #consolePullHandle,body.task-monitor-layout #directionPanel{display:none!important}
 body.task-monitor-light .task-monitor-device-group{border-color:#e5e6eb}
 body.task-monitor-light .task-monitor-state{color:#165dff}
 body.task-monitor-light .task-monitor-state.paused{color:#915900}
