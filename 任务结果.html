@@ -83,6 +83,297 @@
         .algo-gray   { background: #f3f4f6; color: #374151; border-color: #e5e7eb; }
 
         .modal-overlay { background: rgba(29, 33, 41, 0.6); backdrop-filter: blur(2px); }
+
+        /* 单点导航详情弹窗 */
+        #navigation-record-dialog {
+            width: min(560px, calc(100vw - 32px));
+            padding: 0;
+            border: 1px solid #E2E8F0;
+            border-radius: 16px;
+            background: #FFFFFF;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
+            color: #1D2129;
+        }
+        #navigation-record-dialog[open] {
+            animation: navDialogIn 160ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes navDialogIn {
+            from { opacity: 0; transform: translateY(6px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        #navigation-record-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(3px);
+        }
+        .nav-dlg-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 18px 22px 16px;
+            border-bottom: 1px solid #EDF0F5;
+            background: #FFFFFF;
+        }
+        .nav-dlg-head-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .nav-dlg-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: #EEF4FF;
+            border: 1px solid #D6E4FF;
+            color: #165DFF;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+        .nav-dlg-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .nav-dlg-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0F172A;
+            line-height: 1.3;
+        }
+        .nav-dlg-sub {
+            margin-top: 2px;
+            font-size: 12px;
+            color: #64748B;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 380px;
+        }
+        .nav-dlg-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 18px;
+            border: 1px solid transparent;
+        }
+        .nav-dlg-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .nav-dlg-status.is-done { background: #ECFDF5; color: #059669; border-color: #A7F3D0; }
+        .nav-dlg-status.is-running { background: #EFF6FF; color: #165DFF; border-color: #BFDBFE; }
+        .nav-dlg-status.is-cancel { background: #F1F5F9; color: #475569; border-color: #CBD5E1; }
+        .nav-dlg-status.is-fail { background: #FEF2F2; color: #DC2626; border-color: #FECACA; }
+        .nav-dlg-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: #64748B;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .nav-dlg-close:hover {
+            background: #F1F5F9;
+            color: #0F172A;
+        }
+        .nav-dlg-body {
+            padding: 18px 22px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #FAFBFD;
+        }
+        .nav-pose-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #F8FAFF 0%, #FFFFFF 100%);
+            border: 1px solid #DCE7FF;
+        }
+        .nav-compass {
+            width: 58px;
+            height: 58px;
+            flex-shrink: 0;
+        }
+        .nav-pose-content {
+            flex: 1;
+            min-width: 0;
+        }
+        .nav-pose-kicker {
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748B;
+            letter-spacing: 0.02em;
+            margin-bottom: 8px;
+        }
+        .nav-pose-metrics {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 12px;
+        }
+        .nav-pose-label {
+            font-size: 11px;
+            color: #64748B;
+            margin-bottom: 3px;
+        }
+        .nav-pose-coords {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .nav-coord-chip {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            font-weight: 600;
+            color: #0F172A;
+            font-variant-numeric: tabular-nums;
+        }
+        .nav-coord-chip em {
+            font-style: normal;
+            font-size: 10px;
+            font-weight: 600;
+            color: #165DFF;
+        }
+        .nav-angle-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0F172A;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.25;
+        }
+        .nav-angle-hint {
+            font-size: 11px;
+            color: #94A3B8;
+            margin-left: 4px;
+            font-family: inherit;
+            font-weight: 400;
+        }
+        .nav-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            border-radius: 12px;
+            border: 1px solid #E5E9F2;
+            background: #FFFFFF;
+            overflow: hidden;
+            margin: 0;
+        }
+        .nav-info-cell {
+            padding: 12px 15px;
+            border-bottom: 1px solid #F1F4F9;
+            border-right: 1px solid #F1F4F9;
+            min-width: 0;
+        }
+        .nav-info-cell:nth-child(2n) { border-right: none; }
+        .nav-info-cell:nth-last-child(-n+2) { border-bottom: none; }
+        .nav-info-cell dt {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: #64748B;
+            margin: 0 0 4px;
+        }
+        .nav-info-cell dt i {
+            font-size: 11px;
+            color: #94A3B8;
+            width: 12px;
+            text-align: center;
+        }
+        .nav-info-cell dd {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1E293B;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+        .nav-info-cell dd.is-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12.5px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            color: #334155;
+        }
+        .nav-reason-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 10px 13px;
+            border-radius: 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            border: 1px solid transparent;
+        }
+        .nav-reason-banner.is-cancel {
+            background: #FFFBEB;
+            border-color: #FDE68A;
+            color: #92400E;
+        }
+        .nav-reason-banner.is-fail {
+            background: #FEF2F2;
+            border-color: #FECACA;
+            color: #B91C1C;
+        }
+        .nav-dlg-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 22px;
+            border-top: 1px solid #EDF0F5;
+            background: #FFFFFF;
+        }
+        .nav-dlg-foot-meta {
+            font-size: 11px;
+            color: #94A3B8;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .nav-dlg-btn {
+            height: 32px;
+            padding: 0 18px;
+            border-radius: 8px;
+            border: 1px solid #D5DCE6;
+            background: #FFFFFF;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .nav-dlg-btn:hover {
+            border-color: #165DFF;
+            color: #165DFF;
+            background: #F5F8FF;
+        }
         
         .a4-paper {
             width: 210mm;
@@ -695,12 +986,29 @@
         </div>
     </div>
 
-    <dialog id="navigation-record-dialog" aria-labelledby="navigation-record-title" class="w-[min(540px,calc(100vw-32px))] rounded-xl border border-light-2 p-0 shadow-xl backdrop:bg-black/40">
-        <header class="flex items-center justify-between gap-4 border-b border-light-2 px-5 py-4">
-            <h2 id="navigation-record-title" class="text-base font-semibold text-dark">单点导航详情</h2>
-            <form method="dialog"><button class="unified-action-btn" aria-label="关闭"><i class="fa fa-times"></i></button></form>
+    <dialog id="navigation-record-dialog" aria-labelledby="navigation-record-title">
+        <header class="nav-dlg-head">
+            <div class="nav-dlg-head-left">
+                <span class="nav-dlg-icon" aria-hidden="true"><i class="fa fa-location-arrow"></i></span>
+                <div class="min-w-0">
+                    <div class="nav-dlg-title-row">
+                        <h2 id="navigation-record-title" class="nav-dlg-title">单点导航详情</h2>
+                        <span id="nav-dlg-status" class="nav-dlg-status is-done"><span class="nav-dlg-status-dot"></span><span>已完成</span></span>
+                    </div>
+                    <div id="nav-dlg-sub" class="nav-dlg-sub"></div>
+                </div>
+            </div>
+            <form method="dialog" class="m-0"><button class="nav-dlg-close" aria-label="关闭" title="关闭"><i class="fa fa-times"></i></button></form>
         </header>
-        <dl class="grid grid-cols-2 gap-x-5 gap-y-4 p-5"></dl>
+        <div class="nav-dlg-body">
+            <div id="nav-pose-card" class="nav-pose-card"></div>
+            <dl id="nav-info-grid" class="nav-info-grid"></dl>
+            <div id="nav-reason-slot"></div>
+        </div>
+        <footer class="nav-dlg-foot">
+            <span id="nav-dlg-meta" class="nav-dlg-foot-meta"></span>
+            <form method="dialog" class="m-0"><button class="nav-dlg-btn">关闭</button></form>
+        </footer>
     </dialog>
 
     <script>
@@ -1268,32 +1576,121 @@
             </tr>`;
         }
 
+        function formatNavDuration(startStr, endStr, status) {
+            if (!endStr || endStr === '-' || endStr === '—') {
+                return status === '进行中' ? '进行中…' : '—';
+            }
+            const startMs = Date.parse(String(startStr).replace(' ', 'T'));
+            const endMs = Date.parse(String(endStr).replace(' ', 'T'));
+            if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return '—';
+            const totalSec = Math.round((endMs - startMs) / 1000);
+            if (totalSec < 60) return `${totalSec} 秒`;
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return secs > 0 ? `${mins} 分 ${secs} 秒` : `${mins} 分钟`;
+        }
+
         function showNavigationDetails(recordId) {
             const record = recordId === navigationExample.rId ? navigationExample : SinglePointNavigationRecords.read(recordId);
             if (!record) return;
             const dialog = document.getElementById('navigation-record-dialog');
             const {x, y, angle} = record.point;
-            const fields = {
-                '执行设备': record.device, '地图': record.mapName, '发起人': record.operator,
-                '开始时间': record.start, '结束时间': record.end,
-                '目标点': `(${x.toFixed(1)}, ${y.toFixed(1)})`,
-                '到达朝向': `${Math.round((angle + 450) % 360) % 360}°（地图上方为 0°）`, '执行状态': record.status
+            const headingDeg = Math.round((angle + 450) % 360) % 360;
+            const statusClassMap = {
+                '已完成': 'is-done',
+                '进行中': 'is-running',
+                '已取消': 'is-cancel'
             };
-            if (record.reason) fields[record.status === '已取消' ? '取消原因' : '失败原因'] = record.reason;
-            const rows = Object.entries(fields).map(([label, value]) => {
-                const row = document.createElement('div');
-                const name = document.createElement('dt');
-                const content = document.createElement('dd');
-                name.className = 'text-xs text-dark-2 mb-1';
-                content.className = 'text-sm font-medium text-dark break-words';
-                name.textContent = label;
-                content.textContent = value;
-                row.append(name, content);
-                return row;
+            const statusCls = statusClassMap[record.status] || 'is-fail';
+
+            const statusEl = document.getElementById('nav-dlg-status');
+            statusEl.className = `nav-dlg-status ${statusCls}`;
+            statusEl.innerHTML = `<span class="nav-dlg-status-dot"></span><span>${record.status}</span>`;
+
+            document.getElementById('nav-dlg-sub').textContent = `${record.device} · ${record.mapName}`;
+            document.getElementById('nav-dlg-meta').textContent = `单点导航 · ID ${String(record.rId || '').slice(0, 12)}`;
+
+            const poseCard = document.getElementById('nav-pose-card');
+            poseCard.innerHTML = `
+                <svg class="nav-compass" viewBox="0 0 60 60" aria-hidden="true">
+                    <circle cx="30" cy="30" r="26" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+                    <circle cx="30" cy="30" r="19" fill="none" stroke="#E2E8F0" stroke-width="1" stroke-dasharray="2 2"/>
+                    <line x1="30" y1="6" x2="30" y2="10" stroke="#165DFF" stroke-width="1.5" stroke-linecap="round"/>
+                    <line x1="54" y1="30" x2="50" y2="30" stroke="#CBD5E1" stroke-width="1.2" stroke-linecap="round"/>
+                    <line x1="30" y1="54" x2="30" y2="50" stroke="#CBD5E1" stroke-width="1.2" stroke-linecap="round"/>
+                    <line x1="6" y1="30" x2="10" y2="30" stroke="#CBD5E1" stroke-width="1.2" stroke-linecap="round"/>
+                    <text x="30" y="16" text-anchor="middle" font-size="6.5" font-weight="700" fill="#64748B">0°</text>
+                    <g transform="rotate(${headingDeg} 30 30)">
+                        <line x1="30" y1="30" x2="30" y2="14" stroke="#165DFF" stroke-width="2" stroke-linecap="round"/>
+                        <polygon points="30,10 26.2,17.5 30,15.5 33.8,17.5" fill="#165DFF"/>
+                    </g>
+                    <circle cx="30" cy="30" r="3.2" fill="#165DFF" stroke="#FFFFFF" stroke-width="1.5"/>
+                </svg>
+                <div class="nav-pose-content">
+                    <div class="nav-pose-kicker">目标位姿与到达朝向</div>
+                    <div class="nav-pose-metrics">
+                        <div>
+                            <div class="nav-pose-label">目标坐标</div>
+                            <div class="nav-pose-coords">
+                                <span class="nav-coord-chip"><em>X</em>${x.toFixed(1)}</span>
+                                <span class="nav-coord-chip"><em>Y</em>${y.toFixed(1)}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="nav-pose-label">到达朝向</div>
+                            <div class="nav-angle-val">${headingDeg}°<span class="nav-angle-hint">上方为 0°</span></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const durationText = formatNavDuration(record.start, record.end, record.status);
+            const infoItems = [
+                { label: '执行设备', value: record.device, icon: 'fa-android' },
+                { label: '关联地图', value: record.mapName, icon: 'fa-map-o' },
+                { label: '发起人', value: record.operator, icon: 'fa-user-o' },
+                { label: '执行耗时', value: durationText, icon: 'fa-hourglass-half', mono: true },
+                { label: '开始时间', value: record.start, icon: 'fa-clock-o', mono: true },
+                { label: '结束时间', value: record.end || '—', icon: 'fa-flag-checkered', mono: true }
+            ];
+
+            const rows = infoItems.map(item => {
+                const cell = document.createElement('div');
+                cell.className = 'nav-info-cell';
+                const dt = document.createElement('dt');
+                const ic = document.createElement('i');
+                ic.className = `fa ${item.icon}`;
+                ic.setAttribute('aria-hidden', 'true');
+                dt.append(ic, document.createTextNode(item.label));
+                const dd = document.createElement('dd');
+                if (item.mono) dd.className = 'is-mono';
+                dd.textContent = item.value;
+                cell.append(dt, dd);
+                return cell;
             });
-            dialog.querySelector('dl').replaceChildren(...rows);
+            document.getElementById('nav-info-grid').replaceChildren(...rows);
+
+            const reasonSlot = document.getElementById('nav-reason-slot');
+            reasonSlot.innerHTML = '';
+            if (record.reason) {
+                const isCancel = record.status === '已取消';
+                const banner = document.createElement('div');
+                banner.className = `nav-reason-banner ${isCancel ? 'is-cancel' : 'is-fail'}`;
+                const icon = document.createElement('i');
+                icon.className = `fa ${isCancel ? 'fa-info-circle' : 'fa-exclamation-circle'} mt-0.5`;
+                const textWrap = document.createElement('div');
+                const title = document.createElement('strong');
+                title.textContent = isCancel ? '取消原因：' : '失败原因：';
+                textWrap.append(title, document.createTextNode(record.reason));
+                banner.append(icon, textWrap);
+                reasonSlot.append(banner);
+            }
+
             dialog.showModal();
         }
+        document.getElementById('navigation-record-dialog').addEventListener('click', event => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+        });
         document.getElementById('task-table-body').addEventListener('click', event => {
             const button = event.target.closest('[data-navigation-id]');
             if (button) showNavigationDetails(button.dataset.navigationId);
